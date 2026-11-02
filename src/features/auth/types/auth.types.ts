@@ -1,0 +1,20 @@
+export interface AuthUser {
+  id: string;
+  displayName: string;
+  email: string;
+  authProvider: 'LOCAL' | 'GOOGLE';
+  status: string;
+  systemRole: string;
+}
+
+export interface AuthSession {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresIn: number;
+  sessionId: string;
+  user: AuthUser;
+}
+
+export interface LoginRequest { email: string; password: string }
+export interface RegisterRequest extends LoginRequest { displayName: string }

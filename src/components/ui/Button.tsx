@@ -21,6 +21,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       rightIcon,
       children,
       disabled,
+      type = 'button',
       ...props
     },
     ref
@@ -66,12 +67,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type={type}
+        aria-busy={isLoading || undefined}
         className={cn(baseStyles, variantStyles[variant], sizeStyles[effectiveSize], className)}
         disabled={disabled || isLoading}
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin text-current" />
+          <>
+            <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-current" />
+            <span>{children}</span>
+          </>
         ) : (
           <>
             {leftIcon && <span className="inline-flex shrink-0 items-center">{leftIcon}</span>}

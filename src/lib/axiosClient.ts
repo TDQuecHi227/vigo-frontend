@@ -1,4 +1,4 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { env } from '@/config/env';
 import { STORAGE_KEYS } from '@/config/constants';
 import type { ApiResponse } from '@/types/api.types';
@@ -51,11 +51,12 @@ axiosClient.interceptors.response.use(
     }
 
     // Do not attempt refresh on auth endpoints
-    const isAuthEndpoint = originalRequest.url?.includes('/auth/login') ||
-                           originalRequest.url?.includes('/auth/register') ||
-                           originalRequest.url?.includes('/auth/refresh');
+    const isAuthEndpoint = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/forgot-password',
+      '/auth/reset-password', '/auth/verify-email', '/auth/resend-verification']
+      .some((path) => originalRequest.url?.split('?')[0] === path);
 
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+      originalRequest._retry = true;
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -63,9 +64,6 @@ axiosClient.interceptors.response.use(
           .then(() => axiosClient(originalRequest))
           .catch((err) => Promise.reject(err));
       }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
 
       const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
 
@@ -77,10 +75,12 @@ axiosClient.interceptors.response.use(
         return Promise.reject(error);
       }
 
+      isRefreshing = true;
       try {
         const response = await axios.post<ApiResponse<{ accessToken: string; refreshToken?: string }>>(
           `${env.API_BASE_URL}/auth/refresh`,
-          { refreshToken }
+          { refreshToken },
+          { timeout: 15000 }
         );
 
         const newAccessToken = response.data.data.accessToken;

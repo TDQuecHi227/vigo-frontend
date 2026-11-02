@@ -6,6 +6,8 @@
 > **Tác giả**: Senior Frontend Architect  
 > **Trạng thái**: Trình phê duyệt (Pending User Approval)  
 
+> **Cập nhật triển khai**: Phần hiện trạng dưới đây mô tả thời điểm lập kế hoạch. Nền tảng và nhóm giao diện xác thực đã được triển khai tiếp; xem [AUTH_UI_IMPLEMENTATION.md](./AUTH_UI_IMPLEMENTATION.md) để biết cấu trúc file thực tế, route, cách chạy và khác biệt với API backend hiện tại. Giai đoạn 1 chưa hoàn tất toàn bộ: trang quản lý phiên và kiểm thử tích hợp backend vẫn còn.
+
 ---
 
 ## 1. Tổng Quan & Phân Tích Hiện Trạng Repository
