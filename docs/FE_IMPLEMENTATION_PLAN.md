@@ -6,6 +6,8 @@
 > **Tác giả**: Senior Frontend Architect  
 > **Trạng thái**: Trình phê duyệt (Pending User Approval)  
 
+> **Cập nhật triển khai**: Phần hiện trạng dưới đây mô tả thời điểm lập kế hoạch. Nền tảng và nhóm giao diện xác thực đã được triển khai tiếp; xem [AUTH_UI_IMPLEMENTATION.md](./AUTH_UI_IMPLEMENTATION.md) để biết cấu trúc file thực tế, route, cách chạy và khác biệt với API backend hiện tại. Giai đoạn 1 chưa hoàn tất toàn bộ: trang quản lý phiên và kiểm thử tích hợp backend vẫn còn.
+
 ---
 
 ## 1. Tổng Quan & Phân Tích Hiện Trạng Repository
@@ -38,6 +40,7 @@
 | **Quản lý thành viên (Member & Role)** | Stitch chỉ có avatar stack và trang Thẻ lời mời | Controller `TripMemberController` đã hoàn thiện đầy đủ (`GET`, `PATCH role`, `DELETE`, `DELETE /me`) | **Gap giao diện**: Cần thiết kế Dialog/Drawer "Quản lý thành viên" để Organizer phân quyền (`ORGANIZER`, `MEMBER`, `VIEWER`), xóa thành viên hoặc xem danh sách lời mời. |
 | **Trung tâm thông báo (Notifications)** | Có icon chuông trên Header nhưng chưa có dropdown flyout | Model `Notification` & hạ tầng SSE đã chuẩn bị trong kiến trúc backend | **Gap giao diện**: Cần thiết kế Flyout Dropdown danh sách thông báo thời gian thực với phân loại badge theo `NotificationType`. |
 | **Giao diện di động cho Planner** | Stitch chỉ có bản Desktop 3 cột (`2560 × 2048`) | Không áp dụng (thuộc phía client) | **Gap UX Mobile**: Cần triển khai thanh điều hướng dưới đáy (Bottom Navigation) để chuyển đổi giữa 3 tab: `Lịch trình`, `Biểu quyết`, `Bản đồ`. |
+| **Số liệu & Social Proof Landing Page** | Màn hình `0a649af9a1664b4eb19574f6b5da5294` có 3 số liệu lớn (8M+, 33K+, 4.9★), 4 trích dẫn báo chí, 6 đánh giá người dùng | Chưa có Controller/Endpoints cho Public Metrics | **Quản lý Mock Data**: Lưu tại `src/features/marketing/data/landingMockData.ts`. Xem tài liệu lộ trình chuyển đổi API tại [MOCK_DATA_REGISTRY.md](./MOCK_DATA_REGISTRY.md). |
 
 ---
 
