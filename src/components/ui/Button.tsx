@@ -21,13 +21,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       rightIcon,
       children,
       disabled,
+      type = 'button',
       ...props
     },
     ref
   ) => {
     // Base styles
     const baseStyles =
-      'inline-flex items-center justify-center font-bold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none';
+      'inline-flex items-center justify-center font-bold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer';
 
     // Variant mapping based on Orange, Black, White palette
     const variantStyles = {
@@ -35,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       cta: 'bg-[#FF6500] hover:bg-[#E55A00] text-white rounded-full shadow-sm hover:shadow active:scale-[0.98] focus-visible:ring-[#FF6500]',
       
       // Authentication Submit Button: White surface with Black text & subtle border
-      auth: 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 rounded-full shadow-sm active:scale-[0.99] focus-visible:ring-slate-900',
+      auth: 'bg-white hover:bg-white text-[#1E6FD9] border-0 shadow-none rounded-full cursor-pointer active:scale-105 focus-visible:ring-[#1E6FD9]',
       
       // Primary Dark: Black / Slate-900
       primary: 'bg-slate-900 hover:bg-black text-white rounded-xl shadow-xs active:scale-[0.98] focus-visible:ring-slate-900',
@@ -66,12 +67,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type={type}
+        aria-busy={isLoading || undefined}
         className={cn(baseStyles, variantStyles[variant], sizeStyles[effectiveSize], className)}
         disabled={disabled || isLoading}
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin text-current" />
+          <>
+            <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-current" />
+            <span>{children}</span>
+          </>
         ) : (
           <>
             {leftIcon && <span className="inline-flex shrink-0 items-center">{leftIcon}</span>}
