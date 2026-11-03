@@ -58,7 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               // DESIGN.md standard: h-[52px], rounded-[12px], bg-[#F1F5F9], border #E2E8F0
               'h-[52px] w-full rounded-[12px] bg-[#F1F5F9] px-4 text-[14px] text-slate-900 placeholder:text-slate-400',
               'border border-[#E2E8F0] transition-all duration-150',
-              'focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E6FD9] focus:border-transparent',
+              'focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6500] focus:border-transparent',
               'disabled:cursor-not-allowed disabled:opacity-60',
               leadingIcon && 'pl-11',
               (isPassword || error) && 'pr-11',

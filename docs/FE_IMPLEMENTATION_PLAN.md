@@ -18,13 +18,14 @@
   - `tsconfig.app.json`: Cần bổ sung `compilerOptions.paths` (`@/*: ["src/*"]`) để đồng bộ với Vite alias.
   - `src/index.css`: Đang thiết lập mặc định `color-scheme: dark;` và font `Inter`. Cần chuẩn hóa theo `DESIGN.md` sang Light Theme (`color-scheme: light;`), phông nền canvas `#F8FAFC`, và font `'Plus Jakarta Sans', sans-serif`.
 
-### 1.2. Phân Tích Hệ Thống Thiết Kế (DESIGN.md & Google Stitch)
-- **Stitch Project ID**: `12662406915025948622` (Tên dự án: `ViGo`).
-- **Triết lý giao diện**: *Collaborative Travel Canvas* — Giao diện làm việc 3 cột (3-pane high-density canvas) kết hợp bảng màu biển sâu (Teal `#0D9488`), điểm nhấn đồng thuận/hành động khẩn (Coral `#FF6B4A`, Orange `#E5750E`), và viền mảnh tinh tế (`#E2E8F0`).
+### 1.2. Phân Tích Hệ Thống Thiết Kế (Cập nhật Bộ Nhận Diện Thương Hiệu 2026-11-02)
+- **Logo chính thức**: Sử dụng biểu tượng chữ V cách điệu ghim vị trí + biểu tượng G kết hợp chữ ViGo màu Cam rực rỡ (`#FF6500`).
+- **Bảng màu chuẩn hóa (Chỉ dùng Cam - Trắng - Đen)**:
+  - *Màu Cam thương hiệu*: `#FF6500` (Hover: `#E55A00`, Nền nhạt: `#FFF7ED`, Điểm nhấn: `#EA580C`).
+  - *Màu Đen / Xám đậm*: `#0F172A` / `#000000` (Tiêu đề, nút chính, văn bản chính).
+  - *Màu Trắng & Nền sáng*: `#FFFFFF` (Bề mặt thẻ, modals), `#F8FAFC` (Nền canvas).
+  - *Quyết định*: **Bỏ toàn bộ màu xanh (teal, blue, cyan, emerald)** trên toàn bộ hệ thống giao diện theo chỉ đạo sản phẩm.
 - **Ngôn ngữ**: 100% Tiếng Việt trên toàn bộ ứng dụng.
-- **Quy chuẩn nút bấm (Đã thống nhất)**:
-  - *Auth Modals*: Giữ nguyên thiết kế gốc của Stitch — Nền trắng (`#FFFFFF`), chữ xanh đậm (`#1E6FD9`), `rounded-full`, cao `56px`.
-  - *Landing Page & Workspace CTAs*: Nút bo tròn màu Cam (`#E5750E`), chữ trắng, hiệu ứng hover (`#C2410C`).
 
 ### 1.3. Báo Cáo Khoảng Trống Thiết Kế & Hợp Đồng API (Gaps Identification)
 Đối chiếu giữa yêu cầu sản phẩm ViGo, thiết kế Stitch và hiện trạng Backend Spring Boot (`vigo_BE`):
