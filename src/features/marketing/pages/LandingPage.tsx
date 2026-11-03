@@ -14,6 +14,7 @@ import {
   Star,
   ShieldCheck,
 } from 'lucide-react';
+import { landingStats, pressMentions, userReviews } from '../data/landingMockData';
 
 export default function LandingPage() {
   const { isAuthenticated } = useAuthStore();
@@ -75,7 +76,7 @@ export default function LandingPage() {
       <section className="relative pt-6 sm:pt-12 text-center space-y-6 max-w-4xl mx-auto px-4">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50 border border-orange-200 text-orange-900 text-xs sm:text-sm font-bold tracking-wide">
           <Sparkles className="h-4 w-4 text-[#FF6500]" />
-          Nền Tảng Lập Kế Hoạch Chuyến Đi Nhóm #1 Việt Nam
+          Nền Tảng Lập Kế Hoạch Chuyến Đi Nhóm
         </div>
 
         <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-[1.15]">
@@ -158,7 +159,51 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 3. Features Matrix */}
+      {/* 3. Social Proof Reviews Section (From Stitch) */}
+      <section className="max-w-5xl mx-auto px-4 space-y-10">
+        <div className="text-center space-y-3">
+          <Badge variant="orange">Cộng Đồng Du Khách</Badge>
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Được Hàng Triệu Du Khách Tin Dùng Trên Khắp Thế Giới
+          </h2>
+          <p className="text-sm text-slate-600 max-w-xl mx-auto">
+            Lắng nghe chia sẻ thực tế từ các nhóm bạn, gia đình và blogger du lịch sau những chuyến đi đáng nhớ cùng ViGo.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
+          {userReviews.map((review, idx) => (
+            <div
+              key={idx}
+              className="bg-white p-6 rounded-[24px] border border-[#E2E8F0] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center gap-1 text-amber-400 mb-3.5">
+                  {Array.from({ length: review.rating }).map((_, i) => (
+                    <Star key={i} className="h-4 w-4 fill-current" />
+                  ))}
+                </div>
+                <p className="text-slate-700 text-sm leading-relaxed font-medium">
+                  {review.content}
+                </p>
+              </div>
+              <div className="mt-5 flex items-center gap-3 pt-4 border-t border-slate-100">
+                <div
+                  className={`w-10 h-10 rounded-full ${review.avatarBg} ${review.avatarColor} flex items-center justify-center font-bold text-sm shrink-0`}
+                >
+                  {review.avatarInitials}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900 truncate">{review.name}</div>
+                  <div className="text-xs text-slate-500 truncate">{review.role}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Features Matrix */}
       <section id="tinh-nang" className="max-w-5xl mx-auto px-4 space-y-12">
         <div className="text-center space-y-3">
           <Badge variant="orange">Giải Pháp Toàn Diện</Badge>
@@ -188,7 +233,56 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 4. Popular Destinations */}
+      {/* 5. Press Mentions & High-Impact Stats (From Stitch) */}
+      <section className="max-w-5xl mx-auto px-4 space-y-12">
+        {/* Press Quotes Grid */}
+        <div className="text-center space-y-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+            Được Đưa Tin Bởi Các Tạp Chí Uy Tín
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center justify-center">
+            {pressMentions.map((press, idx) => (
+              <div key={idx} className="flex flex-col items-center group">
+                <span className={`text-2xl ${press.fontClass} group-hover:text-slate-900 transition-colors`}>
+                  {press.name}
+                </span>
+                <p className="text-[11px] text-slate-500 mt-1.5 italic max-w-[200px] leading-snug">
+                  "{press.quote}"
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Big Stats Band (Stitch Highlight Band) */}
+        <div className="rounded-[32px] bg-gradient-to-b from-orange-50/60 via-white to-slate-50/50 border border-orange-100 p-8 sm:p-12 shadow-sm text-center grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+          {landingStats.map((stat, idx) => {
+            const isMiddle = idx === 1;
+            return (
+              <div
+                key={idx}
+                className={isMiddle ? 'border-y md:border-y-0 md:border-x border-slate-200/80 py-6 md:py-0' : ''}
+              >
+                {stat.highlight ? (
+                  <div className="text-4xl sm:text-5xl font-extrabold text-[#FF6500] tracking-tight flex items-center justify-center gap-1.5">
+                    <span>{stat.value}</span>
+                    <Star className="h-8 w-8 sm:h-9 sm:w-9 fill-[#FF6500] text-[#FF6500]" />
+                  </div>
+                ) : (
+                  <div className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
+                    {stat.value}
+                  </div>
+                )}
+                <div className="mt-2 text-sm sm:text-base font-semibold text-slate-600">
+                  {stat.label}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 6. Popular Destinations */}
       <section className="max-w-5xl mx-auto px-4 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-left">
           <div>
@@ -227,7 +321,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 5. Bottom Call to Action */}
+      {/* 7. Bottom Call to Action */}
       <section className="max-w-3xl mx-auto px-4">
         <div
           className="relative overflow-hidden rounded-[28px] bg-white text-slate-900 p-8 sm:p-12 text-center space-y-6 shadow-xl border border-slate-200/80 bg-no-repeat"
