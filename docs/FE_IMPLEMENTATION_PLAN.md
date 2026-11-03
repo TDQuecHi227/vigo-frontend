@@ -6,6 +6,8 @@
 > **Tác giả**: Senior Frontend Architect  
 > **Trạng thái**: Trình phê duyệt (Pending User Approval)  
 
+> **Cập nhật triển khai**: Phần hiện trạng dưới đây mô tả thời điểm lập kế hoạch. Nền tảng và nhóm giao diện xác thực đã được triển khai tiếp; xem [AUTH_UI_IMPLEMENTATION.md](./AUTH_UI_IMPLEMENTATION.md) để biết cấu trúc file thực tế, route, cách chạy và khác biệt với API backend hiện tại. Giai đoạn 1 chưa hoàn tất toàn bộ: trang quản lý phiên và kiểm thử tích hợp backend vẫn còn.
+
 ---
 
 ## 1. Tổng Quan & Phân Tích Hiện Trạng Repository
@@ -18,13 +20,14 @@
   - `tsconfig.app.json`: Cần bổ sung `compilerOptions.paths` (`@/*: ["src/*"]`) để đồng bộ với Vite alias.
   - `src/index.css`: Đang thiết lập mặc định `color-scheme: dark;` và font `Inter`. Cần chuẩn hóa theo `DESIGN.md` sang Light Theme (`color-scheme: light;`), phông nền canvas `#F8FAFC`, và font `'Plus Jakarta Sans', sans-serif`.
 
-### 1.2. Phân Tích Hệ Thống Thiết Kế (DESIGN.md & Google Stitch)
-- **Stitch Project ID**: `12662406915025948622` (Tên dự án: `ViGo`).
-- **Triết lý giao diện**: *Collaborative Travel Canvas* — Giao diện làm việc 3 cột (3-pane high-density canvas) kết hợp bảng màu biển sâu (Teal `#0D9488`), điểm nhấn đồng thuận/hành động khẩn (Coral `#FF6B4A`, Orange `#E5750E`), và viền mảnh tinh tế (`#E2E8F0`).
+### 1.2. Phân Tích Hệ Thống Thiết Kế (Cập nhật Bộ Nhận Diện Thương Hiệu 2026-11-02)
+- **Logo chính thức**: Sử dụng biểu tượng chữ V cách điệu ghim vị trí + biểu tượng G kết hợp chữ ViGo màu Cam rực rỡ (`#FF6500`).
+- **Bảng màu chuẩn hóa (Chỉ dùng Cam - Trắng - Đen)**:
+  - *Màu Cam thương hiệu*: `#FF6500` (Hover: `#E55A00`, Nền nhạt: `#FFF7ED`, Điểm nhấn: `#EA580C`).
+  - *Màu Đen / Xám đậm*: `#0F172A` / `#000000` (Tiêu đề, nút chính, văn bản chính).
+  - *Màu Trắng & Nền sáng*: `#FFFFFF` (Bề mặt thẻ, modals), `#F8FAFC` (Nền canvas).
+  - *Quyết định*: **Bỏ toàn bộ màu xanh (teal, blue, cyan, emerald)** trên toàn bộ hệ thống giao diện theo chỉ đạo sản phẩm.
 - **Ngôn ngữ**: 100% Tiếng Việt trên toàn bộ ứng dụng.
-- **Quy chuẩn nút bấm (Đã thống nhất)**:
-  - *Auth Modals*: Giữ nguyên thiết kế gốc của Stitch — Nền trắng (`#FFFFFF`), chữ xanh đậm (`#1E6FD9`), `rounded-full`, cao `56px`.
-  - *Landing Page & Workspace CTAs*: Nút bo tròn màu Cam (`#E5750E`), chữ trắng, hiệu ứng hover (`#C2410C`).
 
 ### 1.3. Báo Cáo Khoảng Trống Thiết Kế & Hợp Đồng API (Gaps Identification)
 Đối chiếu giữa yêu cầu sản phẩm ViGo, thiết kế Stitch và hiện trạng Backend Spring Boot (`vigo_BE`):
@@ -37,6 +40,7 @@
 | **Quản lý thành viên (Member & Role)** | Stitch chỉ có avatar stack và trang Thẻ lời mời | Controller `TripMemberController` đã hoàn thiện đầy đủ (`GET`, `PATCH role`, `DELETE`, `DELETE /me`) | **Gap giao diện**: Cần thiết kế Dialog/Drawer "Quản lý thành viên" để Organizer phân quyền (`ORGANIZER`, `MEMBER`, `VIEWER`), xóa thành viên hoặc xem danh sách lời mời. |
 | **Trung tâm thông báo (Notifications)** | Có icon chuông trên Header nhưng chưa có dropdown flyout | Model `Notification` & hạ tầng SSE đã chuẩn bị trong kiến trúc backend | **Gap giao diện**: Cần thiết kế Flyout Dropdown danh sách thông báo thời gian thực với phân loại badge theo `NotificationType`. |
 | **Giao diện di động cho Planner** | Stitch chỉ có bản Desktop 3 cột (`2560 × 2048`) | Không áp dụng (thuộc phía client) | **Gap UX Mobile**: Cần triển khai thanh điều hướng dưới đáy (Bottom Navigation) để chuyển đổi giữa 3 tab: `Lịch trình`, `Biểu quyết`, `Bản đồ`. |
+| **Số liệu & Social Proof Landing Page** | Màn hình `0a649af9a1664b4eb19574f6b5da5294` có 3 số liệu lớn (8M+, 33K+, 4.9★), 4 trích dẫn báo chí, 6 đánh giá người dùng | Chưa có Controller/Endpoints cho Public Metrics | **Quản lý Mock Data**: Lưu tại `src/features/marketing/data/landingMockData.ts`. Xem tài liệu lộ trình chuyển đổi API tại [MOCK_DATA_REGISTRY.md](./MOCK_DATA_REGISTRY.md). |
 
 ---
 

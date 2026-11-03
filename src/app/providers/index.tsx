@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { QueryProvider } from './QueryProvider';
 import { ToastProvider } from './ToastProvider';
+import { AuthProvider } from './AuthProvider';
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -9,7 +10,7 @@ interface AppProvidersProps {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <QueryProvider>
-      {children}
+      <AuthProvider>{children}</AuthProvider>
       <ToastProvider />
     </QueryProvider>
   );

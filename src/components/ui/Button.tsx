@@ -21,33 +21,34 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       rightIcon,
       children,
       disabled,
+      type = 'button',
       ...props
     },
     ref
   ) => {
     // Base styles
     const baseStyles =
-      'inline-flex items-center justify-center font-bold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none';
+      'inline-flex items-center justify-center font-bold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer';
 
-    // Variant mapping based strictly on DESIGN.md
+    // Variant mapping based on Orange, Black, White palette
     const variantStyles = {
-      // Primary Full-Pill CTA (Workspace & General Conversion Actions)
-      cta: 'bg-[#E5750E] hover:bg-[#C2410C] text-white rounded-full shadow-sm hover:shadow active:scale-[0.98] focus-visible:ring-[#E5750E]',
+      // Primary Full-Pill CTA: Vibrant Orange
+      cta: 'bg-[#FF6500] hover:bg-[#E55A00] text-white rounded-full shadow-sm hover:shadow active:scale-[0.98] focus-visible:ring-[#FF6500]',
       
-      // Authentication Submit Button (White surface with royal blue text)
-      auth: 'bg-white hover:bg-slate-50 text-[#1E6FD9] border border-slate-200 rounded-full shadow-sm active:scale-[0.99] focus-visible:ring-[#1E6FD9]',
+      // Authentication Submit Button: White surface with Black text & subtle border
+      auth: 'bg-white hover:bg-white text-[#1E6FD9] border-0 shadow-none rounded-full cursor-pointer active:scale-105 focus-visible:ring-[#1E6FD9]',
       
-      // Primary Brand Teal
-      primary: 'bg-[#0D9488] hover:bg-[#0F766E] text-white rounded-xl shadow-xs active:scale-[0.98] focus-visible:ring-[#0D9488]',
+      // Primary Dark: Black / Slate-900
+      primary: 'bg-slate-900 hover:bg-black text-white rounded-xl shadow-xs active:scale-[0.98] focus-visible:ring-slate-900',
       
-      // Secondary Muted
-      secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-xl active:scale-[0.98] focus-visible:ring-slate-400',
+      // Secondary Muted: Clean light gray
+      secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl active:scale-[0.98] focus-visible:ring-slate-400',
       
       // Ghost
       ghost: 'bg-transparent hover:bg-slate-100 text-slate-700 rounded-xl focus-visible:ring-slate-300',
       
       // Destructive
-      danger: 'bg-rose-600 hover:bg-rose-700 text-white rounded-xl active:scale-[0.98] focus-visible:ring-rose-500',
+      danger: 'bg-slate-900 hover:bg-rose-700 text-white rounded-xl active:scale-[0.98] focus-visible:ring-slate-900',
     };
 
     // Sizing scale
@@ -66,12 +67,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type={type}
+        aria-busy={isLoading || undefined}
         className={cn(baseStyles, variantStyles[variant], sizeStyles[effectiveSize], className)}
         disabled={disabled || isLoading}
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin text-current" />
+          <>
+            <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-current" />
+            <span>{children}</span>
+          </>
         ) : (
           <>
             {leftIcon && <span className="inline-flex shrink-0 items-center">{leftIcon}</span>}

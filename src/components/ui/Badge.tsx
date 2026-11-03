@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/utils/cn';
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  variant?: 'teal' | 'coral' | 'success' | 'warning' | 'danger' | 'neutral';
+  variant?: 'orange' | 'black' | 'coral' | 'success' | 'warning' | 'danger' | 'neutral';
   size?: 'sm' | 'md';
   icon?: ReactNode;
 }
@@ -16,12 +16,13 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    teal: 'bg-[#CCFBF1] text-[#0F766E] border-[#99F6E4]',
-    coral: 'bg-[#FFDAD2] text-[#AE3115] border-[#FFCDD2]',
-    success: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
-    warning: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
-    danger: 'bg-[#FFDAD6] text-[#BA1A1A] border-[#FECDD3]',
-    neutral: 'bg-[#F1F5F9] text-[#334155] border-[#E2E8F0]',
+    orange: 'bg-[#FFF7ED] text-[#EA580C] border-[#FFEDD5]',
+    black: 'bg-slate-900 text-white border-slate-900',
+    coral: 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]',
+    success: 'bg-slate-900 text-white border-slate-900',
+    warning: 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]',
+    danger: 'bg-slate-100 text-slate-900 border-slate-300',
+    neutral: 'bg-[#F1F5F9] text-[#0F172A] border-[#E2E8F0]',
   };
 
   const sizeStyles = {
