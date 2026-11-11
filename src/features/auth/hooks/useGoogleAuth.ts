@@ -25,7 +25,7 @@ export function useGoogleAuth() {
     setIsPending(true);
     try {
       // Open synchronously from the click to retain the browser's user activation.
-      const session = await startGoogleOAuth(env.API_BASE_URL, attempt.signal);
+      const session = await startGoogleOAuth(env.GOOGLE_AUTH_BASE_URL, attempt.signal);
       if (!attempt.signal.aborted) completeLogin(session);
     } catch (failure) {
       if (!attempt.signal.aborted) setError(getAuthError(failure));

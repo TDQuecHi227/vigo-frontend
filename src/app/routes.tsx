@@ -107,7 +107,7 @@ export function AppRoutes() {
         {/* Protected App & Trip Routes (Requires Login) */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/home" element={<DashboardPage />} />
             <Route path="/trips/:tripId" element={<TripDetailPage />} />
           </Route>
         </Route>
@@ -161,7 +161,7 @@ export const router = createBrowserRouter(
       {/* Protected App & Trip Routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppHeaderLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/home" element={<DashboardPage />} />
           <Route path="/trips/:tripId" element={<TripDetailPage />} />
         </Route>
       </Route>

@@ -34,7 +34,7 @@ export function AppHeaderLayout() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Logo & Brand */}
           <div className="flex items-center gap-6">
-            <Link to={isAuthenticated ? '/dashboard' : '/login'} className="flex items-center gap-2 group">
+            <Link to={isAuthenticated ? '/home' : '/login'} className="flex items-center gap-2 group">
               <img
                 src="/images/vigo-logo.png"
                 alt="ViGo"
@@ -45,17 +45,10 @@ export function AppHeaderLayout() {
             {/* Navigation links */}
             <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-900">
               <Link
-                to={isAuthenticated ? '/dashboard' : '/login'}
+                to={isAuthenticated ? '/home' : '/login'}
                 className="relative py-1 text-sm font-semibold text-slate-900 group"
               >
-                <span>Khám phá</span>
-                <span className="absolute -bottom-1 left-0 h-[2.5px] w-0 bg-[#FF6500] rounded-full transition-all duration-200 group-hover:w-full" />
-              </Link>
-              <Link
-                to="/"
-                className="relative py-1 text-sm font-semibold text-slate-900 group"
-              >
-                <span>Giới thiệu</span>
+                <span>Trang chủ</span>
                 <span className="absolute -bottom-1 left-0 h-[2.5px] w-0 bg-[#FF6500] rounded-full transition-all duration-200 group-hover:w-full" />
               </Link>
             </nav>
@@ -115,7 +108,7 @@ export function AppHeaderLayout() {
 
                       <div className="py-1">
                         <Link
-                          to="/dashboard"
+                          to="/home"
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl"
                         >
                           <User className="h-4 w-4 text-slate-400" />

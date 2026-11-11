@@ -50,13 +50,13 @@ Toàn bộ màn hình Stitch được ánh xạ trực tiếp sang các route ch
 
 | Mã Màn Hình Stitch | Đường Dẫn (Route) | Phân Hệ (Module) | Layout Sử Dụng | Vai Trò & Mô Tả Giao Diện | Yêu Cầu Auth |
 |---|---|---|---|---|---|
-| `0a649af9a1664b4eb19574f6b5da5294` | `/` | `marketing` | `PublicLayout` | Landing Page giới thiệu sản phẩm ViGo (hero banner, tính năng nổi bật, phản hồi người dùng, bảng so sánh, chân trang). | Không (nếu đã login sẽ chuyển sang `/dashboard`) |
+| `0a649af9a1664b4eb19574f6b5da5294` | `/` | `marketing` | `PublicLayout` | Landing Page giới thiệu sản phẩm ViGo (hero banner, tính năng nổi bật, phản hồi người dùng, bảng so sánh, chân trang). | Không (nếu đã login sẽ chuyển sang `/home`) |
 | `ed3d99575fdb4c1ba4c26022da4a81c3` | `/login` (hoặc modal query `?auth=login`) | `auth` | `ModalDialogLayout` | Modal Đăng nhập: Đăng nhập mạng xã hội (Google, FB, Apple), form email/mật khẩu, liên kết quên mật khẩu & đăng ký. | Không |
 | `d309ddd13ec248dfaa73a8dcad61ec97` | `/register` (hoặc modal query `?auth=register`) | `auth` | `ModalDialogLayout` | Modal Đăng ký: Họ tên, email, mật khẩu, điều khoản dịch vụ, CTA đăng ký nút trắng chữ xanh. | Không |
 | `e0ba8a1bbc63435ab6bcf8e968fff4de` | `/forgot-password/step-1` | `auth` | `ModalDialogLayout` | Quên mật khẩu Bước 1: Nhập email nhận mã OTP, thanh tiến trình 1/3. | Không |
 | `6df6ac38b4c44edf86db21d06435859e` | `/forgot-password/step-2` | `auth` | `ModalDialogLayout` | Quên mật khẩu Bước 2: Nhập OTP 6 số, đặt mật khẩu mới, kiểm tra độ mạnh mật khẩu, thanh tiến trình 2/3. | Không |
 | `77a1874f3fcb451988a651d6386ea52c` | `/forgot-password/step-3` | `auth` | `ModalDialogLayout` | Quên mật khẩu Bước 3: Thông báo thành công với huy hiệu tích xanh, nút quay lại đăng nhập. | Không |
-| `58c1f6a1f36b424ca6a7e22c654cc8a5` | `/dashboard` | `dashboard` | `AppHeaderLayout` | Trang chủ người dùng: Banner khám phá, chuyến đi gần đây, bản đồ hộ chiếu, danh sách chuyến đi của bạn & mẫu cộng đồng. | **Bắt buộc** |
+| `58c1f6a1f36b424ca6a7e22c654cc8a5` | `/home` (chuyển hướng từ `/dashboard`) | `dashboard` | `AppHeaderLayout` | Trang chủ người dùng: Banner khám phá, chuyến đi gần đây, bản đồ hộ chiếu, danh sách chuyến đi của bạn & mẫu cộng đồng. | **Bắt buộc** |
 | *(Màn hình mở rộng)* | `/trips/create` | `trip` | `ModalDialogLayout` | Modal tạo chuyến đi mới (Tên, điểm đến, ngày bắt đầu - kết thúc, ngân sách dự tính). | **Bắt buộc** |
 | `3a0861875d324aacaedfa8a3b9b3011b`<br>`c0260fd6c0fb44c1a5f166bf7b9f9fe7` | `/trips/:tripId` | `trip-planner` | `TripCanvasLayout` | Canvas cộng tác thời gian thực 3 cột: Timeline lịch trình, Omnibox tìm kiếm địa điểm, Smart Dropzone, thẻ biểu quyết, bản đồ vệ tinh. | **Bắt buộc** |
 | `9a5be837fa2749c4bc12b8f8543a741c`<br>`a261ada0a6d64ae88608956cdbbc11c7` | `/invitations/:invitationCode` | `invitation` | `MinimalPublicLayout` | Thẻ lời mời tham gia chuyến đi (bản Desktop & Mobile): Thông tin người mời, ảnh bìa, thẻ địa danh, avatar thành viên, nút "Tham gia chuyến đi". | Không (yêu cầu đăng nhập khi ấn Tham gia) |
@@ -392,7 +392,7 @@ flowchart TD
   - Danh sách thiết bị kết nối từ `GET /auth/sessions`, gắn nhãn "Thiết bị hiện tại", nút đăng xuất từ xa.
 - **Tiêu chí nghiệm thu (Acceptance Criteria)**:
   1. Đăng ký tài khoản mới thành công qua `POST /auth/register`.
-  2. Đăng nhập qua email/mật khẩu nhận đúng JWT, lưu vào `useAuthStore` và chuyển hướng đến `/dashboard`.
+  2. Đăng nhập qua email/mật khẩu nhận đúng JWT, lưu vào `useAuthStore` và chuyển hướng đến `/home`.
   3. Khi Access Token hết hạn, Axios Interceptor tự động gọi `/auth/refresh` mà không làm gián đoạn người dùng.
   4. Đổi mật khẩu qua wizard 3 bước hoạt động mượt mà.
 - **Các bước kiểm thử (Verification Steps)**:
@@ -419,7 +419,7 @@ flowchart TD
   - Mục "Cộng đồng đề xuất": Lưới thẻ các lịch trình du lịch mẫu tại Việt Nam.
 - **Tiêu chí nghiệm thu (Acceptance Criteria)**:
   1. Trang Landing Page hiển thị chuẩn tiếng Việt với thương hiệu ViGo, responsive từ mobile đến desktop.
-  2. Người dùng đã đăng nhập truy cập `/` được chuyển thẳng vào `/dashboard`.
+  2. Người dùng đã đăng nhập truy cập `/` được chuyển thẳng vào `/home`.
   3. Dashboard tải và hiển thị chính xác danh sách các chuyến đi thực tế của user từ backend.
 - **Các bước kiểm thử (Verification Steps)**:
   1. Test responsive màn hình 390px, 768px, 1280px, 1920px.
