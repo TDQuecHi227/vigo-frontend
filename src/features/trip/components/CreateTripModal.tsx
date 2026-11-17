@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useCreateTrip } from '../hooks/useTrips';
 import { Compass, MapPin, Calendar, Wallet } from 'lucide-react';
+import { dateInTrip, tripInstant } from '@/features/trip-planner/utils/schedule';
 
 const createTripSchema = z
   .object({
@@ -33,8 +34,8 @@ function getDefaultDates() {
   const next3Days = new Date(today);
   next3Days.setDate(today.getDate() + 3);
   return {
-    startDate: today.toISOString().split('T')[0],
-    endDate: next3Days.toISOString().split('T')[0],
+    startDate: dateInTrip(today.toISOString()),
+    endDate: dateInTrip(next3Days.toISOString()),
   };
 }
 
@@ -62,8 +63,8 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
       {
         name: data.name,
         destination: data.destination,
-        startDate: new Date(data.startDate).toISOString(),
-        endDate: new Date(data.endDate).toISOString(),
+        startDate: tripInstant(data.startDate),
+        endDate: tripInstant(data.endDate, true),
         estimatedBudget: data.estimatedBudget,
       },
       {

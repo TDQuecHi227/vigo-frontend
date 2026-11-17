@@ -1,7 +1,5 @@
 import { lazy, Suspense } from 'react';
 import {
-  createBrowserRouter,
-  createRoutesFromElements,
   Navigate,
   Outlet,
   Route,
@@ -12,8 +10,8 @@ import { PublicLayout } from '@/layouts/PublicLayout';
 import { AppHeaderLayout } from '@/layouts/AppHeaderLayout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import LandingPage from '@/features/marketing/pages/LandingPage';
-import DashboardPage from '@/features/dashboard/pages/DashboardPage';
-import TripDetailPage from '@/features/trip/pages/TripDetailPage';
+const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
+const TripDetailPage = lazy(() => import('@/features/trip/pages/TripDetailPage'));
 import TripInvitationPage from '@/features/trip/pages/TripInvitationPage';
 import { AuthWelcome } from '@/features/auth/components/AuthWelcome';
 
@@ -108,8 +106,8 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
             <Route path="/home" element={<DashboardPage />} />
-            <Route path="/trips/:tripId" element={<TripDetailPage />} />
           </Route>
+          <Route path="/trips/:tripId" element={<TripDetailPage />} />
         </Route>
 
         {/* Standalone Trip Invitation Landing Page (Stitch Screens 4 & 5) */}
@@ -124,56 +122,3 @@ export function AppRoutes() {
     </Suspense>
   );
 }
-
-// Router object compatibility (createBrowserRouter)
-export const router = createBrowserRouter(
-  createRoutesFromElements(
-    <Route
-      element={
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Outlet />
-        </Suspense>
-      }
-    >
-      {/* Public Marketing & Auth Modal Routes */}
-      <Route element={<PublicLayout />}>
-        <Route path="/" element={<PublicMarketingView />}>
-          <Route index element={<AuthQueryModal />} />
-          <Route path="login" element={<LoginModal />} />
-          <Route path="register" element={<RegisterModal />} />
-          <Route
-            path="forgot-password"
-            element={<Navigate to="/forgot-password/step-1" replace />}
-          />
-          <Route path="forgot-password/step-1" element={<ForgotPasswordModal />} />
-          <Route path="forgot-password/step-2" element={<ResetPasswordModal />} />
-          <Route path="forgot-password/step-3" element={<PasswordResetSuccess />} />
-          <Route path="reset-password" element={<ResetPasswordModal />} />
-          <Route path="verify-email" element={<VerifyEmailModal />} />
-        </Route>
-      </Route>
-
-      {/* Dedicated Auth Welcome View */}
-      <Route path="/auth-welcome" element={<AuthWelcome />}>
-        <Route index element={<AuthQueryModal />} />
-      </Route>
-
-      {/* Protected App & Trip Routes */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppHeaderLayout />}>
-          <Route path="/home" element={<DashboardPage />} />
-          <Route path="/trips/:tripId" element={<TripDetailPage />} />
-        </Route>
-      </Route>
-
-      {/* Standalone Trip Invitation Landing Page */}
-      <Route path="/invitations/:invitationCode" element={<TripInvitationPage />} />
-
-      {/* Design System Preview */}
-      <Route path="/design-system" element={<DesignSystemPreview />} />
-
-      {/* 404 Catch All */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Route>
-  )
-);

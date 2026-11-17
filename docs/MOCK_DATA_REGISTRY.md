@@ -2,8 +2,10 @@
 *(Mock Data Registry & Real API Migration Roadmap)*
 
 > **Tài liệu tham chiếu**: `docs/MOCK_DATA_REGISTRY.md`  
-> **Cập nhật lần cuối**: 2026-11-03  
+> **Cập nhật lần cuối**: 2026-11-17
 > **Mục đích**: Ghi nhận toàn bộ các vị trí đang sử dụng dữ liệu giả lập (Mock Data) trên giao diện Frontend (đặc biệt là Landing Page, Marketing, Dashboard), cấu trúc dữ liệu, và hướng dẫn chuyển đổi khi Backend `vigo_BE` cung cấp API chính thức.
+
+**Cập nhật tích hợp 17/11/2026:** Planner, Place, Vote, Comment, membership, invitation và SSE mới dùng API thật, có trạng thái loading/empty/error/không cấu hình; không dùng mock làm fallback nghiệp vụ. Bộ fixture trong `tests/` chỉ dùng kiểm thử. Marketing/community preview cũ vẫn được ghi riêng bên dưới. Xem [bàn giao tích hợp](./FRONTEND_INTEGRATION_STATUS.md).
 
 ---
 

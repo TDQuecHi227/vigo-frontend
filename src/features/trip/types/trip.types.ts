@@ -54,6 +54,7 @@ export interface ItineraryItemResponse {
   endTime?: string;
   note?: string;
   placeId?: string;
+  version: number;
   updatedAt?: string;
 }
 
@@ -73,6 +74,7 @@ export interface TripResponse {
   invitations?: TripInvitationResponse[];
   itineraryDays?: ItineraryDayResponse[];
   updatedAt?: string;
+  collaborationVersion: number;
   // UI Enhancements
   coverUrl?: string;
   members?: TripMemberResponse[];
@@ -87,6 +89,7 @@ export interface CreateTripRequest {
 }
 
 export interface UpdateTripRequest {
+  expectedCollaborationVersion: number;
   name?: string;
   destination?: string;
   startDate?: string;

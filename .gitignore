@@ -30,3 +30,4 @@ pnpm-debug.log*
 /docs/FRONTEND_BACKEND_FLOWS.md
 /docs/GOOGLE_OAUTH.md
 /docs/backend
+/tests
