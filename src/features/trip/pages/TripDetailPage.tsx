@@ -151,16 +151,19 @@ export default function TripDetailPage() {
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl border-2 border-orange-500 bg-orange-50/40 p-5 space-y-2 text-left">
+          <Link
+            to={`/trips/${tripId}`}
+            className="rounded-2xl border-2 border-orange-500 bg-orange-50/40 p-5 space-y-2 text-left hover:bg-orange-50 transition-all hover:-translate-y-0.5 block shadow-xs"
+          >
             <div className="flex items-center justify-between">
               <Compass className="h-6 w-6 text-[#FF6500]" />
-              <Badge variant="orange">Giai đoạn 4</Badge>
+              <Badge variant="orange">Khám phá ngay →</Badge>
             </div>
             <h4 className="font-bold text-slate-900">Lịch Trình 3 Cột</h4>
             <p className="text-xs text-slate-600">
               Timeline các hoạt động theo ngày, tìm kiếm địa điểm Omnibox và thẻ sự kiện.
             </p>
-          </div>
+          </Link>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 text-left hover:border-slate-300 transition-colors">
             <div className="flex items-center justify-between">

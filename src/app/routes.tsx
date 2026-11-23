@@ -14,6 +14,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import LandingPage from '@/features/marketing/pages/LandingPage';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage';
 import TripDetailPage from '@/features/trip/pages/TripDetailPage';
+import TripPlannerPage from '@/features/trip-planner/pages/TripPlannerPage';
 import TripInvitationPage from '@/features/trip/pages/TripInvitationPage';
 import { AuthWelcome } from '@/features/auth/components/AuthWelcome';
 
@@ -108,8 +109,10 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/trips/:tripId" element={<TripDetailPage />} />
+            <Route path="/trips/:tripId/overview" element={<TripDetailPage />} />
           </Route>
+          {/* Trip Planner 3-Column Master Workspace has its own specialized header */}
+          <Route path="/trips/:tripId" element={<TripPlannerPage />} />
         </Route>
 
         {/* Standalone Trip Invitation Landing Page (Stitch Screens 4 & 5) */}
@@ -162,8 +165,10 @@ export const router = createBrowserRouter(
       <Route element={<ProtectedRoute />}>
         <Route element={<AppHeaderLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/trips/:tripId" element={<TripDetailPage />} />
+          <Route path="/trips/:tripId/overview" element={<TripDetailPage />} />
         </Route>
+        {/* Trip Planner 3-Column Master Workspace */}
+        <Route path="/trips/:tripId" element={<TripPlannerPage />} />
       </Route>
 
       {/* Standalone Trip Invitation Landing Page */}
