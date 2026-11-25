@@ -16,6 +16,7 @@ import DashboardPage from '@/features/dashboard/pages/DashboardPage';
 import TripDetailPage from '@/features/trip/pages/TripDetailPage';
 import TripPlannerPage from '@/features/trip-planner/pages/TripPlannerPage';
 import TripInvitationPage from '@/features/trip/pages/TripInvitationPage';
+import TripExpensesPage from '@/features/finance/pages/TripExpensesPage';
 import { AuthWelcome } from '@/features/auth/components/AuthWelcome';
 
 // Lazy-loaded auth modal components & preview pages
@@ -110,6 +111,7 @@ export function AppRoutes() {
           <Route element={<AppHeaderLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/trips/:tripId/overview" element={<TripDetailPage />} />
+            <Route path="/trips/:tripId/expenses" element={<TripExpensesPage />} />
           </Route>
           {/* Trip Planner 3-Column Master Workspace has its own specialized header */}
           <Route path="/trips/:tripId" element={<TripPlannerPage />} />
@@ -166,6 +168,7 @@ export const router = createBrowserRouter(
         <Route element={<AppHeaderLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/trips/:tripId/overview" element={<TripDetailPage />} />
+          <Route path="/trips/:tripId/expenses" element={<TripExpensesPage />} />
         </Route>
         {/* Trip Planner 3-Column Master Workspace */}
         <Route path="/trips/:tripId" element={<TripPlannerPage />} />
