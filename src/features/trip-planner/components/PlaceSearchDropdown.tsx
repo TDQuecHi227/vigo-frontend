@@ -10,6 +10,12 @@ import {
 } from 'lucide-react';
 import { placeApi } from '@/features/place/api/placeApi';
 import { useDebounce } from '@/hooks/useDebounce';
+import { ALL_GEOAPIFY_CATEGORIES } from '../constants/geoapifyCategories';
+import {
+  formatCategoryLabel,
+  getCategoryIconType,
+  getCategoryImage,
+} from '../utils/placeHelpers';
 
 export interface SelectedPlaceData {
   title: string;
@@ -23,12 +29,14 @@ export interface SelectedPlaceData {
 }
 
 interface PlaceSearchDropdownProps {
+  itemId?: string;
   dayLabel?: string;
   startTime?: string;
   endTime?: string;
   slotTitle?: string;
   destinationQuery?: string;
   areaId?: string;
+  categories?: string;
   latitude?: number;
   longitude?: number;
   onSelectPlace: (place: SelectedPlaceData) => void;
@@ -70,50 +78,15 @@ const KNOWN_DESTINATIONS: Record<string, { lat: number; lon: number }> = {
   'quy nhơn': { lat: 13.7820, lon: 109.2197 },
 };
 
-function formatCategoryLabel(categories?: string[]): string {
-  if (!categories || categories.length === 0) return 'Địa điểm tham quan';
-  const first = categories[0];
-  if (first.startsWith('catering.restaurant')) return 'Nhà hàng & Quán ăn';
-  if (first.startsWith('catering.cafe')) return 'Quán cà phê & Đồ uống';
-  if (first.startsWith('catering.fast_food')) return 'Ăn nhanh';
-  if (first.startsWith('catering')) return 'Ẩm thực';
-  if (first.startsWith('tourism.sights') || first.startsWith('tourism.attraction')) return 'Điểm tham quan & Check-in';
-  if (first.startsWith('tourism')) return 'Du lịch & Khám phá';
-  if (first.startsWith('entertainment.museum')) return 'Bảo tàng & Văn hóa';
-  if (first.startsWith('entertainment')) return 'Vui chơi & Giải trí';
-  if (first.startsWith('accommodation')) return 'Khách sạn & Lưu trú';
-  if (first.startsWith('commercial')) return 'Mua sắm & Tiện ích';
-  if (first.startsWith('natural') || first.startsWith('beach')) return 'Thiên nhiên & Bãi biển';
-  return 'Địa điểm du lịch';
-}
-
-function getCategoryIconType(categories?: string[]): 'dining' | 'landmark' | 'map' {
-  if (!categories || categories.length === 0) return 'map';
-  const first = categories[0];
-  if (first.startsWith('catering')) return 'dining';
-  if (first.startsWith('tourism') || first.startsWith('entertainment.museum') || first.startsWith('heritage')) {
-    return 'landmark';
-  }
-  return 'map';
-}
-
-function getCategoryImage(categories?: string[]): string {
-  const icon = getCategoryIconType(categories);
-  if (icon === 'dining') {
-    return 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=400&q=80';
-  }
-  if (icon === 'landmark') {
-    return 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=400&q=80';
-  }
-  return 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80';
-}
-
 export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
+  itemId,
   dayLabel,
   startTime,
   endTime,
   slotTitle,
   destinationQuery = 'Đà Nẵng',
+  areaId,
+  categories,
   latitude,
   longitude,
   onSelectPlace,
@@ -126,19 +99,23 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
   const [results, setResults] = useState<PlaceResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
 
   // Compute effective coordinates of current destination city
   const effectiveCoords = useMemo(() => {
     if (latitude && longitude) {
       return { lat: latitude, lon: longitude };
     }
-    const normalized = (destinationQuery || '').toLowerCase().trim();
+    const normalized = (destinationQuery || '')
+      .toLowerCase()
+      .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')
+      .trim();
     for (const [key, coords] of Object.entries(KNOWN_DESTINATIONS)) {
       if (normalized.includes(key)) {
         return { lat: coords.lat, lon: coords.lon };
       }
     }
-    return { lat: 11.9404, lon: 108.4583 }; // Default Đà Lạt if unknown
+    return { lat: 10.3460, lon: 107.0843 }; // Fallback Vũng Tàu
   }, [latitude, longitude, destinationQuery]);
 
   // Close dropdown when clicking outside or pressing Escape
@@ -171,20 +148,56 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
 
   const debouncedQuery = useDebounce(query, 300);
 
-  // Call real BE search API: GET /api/places/search with latitude, longitude & radiusMeters
+  // Lấy mã danh mục Geoapify chuẩn từ prop categories (chấp nhận id 'catering' hoặc tên trong bảng ALL_GEOAPIFY_CATEGORIES)
+  const resolvedCategory = useMemo(() => {
+    if (!categories) return undefined;
+    const clean = categories.trim().toLowerCase();
+
+    // 1. Khớp trực tiếp theo ID Geoapify chuẩn (ví dụ: 'catering', 'tourism', 'accommodation')
+    const foundById = ALL_GEOAPIFY_CATEGORIES.find((c) => c.id.toLowerCase() === clean);
+    if (foundById) return foundById.id;
+
+    // 2. Khớp theo Tên tiếng Việt trong danh mục hệ thống (ví dụ: 'Quán ăn & Cà phê' -> 'catering')
+    const foundByName = ALL_GEOAPIFY_CATEGORIES.find((c) => c.name.toLowerCase() === clean);
+    if (foundByName) return foundByName.id;
+
+    // 3. Nếu chuỗi đã đúng chuẩn cú pháp Geoapify (dùng cho các subcategory mở rộng như catering.restaurant)
+    if (/^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*(?:,[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*)*$/.test(clean)) {
+      return clean;
+    }
+
+    // Không gửi chuỗi tự do có dấu hoặc khoảng trắng lên máy chủ để tránh lỗi HTTP 400
+    return undefined;
+  }, [categories]);
+
+  // Call real BE search API: GET /api/places/search with areaId OR latitude/longitude
   useEffect(() => {
     if (!isOpen) return;
 
     let active = true;
     setIsLoading(true);
 
-    const searchParams = {
+    const searchParams: {
+      q?: string;
+      areaId?: string;
+      categories?: string;
+      latitude?: number;
+      longitude?: number;
+      radiusMeters?: number;
+      limit?: number;
+    } = {
       q: debouncedQuery.trim() || undefined,
-      latitude: effectiveCoords.lat,
-      longitude: effectiveCoords.lon,
-      radiusMeters: 20000, // 20km circle around city
+      categories: resolvedCategory,
       limit: 15,
     };
+
+    if (areaId) {
+      searchParams.areaId = areaId;
+    } else {
+      searchParams.latitude = effectiveCoords.lat;
+      searchParams.longitude = effectiveCoords.lon;
+      searchParams.radiusMeters = 20000; // 20km circle around city
+    }
 
     placeApi
       .searchPlaces(searchParams)
@@ -216,9 +229,10 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
     return () => {
       active = false;
     };
-  }, [debouncedQuery, isOpen, effectiveCoords]);
+  }, [debouncedQuery, isOpen, effectiveCoords, areaId, categories]);
 
   const handleSelectDirect = (item: PlaceResultItem) => {
+    if (isDraggingRef.current) return;
     onSelectPlace({
       title: item.name,
       address: item.address,
@@ -233,7 +247,9 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
   };
 
   const handleDragStart = (e: React.DragEvent, item: PlaceResultItem) => {
+    isDraggingRef.current = true;
     const payload = {
+      itemId,
       title: item.name,
       name: item.name,
       address: item.address,
@@ -324,7 +340,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
             <div className="space-y-1">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1 flex items-center justify-between">
                 <span>Địa điểm tại {destinationQuery} ({results.length})</span>
-                <span className="text-[10px] text-orange-600 font-medium lowercase">Kéo thả vào dropzone để vote</span>
+                <span className="text-[10px] text-orange-600 font-medium lowercase">Bấm hoặc kéo vào dropzone để mở vote</span>
               </div>
 
               {results.map((item) => (
@@ -332,9 +348,14 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
                   key={item.id}
                   draggable={true}
                   onDragStart={(e) => handleDragStart(e, item)}
+                  onDragEnd={() => {
+                    setTimeout(() => {
+                      isDraggingRef.current = false;
+                    }, 0);
+                  }}
                   onClick={() => handleSelectDirect(item)}
                   className="p-2.5 hover:bg-slate-50 active:bg-orange-50/60 rounded-xl transition-all flex items-center justify-between gap-3 group cursor-grab active:cursor-grabbing border border-transparent hover:border-slate-200"
-                  title="Kéo thả vào Smart Dropzone để mở vote • Bấm để chọn địa điểm"
+                  title="Bấm để đề xuất địa điểm vào bình chọn nhóm"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {item.iconType === 'dining' ? (

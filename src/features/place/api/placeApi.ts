@@ -4,6 +4,7 @@ import type {
   PlaceDestinationsResponse,
   PlaceSearchResult,
   PlaceSearchResponse,
+  ResolvedPlaceResponse,
 } from '../types/place.types';
 
 export const placeApi = {
@@ -33,14 +34,14 @@ export const placeApi = {
   },
 
   // POST /places/resolve
-  async resolvePlace(externalPlaceId: string) {
-    const response = await axiosClient.post('/places/resolve', { externalPlaceId });
+  async resolvePlace(externalPlaceId: string): Promise<ResolvedPlaceResponse> {
+    const response = await axiosClient.post<ResolvedPlaceResponse>('/places/resolve', { externalPlaceId });
     return response.data;
   },
 
   // GET /places/{placeId}
-  async getPlaceById(placeId: string) {
-    const response = await axiosClient.get(`/places/${placeId}`);
+  async getPlaceById(placeId: string): Promise<ResolvedPlaceResponse> {
+    const response = await axiosClient.get<ResolvedPlaceResponse>(`/places/${placeId}`);
     return response.data;
   },
 };

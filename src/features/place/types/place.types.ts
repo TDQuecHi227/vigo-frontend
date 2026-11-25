@@ -32,3 +32,9 @@ export interface PlaceSearchResponse {
   nextOffset?: number | null;
 }
 
+export interface ResolvedPlaceResponse {
+  id: string;
+  place: PlaceSearchResult;
+  updatedAt: string;
+}
+

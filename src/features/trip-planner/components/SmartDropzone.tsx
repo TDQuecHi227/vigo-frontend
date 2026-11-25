@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import { Archive, Plus, Sparkles } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 
 interface SmartDropzoneProps {
-  onOpenCreatePoll?: () => void;
   onDropPlace?: (placeData: any) => void;
 }
 
 export const SmartDropzone: React.FC<SmartDropzoneProps> = ({
-  onOpenCreatePoll,
   onDropPlace,
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
@@ -45,44 +43,30 @@ export const SmartDropzone: React.FC<SmartDropzoneProps> = ({
 
   return (
     <div
-      onClick={onOpenCreatePoll}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`p-5 rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center text-center cursor-pointer group select-none shadow-sm ${
+      className={`px-5 py-6 rounded-2xl border-[1.5px] border-dashed transition-all flex flex-col items-center justify-center text-center group select-none ${
         isDragOver
-          ? 'border-[#FF6500] bg-orange-100/70 ring-4 ring-orange-200/60 scale-[1.02]'
-          : 'border-orange-300 bg-orange-50/30 hover:bg-orange-50/70 hover:border-[#FF6500]'
+          ? 'border-slate-500 bg-slate-200/70 ring-4 ring-slate-200/60 scale-[1.01]'
+          : 'border-slate-300 bg-slate-100/80 hover:border-slate-400'
       }`}
     >
       <div
-        className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 transition-all ${
+        className={`w-10 h-10 rounded-full flex items-center justify-center mb-2.5 transition-all pointer-events-none ${
           isDragOver
-            ? 'bg-[#FF6500] text-white scale-110 animate-bounce'
-            : 'bg-orange-100 text-[#FF6500] group-hover:scale-105'
+            ? 'bg-slate-700 text-white scale-110'
+            : 'bg-slate-200/90 text-slate-600 group-hover:bg-slate-200 group-hover:text-slate-800'
         }`}
       >
-        {isDragOver ? <Sparkles className="h-5 w-5" /> : <Archive className="h-5 w-5" />}
+        <MapPin className="h-5 w-5" />
       </div>
-      <h4 className="text-[13px] font-bold text-slate-800">
-        {isDragOver ? 'Thả vào đây để mở vote!' : 'Smart Dropzone'}
+      <h4 className="text-[13.5px] font-bold text-slate-900 pointer-events-none">
+        {isDragOver ? 'Thả địa điểm vào đây' : 'Thêm địa điểm'}
       </h4>
-      <p className="text-[12px] text-slate-500 max-w-xs mt-0.5">
-        {isDragOver
-          ? 'Địa điểm này sẽ được tạo thành bình chọn cho nhóm'
-          : 'Kéo thả hoặc bấm vào đây để mở cuộc bình chọn địa điểm cho nhóm'}
+      <p className="text-[12px] text-slate-500 mt-1 pointer-events-none">
+        Kéo thả địa điểm vào đây để tạo cuộc bình chọn nhóm
       </p>
-      <div
-        className={`mt-2 text-[10px] font-semibold px-2.5 py-0.5 rounded-md flex items-center gap-1 transition-colors ${
-          isDragOver
-            ? 'text-white bg-[#FF6500]'
-            : 'text-orange-800 bg-orange-100/70'
-        }`}
-      >
-        <Plus className="h-3 w-3" />
-        <span>Thả để mở vote • Đính kèm 1 ghi chú đề xuất</span>
-      </div>
     </div>
   );
 };
-
