@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTripById, useTripMembers } from '../hooks/useTrips';
+import { TripMembersModal } from '../components/TripMembersModal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { AvatarGroup } from '@/components/ui/AvatarGroup';
@@ -22,6 +24,7 @@ export default function TripDetailPage() {
   const { tripId } = useParams<{ tripId: string }>();
   const { data: trip, isLoading, isError } = useTripById(tripId || '');
   const { data: members = [] } = useTripMembers(tripId || '');
+  const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
 
   const handleShare = () => {
     navigator.clipboard?.writeText(window.location.origin + `/invitations/VIGO-${tripId}`);
@@ -83,6 +86,15 @@ export default function TripDetailPage() {
           <Button
             variant="secondary"
             size="sm"
+            onClick={() => setIsMembersModalOpen(true)}
+            leftIcon={<Users className="h-4 w-4" />}
+            className="text-xs"
+          >
+            Quản lý thành viên ({allMembers.length})
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleShare}
             leftIcon={<Share2 className="h-4 w-4" />}
             className="text-xs"
@@ -131,15 +143,19 @@ export default function TripDetailPage() {
         </div>
 
         {/* Member bar below image */}
-        <div className="flex items-center justify-between p-4 sm:p-5 bg-slate-900/90 border-t border-slate-800">
+        <div
+          onClick={() => setIsMembersModalOpen(true)}
+          className="flex items-center justify-between p-4 sm:p-5 bg-slate-900/90 border-t border-slate-800 cursor-pointer hover:bg-slate-800/90 transition-colors"
+          title="Nhấn để quản lý thành viên"
+        >
           <div className="flex items-center gap-3">
             <Users className="h-4 w-4 text-slate-400" />
-            <span className="text-xs text-slate-300 font-medium">Thành viên tham gia:</span>
+            <span className="text-xs text-slate-300 font-medium">Thành viên tham gia ({allMembers.length}):</span>
             <AvatarGroup users={avatarUsers} max={4} size="sm" />
           </div>
 
-          <span className="text-xs text-orange-400 font-semibold">
-            Trạng thái: Đang chuẩn bị
+          <span className="text-xs text-orange-400 font-semibold hover:underline">
+            Quản lý vai trò & lời mời →
           </span>
         </div>
       </div>
@@ -187,18 +203,27 @@ export default function TripDetailPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 text-left hover:border-slate-300 transition-colors">
+          <Link
+            to={`/trips/${tripId}/expenses`}
+            className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 text-left hover:border-orange-400 hover:shadow-xs transition-all block"
+          >
             <div className="flex items-center justify-between">
               <DollarSign className="h-6 w-6 text-[#FF6500]" />
-              <Badge variant="orange">Giai đoạn 7</Badge>
+              <Badge variant="orange">Khám phá →</Badge>
             </div>
             <h4 className="font-bold text-slate-900">Chi Tiêu & Quyết Toán</h4>
             <p className="text-xs text-slate-600">
               Chia tiền nhóm, theo dõi ai nợ ai và xác nhận thanh toán công nợ minh bạch.
             </p>
-          </div>
+          </Link>
         </div>
       </div>
+
+      <TripMembersModal
+        tripId={tripId || ''}
+        isOpen={isMembersModalOpen}
+        onClose={() => setIsMembersModalOpen(false)}
+      />
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { useTripMembers } from '@/features/trip/hooks/useTrips';
+import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
+import type { TripRole } from '@/features/trip/types/trip.types';
 import { toast } from 'sonner';
 import {
   Calendar,
@@ -18,7 +21,10 @@ interface TripPlannerHeaderProps {
   tripName: string;
   startDate?: string;
   endDate?: string;
+  currentUserRole?: TripRole;
+  canEditTrip?: boolean;
   onUpdateName?: (newName: string) => void;
+  onOpenEditDateRange?: () => void;
   viewMode: 'photo' | 'list';
   onViewModeChange: (mode: 'photo' | 'list') => void;
 }
@@ -28,12 +34,18 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
   tripName,
   startDate,
   endDate,
+  currentUserRole,
+  canEditTrip = false,
   onUpdateName,
+  onOpenEditDateRange,
   viewMode,
   onViewModeChange,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [nameInput, setNameInput] = useState(tripName);
+  const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
+
+  const { data: members = [] } = useTripMembers(tripId);
 
   const handleSaveName = () => {
     setIsEditing(false);
@@ -73,7 +85,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
-          {isEditing ? (
+          {isEditing && canEditTrip ? (
             <div className="flex items-center gap-1.5">
               <input
                 type="text"
@@ -94,7 +106,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
                 <Check className="h-4 w-4" />
               </button>
             </div>
-          ) : (
+          ) : canEditTrip ? (
             <button
               onClick={() => setIsEditing(true)}
               className="flex items-center gap-1.5 group px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors text-left truncate"
@@ -104,14 +116,36 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
               </span>
               <Edit2 className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-700 shrink-0" />
             </button>
+          ) : (
+            <span className="font-bold text-[14px] text-slate-900 truncate tracking-tight px-2 py-1">
+              {nameInput || tripName}
+            </span>
           )}
 
           <span className="text-slate-300 font-light">•</span>
 
-          <div className="flex items-center gap-1 text-[12px] text-slate-600 font-medium px-2 py-0.5 rounded-md bg-slate-100/80 shrink-0">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <span>{formatDateDisplay()}</span>
-          </div>
+          {onOpenEditDateRange ? (
+            <button
+              type="button"
+              onClick={onOpenEditDateRange}
+              className="flex items-center gap-1 text-[12px] text-slate-600 hover:text-slate-900 font-medium px-2 py-0.5 rounded-md bg-slate-100/80 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+              title="Nhấn để đổi khoảng ngày chuyến đi"
+            >
+              <Calendar className="h-3.5 w-3.5 text-slate-400" />
+              <span>{formatDateDisplay()}</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1 text-[12px] text-slate-600 font-medium px-2 py-0.5 rounded-md bg-slate-100/80 shrink-0">
+              <Calendar className="h-3.5 w-3.5 text-slate-400" />
+              <span>{formatDateDisplay()}</span>
+            </div>
+          )}
+
+          {currentUserRole === 'VIEWER' && (
+            <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full shrink-0">
+              Chỉ xem
+            </span>
+          )}
         </div>
       </div>
 
@@ -145,43 +179,57 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
 
         {/* Real-time Multiplayer Collaborator Presence */}
         <div className="flex items-center gap-2 pl-2 border-l border-slate-200/80">
-          <div className="flex items-center -space-x-2 py-1 px-0.5" title="Thành viên đang online">
-            {/* User (TH) */}
-            <div className="relative z-50 cursor-pointer group" title="Bạn (TH) - Đang xem">
-              <span className="w-7 h-7 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-sm transition-transform group-hover:scale-105">
-                TH
-              </span>
-              <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-1.5 ring-white" />
-            </div>
-
-            {/* Minh */}
-            <div className="relative z-40 cursor-pointer group" title="Minh (Online)">
-              <span className="w-7 h-7 rounded-full bg-[#FF6500] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-sm transition-transform group-hover:scale-105">
-                M
-              </span>
-              <span className="absolute bottom-0 right-0 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white" />
-            </div>
-
-            {/* Lan */}
-            <div className="relative z-30 cursor-pointer group" title="Lan (Online)">
-              <span className="w-7 h-7 rounded-full bg-slate-700 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-sm transition-transform group-hover:scale-105">
-                L
-              </span>
-              <span className="absolute bottom-0 right-0 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white" />
-            </div>
-
-            {/* +2 Others */}
-            <div className="relative z-20 cursor-pointer group ml-1" title="2 người khác">
-              <span className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center ring-2 ring-white border border-slate-200 shadow-sm transition-all group-hover:scale-105">
-                +2
-              </span>
-            </div>
+          <div
+            onClick={() => setIsMembersModalOpen(true)}
+            className="flex items-center -space-x-2 py-1 px-0.5 cursor-pointer hover:opacity-90 transition-opacity"
+            title="Quản lý thành viên chuyến đi"
+          >
+            {members.length > 0 ? (
+              <>
+                {members.slice(0, 3).map((m, idx) => {
+                  const name = m.displayName || m.email?.split('@')[0] || 'Member';
+                  const initial = name.charAt(0).toUpperCase();
+                  const colors = ['bg-slate-900', 'bg-[#FF6500]', 'bg-slate-700'];
+                  return (
+                    <div
+                      key={m.id || idx}
+                      className="relative z-40 group"
+                      title={`${name} (${m.role})`}
+                    >
+                      {m.avatarUrl ? (
+                        <img
+                          src={m.avatarUrl}
+                          alt={name}
+                          className="w-7 h-7 rounded-full object-cover ring-2 ring-white shadow-sm"
+                        />
+                      ) : (
+                        <span
+                          className={`w-7 h-7 rounded-full ${colors[idx % colors.length]} text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-sm transition-transform group-hover:scale-105`}
+                        >
+                          {initial}
+                        </span>
+                      )}
+                      <span className="absolute bottom-0 right-0 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white" />
+                    </div>
+                  );
+                })}
+                {members.length > 3 && (
+                  <div className="relative z-20 ml-1" title={`${members.length - 3} người khác`}>
+                    <span className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center ring-2 ring-white border border-slate-200 shadow-sm transition-all">
+                      +{members.length - 3}
+                    </span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <span className="text-xs text-slate-400">1 thành viên</span>
+            )}
           </div>
 
           <button
-            onClick={handleShare}
+            onClick={() => setIsMembersModalOpen(true)}
             className="flex items-center justify-center w-7 h-7 rounded-full border border-dashed border-slate-300 text-slate-500 hover:text-[#FF6500] hover:border-orange-500 hover:bg-orange-50/60 transition-colors shadow-sm shrink-0"
-            title="Mời thêm thành viên"
+            title="Thêm và quản lý thành viên"
           >
             <UserPlus className="h-3.5 w-3.5" />
           </button>
@@ -191,21 +239,29 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
         <Button
           variant="primary"
           size="sm"
-          onClick={handleShare}
+          onClick={() => setIsMembersModalOpen(true)}
           leftIcon={<Share2 className="h-3.5 w-3.5" />}
           className="rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm"
         >
-          Chia sẻ
+          Mời bạn
         </Button>
 
         {/* Options */}
         <button
+          onClick={handleShare}
           className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
-          title="Tùy chọn khác"
+          title="Sao chép liên kết chuyến đi"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>
       </div>
+
+      {/* Member Management Modal */}
+      <TripMembersModal
+        tripId={tripId}
+        isOpen={isMembersModalOpen}
+        onClose={() => setIsMembersModalOpen(false)}
+      />
     </header>
   );
 };
