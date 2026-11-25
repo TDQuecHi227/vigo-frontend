@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { toast } from 'sonner';
 import { Compass, Mail, Lock, CheckCircle2, Sparkles, MapPin, ArrowRight } from 'lucide-react';
 
-export default function App() {
+export default function DesignSystemPreview() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -41,7 +41,7 @@ export default function App() {
                 <Sparkles className="h-4 w-4 text-[#E5750E]" />
                 Chuẩn Nút Bấm (Buttons & CTAs)
               </h2>
-              <Badge variant="teal">DESIGN.md §6.A</Badge>
+              <Badge variant="orange">DESIGN.md §6.A</Badge>
             </div>
 
             <div className="space-y-3">
@@ -96,7 +96,7 @@ export default function App() {
                 <Lock className="h-4 w-4 text-[#0D9488]" />
                 Ô Nhập Liệu (Input Controls)
               </h2>
-              <Badge variant="teal">DESIGN.md §6.B</Badge>
+              <Badge variant="orange">DESIGN.md §6.B</Badge>
             </div>
 
             <div className="space-y-3.5">
@@ -141,7 +141,7 @@ export default function App() {
             <Badge variant="danger">
               Chưa thanh toán
             </Badge>
-            <Badge variant="teal">
+            <Badge variant="orange">
               Ngày 1 • 08:30 - 10:00
             </Badge>
             <Badge variant="coral">

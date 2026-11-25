@@ -1,0 +1,1448 @@
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTripById, useTripMembers, TRIP_KEYS } from '@/features/trip/hooks/useTrips';
+import { useAuthStore } from '@/features/auth/stores/authStore';
+import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
+import { TripBudgetSection } from '../components/TripBudgetSection';
+import { itineraryApi } from '../api/itineraryApi';
+import { voteApi, extractVoteErrorMessage } from '../api/voteApi';
+import { commentApi } from '../api/commentApi';
+import { useTripEvents } from '../hooks/useTripEvents';
+import { placeApi } from '@/features/place/api/placeApi';
+import type {
+  DestinationResult,
+  PlaceSearchResult,
+  ResolvedPlaceResponse,
+} from '@/features/place/types/place.types';
+import type { TripRole } from '@/features/trip/types/trip.types';
+import type {
+  ItineraryDay,
+  ItineraryItemResponse,
+  CreateItineraryItemRequest,
+  UpdateItineraryItemRequest,
+} from '../types/planner.types';
+import type {
+  CommentResponse,
+  DroppedPlaceData,
+  TripEventPayload,
+  VoteCardViewModel,
+  VoteResponse,
+} from '../types/vote.types';
+import { getCategoryImage } from '../utils/placeHelpers';
+import { TripPlannerHeader } from '../components/TripPlannerHeader';
+import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
+import { ExploreGuidesCarousel } from '../components/ExploreGuidesCarousel';
+import { TimelineDaySection } from '../components/TimelineDaySection';
+import { CollaborationRightPanel } from '../components/CollaborationRightPanel';
+import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
+import { EditItineraryItemModal } from '../components/EditItineraryItemModal';
+import { EditTripDateRangeModal } from '../components/EditTripDateRangeModal';
+import { CreatePollModal } from '../components/CreatePollModal';
+import { CreateCustomListModal } from '../components/CreateCustomListModal';
+import { ViewAllGuidesModal } from '../components/ViewAllGuidesModal';
+import { EditCostModal } from '../components/EditCostModal';
+import { DeleteActivityModal } from '../components/DeleteActivityModal';
+import type { SelectedPlaceData } from '../components/PlaceSearchDropdown';
+import { DEFAULT_COMMUNITY_GUIDES } from '../data/exploreGuidesMock';
+import {
+  ALL_GEOAPIFY_CATEGORIES,
+  getCategoryById,
+} from '../constants/geoapifyCategories';
+import { formatDayDisplay, formatTripDateRangeShort } from '../utils/formatters';
+import { toast } from 'sonner';
+import {
+  Calendar,
+  Loader2,
+} from 'lucide-react';
+
+export default function TripPlannerPage() {
+  const { tripId = '' } = useParams<{ tripId: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: trip, isLoading: isTripLoading } = useTripById(tripId);
+  const { data: members = [] } = useTripMembers(tripId);
+  const currentUser = useAuthStore((state) => state.user);
+
+  // Cached destination area if saved during trip creation
+  const cachedArea = useMemo(() => {
+    try {
+      const saved = localStorage.getItem(`vigo_trip_area_${tripId}`);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      /* ignore invalid cached area */
+    }
+    return null;
+  }, [tripId]);
+
+  // States
+  const [days, setDays] = useState<ItineraryDay[]>([]);
+  const [selectedDayId, setSelectedDayId] = useState<string>('');
+  const [modalTargetDayId, setModalTargetDayId] = useState<string>('');
+  const [destinations, setDestinations] = useState<DestinationResult[]>([]);
+
+  const effectiveAreaId = trip?.areaId || cachedArea?.areaId || destinations[0]?.areaId;
+  const effectiveLat = trip?.latitude || cachedArea?.latitude || destinations[0]?.latitude;
+  const effectiveLon = trip?.longitude || cachedArea?.longitude || destinations[0]?.longitude;
+
+  const currentUserRole: TripRole | undefined = useMemo(() => {
+    const found = members.find((m) => m.userId === currentUser?.id);
+    return found?.role;
+  }, [members, currentUser?.id]);
+
+  const [votesByItemId, setVotesByItemId] = useState<Record<string, VoteResponse[]>>({});
+  const [commentsByItemId, setCommentsByItemId] = useState<
+    Record<string, CommentResponse[]>
+  >({});
+  const [placesById, setPlacesById] = useState<Record<string, ResolvedPlaceResponse>>({});
+  const placesByIdRef = useRef<Record<string, ResolvedPlaceResponse>>({});
+  const [isVotesLoading, setIsVotesLoading] = useState(false);
+  const [busyVoteId, setBusyVoteId] = useState<string | null>(null);
+
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [viewMode, setViewMode] = useState<'photo' | 'list'>('list');
+  const [isItineraryLoading, setIsItineraryLoading] = useState(true);
+  const [customLists, setCustomLists] = useState<Array<{ id: string; title: string }>>([]);
+  const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
+  const [editingCostItem, setEditingCostItem] = useState<ItineraryItemResponse | null>(null);
+  const [editingItemTarget, setEditingItemTarget] = useState<{
+    item: ItineraryItemResponse;
+    dayId: string;
+    dayLabel: string;
+    isLastDay: boolean;
+  } | null>(null);
+  const [deletingItem, setDeletingItem] = useState<ItineraryItemResponse | null>(null);
+  const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
+  const [isDateRangeModalOpen, setIsDateRangeModalOpen] = useState(false);
+  const [customTripName, setCustomTripName] = useState<string | null>(null);
+
+  // Modals
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isPollModalOpen, setIsPollModalOpen] = useState(false);
+  const [isCreateListModalOpen, setIsCreateListModalOpen] = useState(false);
+  const [isViewAllModalOpen, setIsViewAllModalOpen] = useState(false);
+  const [pollInitialItemId, setPollInitialItemId] = useState<string | undefined>(undefined);
+  const [pollInitialPlace, setPollInitialPlace] = useState<PlaceSearchResult | null>(null);
+
+  useEffect(() => {
+    placesByIdRef.current = placesById;
+  }, [placesById]);
+
+  const ensurePlacesLoaded = useCallback(async (placeIds: string[]) => {
+    const uniqueMissing = Array.from(new Set(placeIds)).filter(
+      (id) => Boolean(id) && !placesByIdRef.current[id]
+    );
+    if (uniqueMissing.length === 0) return;
+
+    const settled = await Promise.allSettled(
+      uniqueMissing.map((id) => placeApi.getPlaceById(id))
+    );
+
+    const fetched: Record<string, ResolvedPlaceResponse> = {};
+    settled.forEach((result) => {
+      if (result.status === 'fulfilled' && result.value?.id) {
+        fetched[result.value.id] = result.value;
+      }
+    });
+
+    if (Object.keys(fetched).length > 0) {
+      setPlacesById((prev) => {
+        const next = { ...prev, ...fetched };
+        placesByIdRef.current = next;
+        return next;
+      });
+    }
+  }, []);
+
+  const refreshItemVotes = useCallback(
+    async (itemId: string): Promise<VoteResponse[]> => {
+      if (!tripId || !itemId) return [];
+      const list = await voteApi.listItemVotes(tripId, itemId);
+      setVotesByItemId((prev) => ({
+        ...prev,
+        [itemId]: list,
+      }));
+      const placeIds = list.flatMap((v) => v.options.map((o) => o.placeId));
+      await ensurePlacesLoaded(placeIds);
+      return list;
+    },
+    [tripId, ensurePlacesLoaded]
+  );
+
+  const refreshItemComments = useCallback(
+    async (itemId: string): Promise<CommentResponse[]> => {
+      if (!tripId || !itemId) return [];
+      const list = await commentApi.listComments(tripId, itemId);
+      setCommentsByItemId((prev) => ({
+        ...prev,
+        [itemId]: list,
+      }));
+      return list;
+    },
+    [tripId]
+  );
+
+  const loadItinerary = useCallback(
+    async (showLoader = false) => {
+      if (!tripId) return [];
+      if (showLoader) setIsItineraryLoading(true);
+      try {
+        const res = await itineraryApi.getItinerary(tripId);
+        if (res && res.days && res.days.length > 0) {
+          const mappedDays: ItineraryDay[] = res.days.map((d, index) => ({
+            ...d,
+            dayNumber: d.dayNumber ?? index + 1,
+            label: formatDayDisplay(d.date, d.dayNumber || index + 1),
+            items: (d.items || []).map((it) => {
+              let category = it.category;
+              if (!category && it.note) {
+                const match = it.note.match(/Danh mục:\s*([^\n\r•]+)/i);
+                if (match) {
+                  const raw = match[1].trim();
+                  const found = ALL_GEOAPIFY_CATEGORIES.find(
+                    (c) =>
+                      c.id.toLowerCase() === raw.toLowerCase() ||
+                      c.name.toLowerCase() === raw.toLowerCase()
+                  );
+                  category = found ? found.id : raw;
+                }
+              }
+              return {
+                ...it,
+                category,
+              };
+            }),
+          }));
+          setDays(mappedDays);
+          setSelectedDayId((prev) =>
+            prev && mappedDays.some((d) => d.id === prev) ? prev : mappedDays[0].id
+          );
+          setModalTargetDayId((prev) =>
+            prev && mappedDays.some((d) => d.id === prev) ? prev : mappedDays[0].id
+          );
+
+          const confirmedPlaceIds = mappedDays
+            .flatMap((d) => d.items || [])
+            .map((it) => it.placeId)
+            .filter((id): id is string => Boolean(id));
+          void ensurePlacesLoaded(confirmedPlaceIds);
+
+          return mappedDays;
+        }
+        setDays([]);
+        return [];
+      } finally {
+        if (showLoader) setIsItineraryLoading(false);
+      }
+    },
+    [tripId, ensurePlacesLoaded]
+  );
+
+  const loadAllVotes = useCallback(
+    async (targetDays: ItineraryDay[]) => {
+      if (!tripId) return;
+      const allItems = targetDays.flatMap((d) => d.items || []);
+      if (allItems.length === 0) {
+        setVotesByItemId({});
+        setCommentsByItemId({});
+        return;
+      }
+
+      setIsVotesLoading(true);
+      try {
+        const [voteSettled, commentSettled] = await Promise.all([
+          Promise.allSettled(
+            allItems.map(async (item) => ({
+              itemId: item.id,
+              votes: await voteApi.listItemVotes(tripId, item.id),
+            }))
+          ),
+          Promise.allSettled(
+            allItems.map(async (item) => ({
+              itemId: item.id,
+              comments: await commentApi.listComments(tripId, item.id),
+            }))
+          ),
+        ]);
+
+        const nextMap: Record<string, VoteResponse[]> = {};
+        const placeIdsToLoad: string[] = [];
+
+        voteSettled.forEach((result) => {
+          if (result.status === 'fulfilled') {
+            nextMap[result.value.itemId] = result.value.votes;
+            result.value.votes.forEach((v) => {
+              v.options.forEach((o) => placeIdsToLoad.push(o.placeId));
+            });
+          }
+        });
+
+        const nextCommentsMap: Record<string, CommentResponse[]> = {};
+        commentSettled.forEach((result) => {
+          if (result.status === 'fulfilled') {
+            nextCommentsMap[result.value.itemId] = result.value.comments;
+          }
+        });
+
+        setVotesByItemId(nextMap);
+        setCommentsByItemId(nextCommentsMap);
+        await ensurePlacesLoaded(placeIdsToLoad);
+      } finally {
+        setIsVotesLoading(false);
+      }
+    },
+    [tripId, ensurePlacesLoaded]
+  );
+
+  const handleDateRangeUpdated = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(tripId) }),
+      queryClient.invalidateQueries({ queryKey: TRIP_KEYS.all }),
+    ]);
+    const mappedDays = await loadItinerary(false);
+    await loadAllVotes(mappedDays);
+  }, [queryClient, tripId, loadItinerary, loadAllVotes]);
+
+  // Fetch real itinerary and votes from backend
+  useEffect(() => {
+    if (!tripId) return;
+    let active = true;
+
+    void Promise.resolve()
+      .then(() => loadItinerary(true))
+      .then((mappedDays) => {
+        if (active && mappedDays.length > 0) {
+          return loadAllVotes(mappedDays);
+        }
+        return undefined;
+      })
+      .catch((err) => {
+        if (active) {
+          toast.error('Không thể tải lịch trình từ máy chủ');
+          console.error(err);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [tripId, loadItinerary, loadAllVotes]);
+
+  // Real-time SSE synchronization
+  const handleTripEvent = useCallback(
+    (event: TripEventPayload) => {
+      if (event.type === 'VOTE_UPDATED' && event.itemId) {
+        void refreshItemVotes(event.itemId);
+      } else if (
+        (event.type === 'COMMENT_CREATED' ||
+          event.type === 'COMMENT_UPDATED' ||
+          event.type === 'COMMENT_DELETED') &&
+        event.itemId
+      ) {
+        void refreshItemComments(event.itemId);
+      } else if (event.type === 'MEMBERSHIP_UPDATED') {
+        void queryClient.invalidateQueries({ queryKey: TRIP_KEYS.members(tripId) });
+        void queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(tripId) });
+        if (event.affectedItemIds && event.affectedItemIds.length > 0) {
+          event.affectedItemIds.forEach((id) => {
+            void refreshItemVotes(id);
+            void refreshItemComments(id);
+          });
+        }
+        void loadItinerary(false);
+      } else if (event.type === 'ITINERARY_UPDATED') {
+        if (event.action === 'DATES_CHANGED') {
+          void handleDateRangeUpdated();
+          return;
+        }
+        void loadItinerary(false);
+        if (event.action === 'PLACE_CONFIRMED' && event.itemId) {
+          void refreshItemVotes(event.itemId);
+        } else if (event.action === 'ITEM_DELETED') {
+          const removedIds = [
+            ...(event.removedItemIds || []),
+            ...(event.itemId ? [event.itemId] : []),
+          ];
+          if (removedIds.length > 0) {
+            setVotesByItemId((prev) => {
+              const next = { ...prev };
+              removedIds.forEach((id) => delete next[id]);
+              return next;
+            });
+            setCommentsByItemId((prev) => {
+              const next = { ...prev };
+              removedIds.forEach((id) => delete next[id]);
+              return next;
+            });
+          }
+        }
+      }
+    },
+    [
+      queryClient,
+      tripId,
+      refreshItemVotes,
+      refreshItemComments,
+      loadItinerary,
+      handleDateRangeUpdated,
+    ]
+  );
+
+  const handleSseAccessDenied = useCallback(() => {
+    toast.warning('Bạn không còn quyền truy cập chuyến đi này.');
+    navigate('/dashboard', { replace: true });
+  }, [navigate]);
+
+  useTripEvents(tripId, handleTripEvent, handleSseAccessDenied);
+
+  // Fetch destinations from backend for the exploration section
+  useEffect(() => {
+    let active = true;
+    const rawDest = trip?.destination || '';
+    const cleanDest =
+      rawDest
+        .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')
+        .trim() || rawDest || 'Vietnam';
+
+    placeApi
+      .getDestinations(cleanDest)
+      .then((res) => {
+        if (active && res) {
+          setDestinations(res);
+        }
+      })
+      .catch(() => {
+        // Handled silently
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [trip?.destination]);
+
+  const hydratedDays: ItineraryDay[] = useMemo(() => {
+    return days.map((day) => ({
+      ...day,
+      items: (day.items || []).map((item) => {
+        if (item.placeId) {
+          const resolved = placesById[item.placeId];
+          if (resolved?.place) {
+            return {
+              ...item,
+              placeName: resolved.place.name,
+              address: resolved.place.address,
+              imageUrl: getCategoryImage(resolved.place.categories),
+            };
+          }
+        }
+        return item;
+      }),
+    }));
+  }, [days, placesById]);
+
+  const voteCards: VoteCardViewModel[] = useMemo(() => {
+    const cards: VoteCardViewModel[] = [];
+    hydratedDays.forEach((day, idx) => {
+      const dayNumber = day.dayNumber || idx + 1;
+      const dayLabel = day.label || `Ngày ${dayNumber}`;
+      (day.items || []).forEach((item) => {
+        const history = votesByItemId[item.id] || [];
+        if (history.length === 0) return;
+        const activeVote =
+          history.find((v) => v.resolutionState === 'PENDING') ||
+          history.find((v) => v.resolutionState === 'CONFIRMED');
+        if (!activeVote) return;
+        cards.push({
+          vote: activeVote,
+          item,
+          dayId: day.id,
+          dayLabel,
+          dayNumber,
+          history,
+        });
+      });
+    });
+
+    cards.sort((a, b) => {
+      const aPending = a.vote.resolutionState === 'PENDING' ? 0 : 1;
+      const bPending = b.vote.resolutionState === 'PENDING' ? 0 : 1;
+      if (aPending !== bPending) return aPending - bPending;
+      if (a.dayNumber !== b.dayNumber) return a.dayNumber - b.dayNumber;
+      const timeCmp = (a.item.startTime || '').localeCompare(b.item.startTime || '');
+      if (timeCmp !== 0) return timeCmp;
+      return a.item.id.localeCompare(b.item.id);
+    });
+
+    return cards;
+  }, [hydratedDays, votesByItemId]);
+
+  const currentDay = hydratedDays.find((d) => d.id === selectedDayId) || hydratedDays[0];
+  const activeTargetDay =
+    hydratedDays.find((d) => d.id === (modalTargetDayId || selectedDayId)) || currentDay;
+
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [activeSection, setActiveSection] = useState<'overview' | 'itinerary' | 'budget'>('overview');
+  const isTickingRef = useRef(false);
+
+  // Synchronize active major section and selected day as user scrolls the center workspace
+  const handleScroll = () => {
+    if (isTickingRef.current) return;
+    isTickingRef.current = true;
+
+    requestAnimationFrame(() => {
+      isTickingRef.current = false;
+      const container = scrollContainerRef.current;
+      if (!container) return;
+
+      const scrollTop = container.scrollTop;
+      const scrollHeight = container.scrollHeight;
+      const clientHeight = container.clientHeight;
+
+      // Check if user scrolled to bottom
+      if (scrollTop + clientHeight >= scrollHeight - 60) {
+        setActiveSection('budget');
+        return;
+      }
+
+      const containerRect = container.getBoundingClientRect();
+      const containerTop = containerRect.top;
+      const offsetThreshold = 140;
+
+      const budgetEl = document.getElementById('budget-section');
+      const itineraryEl = document.getElementById('itinerary-section');
+
+      const budgetTop = budgetEl ? budgetEl.getBoundingClientRect().top - containerTop : Infinity;
+      const itineraryTop = itineraryEl ? itineraryEl.getBoundingClientRect().top - containerTop : Infinity;
+
+      if (budgetTop <= offsetThreshold) {
+        setActiveSection('budget');
+      } else if (itineraryTop <= offsetThreshold) {
+        setActiveSection('itinerary');
+
+        // Check which day is currently active in viewport
+        const dayElements = container.querySelectorAll('.day-container');
+        let currentDayId: string | null = null;
+        dayElements.forEach((el) => {
+          const top = el.getBoundingClientRect().top - containerTop;
+          if (top <= 200) {
+            const dayId = el.getAttribute('data-day-id');
+            if (dayId) currentDayId = dayId;
+          }
+        });
+        if (currentDayId && currentDayId !== selectedDayId) {
+          setSelectedDayId(currentDayId);
+        }
+      } else {
+        setActiveSection('overview');
+      }
+    });
+  };
+
+  // Handlers for Add Item (calls backend POST /itinerary/days/{dayId}/items)
+  const handleAddItem = async (
+    data: CreateItineraryItemRequest,
+    dayId?: string,
+    category?: string
+  ) => {
+    if (currentUserRole === 'VIEWER') {
+      toast.error('Bạn chỉ có quyền xem chuyến đi này.');
+      return;
+    }
+    const targetDayId = dayId || modalTargetDayId || selectedDayId || days[0]?.id;
+    if (!targetDayId) {
+      toast.error('Vui lòng chọn ngày trước khi thêm hoạt động');
+      return;
+    }
+
+    try {
+      const newItem = await itineraryApi.createItem(tripId, targetDayId, data);
+      setDays((prevDays) =>
+        prevDays.map((d) => {
+          if (d.id === targetDayId) {
+            const updatedItems = [
+              ...(d.items || []),
+              {
+                ...newItem,
+                category: category || newItem.category,
+              },
+            ];
+            return { ...d, items: updatedItems };
+          }
+          return d;
+        })
+      );
+      setIsAddModalOpen(false);
+      toast.success('Đã thêm hoạt động vào lịch trình!', {
+        description: `${data.title} (${data.startTime} - ${data.endTime})`,
+      });
+    } catch (err) {
+      toast.error('Không thể thêm hoạt động. Vui lòng kiểm tra lại khung giờ.');
+      console.error(err);
+    }
+  };
+
+  // Update Item (calls backend PATCH /itinerary/items/{itemId})
+  const handleUpdateItem = async (
+    itemId: string,
+    data: UpdateItineraryItemRequest,
+    category?: string
+  ) => {
+    if (!tripId || !itemId) return;
+    if (currentUserRole === 'VIEWER') {
+      toast.error('Bạn chỉ có quyền xem chuyến đi này.');
+      throw new Error('Bạn chỉ có quyền xem chuyến đi này.');
+    }
+    try {
+      const updated = await itineraryApi.updateItem(tripId, itemId, data);
+      setDays((prevDays) =>
+        prevDays.map((d) => {
+          const hasItem = (d.items || []).some((it) => it.id === itemId);
+          if (!hasItem) return d;
+          const updatedItems = (d.items || [])
+            .map((it) =>
+              it.id === itemId
+                ? {
+                  ...it,
+                  ...updated,
+                  category: category ?? undefined,
+                }
+                : it
+            )
+            .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+          return { ...d, items: updatedItems };
+        })
+      );
+      setEditingItemTarget(null);
+      toast.success('Đã cập nhật hoạt động!');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(
+        err,
+        'Không thể cập nhật hoạt động. Vui lòng kiểm tra lại khung giờ.'
+      );
+      toast.error(parsed.message);
+      if (parsed.status === 409 && parsed.code === 'VERSION_CONFLICT') {
+        const refreshedDays = await loadItinerary(false);
+        const latestItem = refreshedDays
+          .flatMap((d) => d.items || [])
+          .find((it) => it.id === itemId);
+        if (latestItem) {
+          setEditingItemTarget((prev) =>
+            prev ? { ...prev, item: latestItem } : null
+          );
+        } else {
+          setEditingItemTarget(null);
+        }
+      }
+      throw new Error(parsed.message, { cause: err });
+    }
+  };
+
+  // Propose a place into the real Backend Vote workflow
+  const handleProposePlaceToVote = useCallback(
+    async (
+      itemId: string,
+      placeInput: {
+        externalPlaceId?: string;
+        name: string;
+        expiresAt?: string;
+        runoffDurationSeconds?: number;
+        comment?: string;
+      }
+    ) => {
+      if (!tripId || !itemId) return;
+      if (currentUserRole === 'VIEWER') {
+        toast.error('Bạn chỉ có quyền xem chuyến đi này.');
+        return;
+      }
+      if (!placeInput.externalPlaceId) {
+        toast.error('Vui lòng chọn địa điểm hợp lệ từ danh sách tìm kiếm.');
+        return;
+      }
+
+      const targetItem = days
+        .flatMap((d) => d.items || [])
+        .find((it) => it.id === itemId);
+      if (!targetItem) {
+        toast.error('Không tìm thấy hoạt động trong lịch trình.');
+        return;
+      }
+
+      try {
+        const resolved = await placeApi.resolvePlace(placeInput.externalPlaceId);
+        setPlacesById((prev) => {
+          const next = { ...prev, [resolved.id]: resolved };
+          placesByIdRef.current = next;
+          return next;
+        });
+
+        const history =
+          votesByItemId[itemId] || (await voteApi.listItemVotes(tripId, itemId));
+        const pendingVote = history.find((v) => v.resolutionState === 'PENDING');
+        const defaultExpiresAt =
+          placeInput.expiresAt ||
+          new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        const runoffSeconds = placeInput.runoffDurationSeconds ?? 1800;
+
+        if (pendingVote) {
+          if (pendingVote.status !== 'OPEN') {
+            toast.warning(
+              'Cuộc bình chọn đã đóng nhận địa điểm mới. Vui lòng tổng kết hoặc chốt ở cột Thảo luận.'
+            );
+            return;
+          }
+          if (pendingVote.options.some((o) => o.placeId === resolved.id)) {
+            toast.info(`"${resolved.place.name}" đã có trong cuộc bình chọn hiện tại.`);
+            return;
+          }
+          await voteApi.addVoteOption(tripId, itemId, {
+            placeId: resolved.id,
+            expectedVersion: pendingVote.version,
+          });
+          toast.success(`Đã thêm "${resolved.place.name}" vào bình chọn!`);
+        } else if (targetItem.placeId) {
+          if (currentUserRole !== 'ORGANIZER') {
+            toast.error('Chỉ Trưởng nhóm mới có quyền mở bình chọn đổi địa điểm.');
+            return;
+          }
+          await voteApi.createReplacementVote(tripId, itemId, {
+            placeIds: [resolved.id],
+            expiresAt: defaultExpiresAt,
+            expectedItemVersion: targetItem.version || 1,
+            runoffDurationSeconds: runoffSeconds,
+          });
+          toast.success(`Đã mở bình chọn đổi sang "${resolved.place.name}"!`);
+        } else {
+          await voteApi.addVoteOption(tripId, itemId, {
+            placeId: resolved.id,
+            expiresAt: defaultExpiresAt,
+            runoffDurationSeconds: runoffSeconds,
+          });
+          toast.success(`Đã mở bình chọn với "${resolved.place.name}"!`, {
+            description: 'Các thành viên có thể bỏ phiếu ở cột Thảo luận bên phải.',
+          });
+        }
+
+        await refreshItemVotes(itemId);
+
+        const trimmedComment = placeInput.comment?.trim();
+        if (trimmedComment) {
+          try {
+            const content = `[${resolved.place.name}] ${trimmedComment}`.slice(
+              0,
+              2000
+            );
+            await commentApi.createComment(tripId, itemId, { content });
+            await refreshItemComments(itemId);
+          } catch (commentErr) {
+            const parsedCommentErr = extractVoteErrorMessage(
+              commentErr,
+              'Đã thêm địa điểm vào bình chọn nhưng chưa gửi được bình luận.'
+            );
+            toast.warning(parsedCommentErr.message);
+          }
+        }
+      } catch (err) {
+        const parsed = extractVoteErrorMessage(
+          err,
+          'Không thể đề xuất địa điểm vào bình chọn.'
+        );
+        toast.error(parsed.message);
+        if (parsed.status === 409) {
+          await Promise.all([refreshItemVotes(itemId), loadItinerary(false)]);
+        }
+      }
+    },
+    [
+      tripId,
+      days,
+      votesByItemId,
+      currentUserRole,
+      refreshItemVotes,
+      refreshItemComments,
+      loadItinerary,
+    ]
+  );
+
+  // Attach Place from Timeline slot search -> Open CreatePollModal pre-filled so user can add a comment
+  const handleAttachPlaceToItem = (itemId: string, place: SelectedPlaceData) => {
+    if (!place.externalPlaceId) {
+      toast.error('Vui lòng chọn địa điểm hợp lệ từ danh sách tìm kiếm.');
+      return;
+    }
+
+    const placeObj: PlaceSearchResult = {
+      externalPlaceId: place.externalPlaceId,
+      name: place.title,
+      address: place.address || '',
+      latitude: place.latitude,
+      longitude: place.longitude,
+      categoryLabel: place.category,
+    };
+
+    setPollInitialItemId(itemId);
+    setPollInitialPlace(placeObj);
+    setIsPollModalOpen(true);
+  };
+
+  // Remove attached place from an activity (persisted to BE if placeId exists, so user can vote a new place)
+  const handleRemovePlaceFromItem = async (itemId: string) => {
+    const targetItem = days
+      .flatMap((d) => d.items || [])
+      .find((it) => it.id === itemId);
+
+    if (targetItem?.placeId && tripId) {
+      try {
+        const updated = await itineraryApi.removeItemPlace(
+          tripId,
+          itemId,
+          targetItem.version
+        );
+        setDays((prevDays) =>
+          prevDays.map((d) => ({
+            ...d,
+            items: (d.items || []).map((it) =>
+              it.id === itemId
+                ? {
+                  ...it,
+                  placeId: undefined,
+                  placeName: undefined,
+                  address: undefined,
+                  imageUrl: undefined,
+                  costVND: undefined,
+                  distanceText: undefined,
+                  version: updated.version,
+                }
+                : it
+            ),
+          }))
+        );
+        toast.info('Đã xóa địa điểm khỏi hoạt động. Bạn có thể tìm và mở vote địa điểm mới.');
+      } catch (err) {
+        const parsed = extractVoteErrorMessage(
+          err,
+          'Không thể xóa địa điểm khỏi hoạt động.'
+        );
+        toast.error(parsed.message);
+        if (parsed.status === 409) {
+          await loadItinerary(false);
+        }
+      }
+      return;
+    }
+
+    setDays((prevDays) =>
+      prevDays.map((d) => ({
+        ...d,
+        items: (d.items || []).map((it) => {
+          if (it.id === itemId) {
+            let category = it.category;
+            const isKnownId = ALL_GEOAPIFY_CATEGORIES.some((c) => c.id === category);
+            if (!isKnownId && it.note) {
+              const match = it.note.match(/Danh mục:\s*([^\n\r•]+)/i);
+              if (match) {
+                const raw = match[1].trim();
+                const found = ALL_GEOAPIFY_CATEGORIES.find(
+                  (c) =>
+                    c.id.toLowerCase() === raw.toLowerCase() ||
+                    c.name.toLowerCase() === raw.toLowerCase()
+                );
+                if (found) category = found.id;
+              }
+            }
+            return {
+              ...it,
+              placeName: undefined,
+              address: undefined,
+              imageUrl: undefined,
+              placeId: undefined,
+              costVND: undefined,
+              distanceText: undefined,
+              category,
+            };
+          }
+          return it;
+        }),
+      }))
+    );
+    toast.info('Đã xóa địa điểm khỏi hoạt động');
+  };
+
+  // Handle dropping a place into Smart Dropzone to open vote
+  const handleDropPlaceToVoting = (data: DroppedPlaceData) => {
+    if (currentUserRole === 'VIEWER') {
+      toast.error('Bạn chỉ có quyền xem chuyến đi này.');
+      return;
+    }
+    const placeObj: PlaceSearchResult = {
+      externalPlaceId: data.externalPlaceId || data.id || '',
+      name: data.title || data.name || 'Địa điểm đề xuất',
+      address: data.address || '',
+      latitude: data.latitude,
+      longitude: data.longitude,
+      categoryLabel: data.category,
+    };
+
+    if (!placeObj.externalPlaceId) {
+      toast.error('Địa điểm kéo thả chưa có mã định danh hợp lệ.');
+      return;
+    }
+
+    setPollInitialItemId(data.itemId);
+    setPollInitialPlace(placeObj);
+    setIsPollModalOpen(true);
+  };
+
+  // Delete Item (opens confirmation modal with API preview & delete)
+  const handleDeleteItem = (itemId: string) => {
+    const item = days.flatMap((d) => d.items || []).find((it) => it.id === itemId);
+    if (item) {
+      setDeletingItem(item);
+    } else {
+      setDeletingItem({
+        id: itemId,
+        title: 'Hoạt động',
+        order: 0,
+      });
+    }
+  };
+
+  // Delete Custom List in Explore
+  const handleDeleteCustomList = (listId: string) => {
+    setCustomLists((prev) => prev.filter((l) => l.id !== listId));
+    toast.info('Đã xóa danh sách tùy chỉnh');
+  };
+
+  // Vote Lifecycle Handlers
+  const handleCastBallot = async (vote: VoteResponse, optionId: string) => {
+    setBusyVoteId(vote.id);
+    try {
+      await voteApi.castBallot(tripId, vote.id, {
+        optionId,
+        expectedVersion: vote.version,
+      });
+      await refreshItemVotes(vote.itemId);
+      toast.success('Đã ghi nhận phiếu bầu của bạn!');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể bỏ phiếu.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemVotes(vote.itemId);
+      }
+    } finally {
+      setBusyVoteId(null);
+    }
+  };
+
+  const handleWithdrawBallot = async (vote: VoteResponse) => {
+    setBusyVoteId(vote.id);
+    try {
+      await voteApi.withdrawBallot(tripId, vote.id, vote.version);
+      await refreshItemVotes(vote.itemId);
+      toast.info('Đã rút phiếu bầu');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể rút phiếu.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemVotes(vote.itemId);
+      }
+    } finally {
+      setBusyVoteId(null);
+    }
+  };
+
+  const handleCloseVote = async (vote: VoteResponse) => {
+    setBusyVoteId(vote.id);
+    try {
+      const updated = await voteApi.closeVote(tripId, vote.id, {
+        expectedVersion: vote.version,
+      });
+      await refreshItemVotes(vote.itemId);
+      if (updated.resolutionState === 'SUPERSEDED' && updated.nextVoteId) {
+        toast.info('Kết quả hòa! Hệ thống đã tự động mở vòng bình chọn phụ.');
+      } else {
+        toast.success('Đã đóng cuộc bình chọn');
+      }
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể đóng cuộc bình chọn.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemVotes(vote.itemId);
+      }
+    } finally {
+      setBusyVoteId(null);
+    }
+  };
+
+  const handleConfirmVote = async (
+    vote: VoteResponse,
+    item: ItineraryItemResponse,
+    optionId: string
+  ) => {
+    setBusyVoteId(vote.id);
+    try {
+      const res = await voteApi.confirmVote(tripId, vote.id, {
+        expectedVersion: vote.version,
+        expectedItemVersion: item.version || 1,
+        optionId,
+      });
+
+      await ensurePlacesLoaded([res.item.placeId]);
+      setDays((prevDays) =>
+        prevDays.map((d) => ({
+          ...d,
+          items: (d.items || []).map((it) =>
+            it.id === res.item.itemId
+              ? { ...it, placeId: res.item.placeId, version: res.item.version }
+              : it
+          ),
+        }))
+      );
+
+      await Promise.all([refreshItemVotes(vote.itemId), loadItinerary(false)]);
+      toast.success('Đã chốt địa điểm và lưu vào lịch trình!');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể chốt địa điểm.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await Promise.all([refreshItemVotes(vote.itemId), loadItinerary(false)]);
+      }
+    } finally {
+      setBusyVoteId(null);
+    }
+  };
+
+  const handleReopenVote = async (vote: VoteResponse, expiresAtIso: string) => {
+    setBusyVoteId(vote.id);
+    try {
+      await voteApi.reopenVote(tripId, vote.id, {
+        expectedVersion: vote.version,
+        expiresAt: expiresAtIso,
+      });
+      await refreshItemVotes(vote.itemId);
+      toast.success('Đã mở lại cuộc bình chọn!');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể mở lại bình chọn.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemVotes(vote.itemId);
+      }
+    } finally {
+      setBusyVoteId(null);
+    }
+  };
+
+  const handleCancelVote = async (vote: VoteResponse) => {
+    setBusyVoteId(vote.id);
+    try {
+      await voteApi.cancelVote(tripId, vote.id, {
+        expectedVersion: vote.version,
+      });
+      await refreshItemVotes(vote.itemId);
+      toast.info('Đã hủy cuộc bình chọn');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể hủy bình chọn.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemVotes(vote.itemId);
+      }
+    } finally {
+      setBusyVoteId(null);
+    }
+  };
+
+  const handleUpdateDeadline = async (vote: VoteResponse, expiresAtIso: string) => {
+    setBusyVoteId(vote.id);
+    try {
+      await voteApi.updateDeadline(tripId, vote.id, {
+        expectedVersion: vote.version,
+        expiresAt: expiresAtIso,
+      });
+      await refreshItemVotes(vote.itemId);
+      toast.success('Đã cập nhật hạn chót bình chọn');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể cập nhật hạn chót.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemVotes(vote.itemId);
+      }
+    } finally {
+      setBusyVoteId(null);
+    }
+  };
+
+  // Comment Handlers
+  const handleCreateComment = async (itemId: string, content: string) => {
+    if (!tripId || !itemId) return;
+    try {
+      await commentApi.createComment(tripId, itemId, { content });
+      await refreshItemComments(itemId);
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể gửi bình luận.');
+      toast.error(parsed.message);
+      throw err;
+    }
+  };
+
+  const handleUpdateComment = async (
+    itemId: string,
+    commentId: string,
+    content: string,
+    expectedVersion: number
+  ) => {
+    if (!tripId || !itemId) return;
+    try {
+      await commentApi.updateComment(tripId, commentId, {
+        content,
+        expectedVersion,
+      });
+      await refreshItemComments(itemId);
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(
+        err,
+        'Không thể cập nhật bình luận.'
+      );
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemComments(itemId);
+      }
+      throw err;
+    }
+  };
+
+  const handleDeleteComment = async (
+    itemId: string,
+    commentId: string,
+    expectedVersion: number
+  ) => {
+    if (!tripId || !itemId) return;
+    try {
+      await commentApi.deleteComment(tripId, commentId, expectedVersion);
+      await refreshItemComments(itemId);
+      toast.info('Đã xóa bình luận');
+    } catch (err) {
+      const parsed = extractVoteErrorMessage(err, 'Không thể xóa bình luận.');
+      toast.error(parsed.message);
+      if (parsed.status === 409) {
+        await refreshItemComments(itemId);
+      }
+      throw err;
+    }
+  };
+
+  if (isTripLoading || isItineraryLoading) {
+    return (
+      <div className="h-screen w-full grid place-items-center bg-[#F8FAFC]">
+        <div className="flex flex-col items-center gap-3 text-slate-500 text-sm">
+          <Loader2 className="h-8 w-8 text-[#FF6500] animate-spin" />
+          <p className="font-semibold">Đang tải lịch trình từ máy chủ ViGo...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-[#F8FAFC] text-slate-800 antialiased overflow-hidden selection:bg-orange-100 selection:text-orange-900">
+      {/* 1. Master Workspace Header */}
+      <TripPlannerHeader
+        tripId={tripId}
+        tripName={customTripName ?? trip?.name ?? 'Hành trình ViGo'}
+        startDate={trip?.startDate}
+        endDate={trip?.endDate}
+        currentUserRole={currentUserRole}
+        canEditTrip={currentUserRole === 'ORGANIZER'}
+        onUpdateName={(newName) => {
+          setCustomTripName(newName);
+        }}
+        onOpenEditDateRange={
+          currentUserRole === 'ORGANIZER'
+            ? () => setIsDateRangeModalOpen(true)
+            : undefined
+        }
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+      />
+
+      {/* 2. 3-Column Layout Container */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden h-[calc(100vh-3.5rem)]">
+        {/* Left Area: Sub-Navigation Rail + Center Canvas (Cols 1 & 2) */}
+        <div className="flex-1 min-w-0 flex h-full border-r border-slate-200 overflow-hidden bg-white">
+          {/* CỘT 1: Navigation Sidebar */}
+          <TripSidebarNavigation
+            days={days}
+            selectedDayId={selectedDayId}
+            onSelectDay={setSelectedDayId}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            estimatedBudget={trip?.estimatedBudget}
+            customLists={customLists}
+            onAddNewList={() => setIsCreateListModalOpen(true)}
+            onDeleteCustomList={handleDeleteCustomList}
+            activeSection={activeSection}
+            onSectionChange={setActiveSection}
+          />
+
+          {/* CỘT 2: Main Workspace Canvas */}
+          <section className="flex-1 bg-white flex flex-col h-full overflow-hidden">
+            {/* Scrollable Work Area */}
+            <div
+              ref={scrollContainerRef}
+              onScroll={handleScroll}
+              className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-6"
+            >
+              {/* BẢNG Ý TƯỞNG */}
+              <ExploreGuidesCarousel
+                customLists={customLists}
+                onAddNewList={() => setIsCreateListModalOpen(true)}
+                onDeleteCustomList={handleDeleteCustomList}
+                onViewAll={() => setIsViewAllModalOpen(true)}
+              />
+
+              {/* LỊCH TRÌNH CHI TIẾT (ITINERARY TIMELINE) */}
+              <div className="space-y-6 pt-2 scroll-mt-4" id="itinerary-section">
+                {/* Itinerary Header */}
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <h2 className="text-[24px] font-extrabold text-slate-900 tracking-tight">
+                    Lịch trình
+                  </h2>
+
+                  {currentUserRole === 'ORGANIZER' ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsDateRangeModalOpen(true)}
+                      className="flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-2xs transition-colors cursor-pointer"
+                      title="Nhấn để đổi khoảng ngày chuyến đi"
+                    >
+                      <Calendar className="h-3.5 w-3.5 text-slate-500" />
+                      <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-1.5 bg-slate-100/90 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-2xs">
+                      <Calendar className="h-3.5 w-3.5 text-slate-500" />
+                      <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Danh sách các ngày tuần tự liên tục (Continuous Days with Teal Bullets Timeline) */}
+                <div className="space-y-10">
+                  {hydratedDays.map((day, dayIndex) => (
+                    <TimelineDaySection
+                      key={day.id}
+                      day={day}
+                      dayIndex={dayIndex}
+                      isCollapsed={!!collapsedDays[day.id]}
+                      onToggleCollapse={() =>
+                        setCollapsedDays((prev) => ({
+                          ...prev,
+                          [day.id]: !prev[day.id],
+                        }))
+                      }
+                      onDeleteItem={handleDeleteItem}
+                      onRemovePlaceFromItem={(id) => void handleRemovePlaceFromItem(id)}
+                      votesByItemId={votesByItemId}
+                      currentUserRole={currentUserRole}
+                      onEditCost={(item) => setEditingCostItem(item)}
+                      onEditTime={(item) => {
+                        setEditingItemTarget({
+                          item,
+                          dayId: day.id,
+                          dayLabel: day.label || `Ngày ${day.dayNumber || dayIndex + 1}`,
+                          isLastDay: dayIndex === hydratedDays.length - 1,
+                        });
+                      }}
+                      onOpenAddItem={(dayId) => {
+                        setModalTargetDayId(dayId);
+                        setIsAddModalOpen(true);
+                      }}
+                      onOptimizeRoute={() => {
+                        toast.info('Tính năng Tối ưu lộ trình (PRO) đang được tối ưu.');
+                      }}
+                      onAddQuickItem={(dayId, title, startTime, endTime, category) => {
+                        const catItem = category ? getCategoryById(category) : undefined;
+                        const categoryLabel = catItem ? catItem.name : category;
+                        handleAddItem(
+                          {
+                            title,
+                            startTime,
+                            endTime,
+                            note: categoryLabel ? `Danh mục: ${categoryLabel}` : '',
+                          },
+                          dayId,
+                          category
+                        );
+                      }}
+                      onAttachPlaceToItem={handleAttachPlaceToItem}
+                      destinationQuery={trip?.destination || 'Đà Nẵng'}
+                      areaId={effectiveAreaId}
+                      latitude={effectiveLat}
+                      longitude={effectiveLon}
+                    />
+                  ))}
+                </div>
+
+                {/* Divider between Itinerary and Budget */}
+                <div className="border-t border-slate-200/80 my-8" />
+
+                {/* Lập Ngân Sách Section (Matching User Specification) */}
+                <TripBudgetSection
+                  tripId={tripId}
+                  estimatedBudget={trip?.estimatedBudget}
+                  members={members}
+                  currentUserId={currentUser?.id}
+                  onOpenMembersModal={() => setIsMembersModalOpen(true)}
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* CỘT 3: Collaboration Right Panel (Discussion & Interactive Map) */}
+        <CollaborationRightPanel
+          currentDay={currentDay}
+          voteCards={voteCards}
+          placesById={placesById}
+          commentsByItemId={commentsByItemId}
+          currentUserId={currentUser?.id}
+          currentUserRole={currentUserRole}
+          isVotesLoading={isVotesLoading}
+          busyVoteId={busyVoteId}
+          onRefreshVotes={() => void loadAllVotes(days)}
+          onDropPlace={handleDropPlaceToVoting}
+          onCastBallot={handleCastBallot}
+          onWithdrawBallot={handleWithdrawBallot}
+          onCloseVote={handleCloseVote}
+          onConfirmVote={handleConfirmVote}
+          onReopenVote={handleReopenVote}
+          onCancelVote={handleCancelVote}
+          onUpdateDeadline={handleUpdateDeadline}
+          onCreateComment={handleCreateComment}
+          onUpdateComment={handleUpdateComment}
+          onDeleteComment={handleDeleteComment}
+        />
+      </div>
+
+      {/* Modals */}
+      <AddItineraryItemModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSubmit={(data, category) =>
+          handleAddItem(data, modalTargetDayId || selectedDayId, category)
+        }
+        dayLabel={activeTargetDay?.label || `Ngày ${activeTargetDay?.dayNumber || 1}`}
+      />
+
+      <EditItineraryItemModal
+        isOpen={!!editingItemTarget}
+        onClose={() => setEditingItemTarget(null)}
+        item={editingItemTarget?.item || null}
+        dayLabel={editingItemTarget?.dayLabel}
+        isLastDay={editingItemTarget?.isLastDay}
+        onSubmit={handleUpdateItem}
+      />
+
+      <CreatePollModal
+        isOpen={isPollModalOpen}
+        onClose={() => setIsPollModalOpen(false)}
+        days={hydratedDays}
+        votesByItemId={votesByItemId}
+        currentUserRole={currentUserRole}
+        initialItemId={pollInitialItemId}
+        initialPlace={pollInitialPlace}
+        destinationQuery={trip?.destination || 'Đà Nẵng'}
+        areaId={effectiveAreaId}
+        latitude={effectiveLat}
+        longitude={effectiveLon}
+        onSubmit={async ({
+          itemId,
+          place,
+          expiresAt,
+          runoffDurationSeconds,
+          comment,
+        }) => {
+          await handleProposePlaceToVote(itemId, {
+            externalPlaceId: place.externalPlaceId,
+            name: place.name,
+            expiresAt,
+            runoffDurationSeconds,
+            comment,
+          });
+        }}
+      />
+
+      <CreateCustomListModal
+        isOpen={isCreateListModalOpen}
+        onClose={() => setIsCreateListModalOpen(false)}
+        onSubmit={(newTitle) => {
+          const newList = {
+            id: `list-${Date.now()}`,
+            title: newTitle,
+          };
+          setCustomLists((prev) => [...prev, newList]);
+          toast.success(`Đã thêm danh mục "${newTitle}" vào danh sách Khám phá!`);
+        }}
+      />
+
+      <ViewAllGuidesModal
+        isOpen={isViewAllModalOpen}
+        onClose={() => setIsViewAllModalOpen(false)}
+        guides={DEFAULT_COMMUNITY_GUIDES}
+        destinations={destinations}
+        onSelectDestination={(dest) => {
+          toast.info(`Điểm đến: ${dest.name}`, {
+            description: dest.address,
+          });
+        }}
+      />
+
+      <EditCostModal
+        isOpen={!!editingCostItem}
+        onClose={() => setEditingCostItem(null)}
+        item={editingCostItem}
+        onSaveCost={(itemId, newCost) => {
+          setDays((prevDays) =>
+            prevDays.map((d) => ({
+              ...d,
+              items: (d.items || []).map((it) =>
+                it.id === itemId ? { ...it, costVND: newCost } : it
+              ),
+            }))
+          );
+          if (newCost !== undefined) {
+            toast.success('Đã cập nhật chi phí thành công');
+          } else {
+            toast.info('Đã xóa chi phí');
+          }
+        }}
+      />
+      <TripMembersModal
+        tripId={tripId}
+        isOpen={isMembersModalOpen}
+        onClose={() => setIsMembersModalOpen(false)}
+      />
+      <EditTripDateRangeModal
+        isOpen={isDateRangeModalOpen}
+        onClose={() => setIsDateRangeModalOpen(false)}
+        tripId={tripId}
+        initialStartDate={trip?.startDate}
+        initialEndDate={trip?.endDate}
+        currentDaysCount={days.length}
+        onSuccess={handleDateRangeUpdated}
+      />
+      <DeleteActivityModal
+        isOpen={!!deletingItem}
+        onClose={() => setDeletingItem(null)}
+        tripId={tripId}
+        item={deletingItem}
+        onSuccess={(deletedItemId) => {
+          setDays((prevDays) =>
+            prevDays.map((d) => ({
+              ...d,
+              items: (d.items || []).filter((it) => it.id !== deletedItemId),
+            }))
+          );
+          setDeletingItem(null);
+        }}
+      />
+    </div>
+  );
+}
