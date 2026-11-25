@@ -51,7 +51,7 @@ export default function TripDetailPage() {
           <h2 className="text-xl font-bold text-slate-900">Không tìm thấy chuyến đi</h2>
           <p className="text-sm text-slate-500">Mã chuyến đi không tồn tại hoặc đã bị xóa.</p>
         </div>
-        <Link to="/dashboard">
+        <Link to="/home">
           <Button variant="primary" leftIcon={<ArrowLeft className="h-4 w-4" />}>
             Quay lại bảng điều khiển
           </Button>
@@ -71,7 +71,7 @@ export default function TripDetailPage() {
     <div className="space-y-8 text-left pb-16">
       {/* Top Navigation Bar */}
       <div className="flex items-center justify-between">
-        <Link to="/dashboard">
+        <Link to="/home">
           <Button
             variant="ghost"
             size="sm"

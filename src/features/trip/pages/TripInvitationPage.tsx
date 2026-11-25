@@ -20,7 +20,7 @@ export default function TripInvitationPage() {
     if (currentTrip) {
       navigate(`/trips/${currentTrip.id}`);
     } else {
-      navigate('/dashboard');
+      navigate('/home');
     }
   };
 
@@ -46,7 +46,7 @@ export default function TripInvitationPage() {
           <p className="text-xs text-slate-500">
             Mã lời mời {invitationCode ? `"${invitationCode}"` : ''} không tồn tại hoặc chuyến đi đã kết thúc.
           </p>
-          <Link to="/dashboard">
+          <Link to="/home">
             <Button variant="primary" size="sm" leftIcon={<ArrowLeft className="h-4 w-4" />}>
               Về Bảng Điều Khiển
             </Button>

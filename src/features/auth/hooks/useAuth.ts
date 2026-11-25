@@ -16,7 +16,7 @@ export function useCompleteLogin() {
     queryClient.clear();
     setSession(session);
     toast.success('Chào mừng bạn đến với ViGo!');
-    navigate('/dashboard', { replace: true });
+    navigate('/home', { replace: true });
   };
 }
 
