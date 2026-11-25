@@ -18,7 +18,7 @@ import { landingStats, pressMentions, userReviews } from '../data/landingMockDat
 
 export default function LandingPage() {
   const { isAuthenticated } = useAuthStore();
-  const exploreTarget = isAuthenticated ? '/dashboard' : '/login';
+  const exploreTarget = isAuthenticated ? '/home' : '/login';
 
   const features = [
     {
