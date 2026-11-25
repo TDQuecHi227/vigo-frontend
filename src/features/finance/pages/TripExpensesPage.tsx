@@ -23,10 +23,11 @@ import {
   MoreHorizontal,
   Trash2,
   Compass,
+  type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const CATEGORY_ICONS: Record<ExpenseCategory, any> = {
+const CATEGORY_ICONS: Record<ExpenseCategory, LucideIcon> = {
   FOOD: Utensils,
   TRANSPORT: Car,
   HOTEL: Building,
@@ -62,14 +63,18 @@ export default function TripExpensesPage() {
         const parsed: Expense[] = JSON.parse(saved);
         return parsed.filter((e) => e.id !== 'exp-1' && e.id !== 'exp-2' && e.id !== 'exp-havana');
       }
-    } catch {}
+    } catch {
+      /* ignore localStorage read error */
+    }
     return [];
   });
 
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(expenses));
-    } catch {}
+    } catch {
+      /* ignore localStorage write error */
+    }
   }, [expenses, storageKey]);
 
   const handleAddExpense = (newExp: Expense) => {

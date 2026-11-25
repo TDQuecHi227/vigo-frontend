@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   Check,
   Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -26,7 +27,7 @@ interface AddExpenseModalProps {
   onAddExpense: (expense: Expense) => void;
 }
 
-const CATEGORIES: Array<{ key: ExpenseCategory; label: string; icon: any }> = [
+const CATEGORIES: Array<{ key: ExpenseCategory; label: string; icon: LucideIcon }> = [
   { key: 'FOOD', label: 'Ăn uống', icon: Utensils },
   { key: 'TRANSPORT', label: 'Di chuyển', icon: Car },
   { key: 'HOTEL', label: 'Lưu trú', icon: Building },

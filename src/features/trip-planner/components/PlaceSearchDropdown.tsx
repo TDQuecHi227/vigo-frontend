@@ -78,6 +78,26 @@ const KNOWN_DESTINATIONS: Record<string, { lat: number; lon: number }> = {
   'quy nhơn': { lat: 13.7820, lon: 109.2197 },
 };
 
+function getEffectiveCoords(
+  latitude?: number,
+  longitude?: number,
+  destinationQuery = 'Đà Nẵng'
+): { lat: number; lon: number } {
+  if (latitude && longitude) {
+    return { lat: latitude, lon: longitude };
+  }
+  const normalized = (destinationQuery || '')
+    .toLowerCase()
+    .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')
+    .trim();
+  for (const [key, coords] of Object.entries(KNOWN_DESTINATIONS)) {
+    if (normalized.includes(key)) {
+      return { lat: coords.lat, lon: coords.lon };
+    }
+  }
+  return { lat: 10.3460, lon: 107.0843 }; // Fallback Vũng Tàu
+}
+
 export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
   itemId,
   dayLabel,
@@ -101,22 +121,9 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
 
-  // Compute effective coordinates of current destination city
-  const effectiveCoords = useMemo(() => {
-    if (latitude && longitude) {
-      return { lat: latitude, lon: longitude };
-    }
-    const normalized = (destinationQuery || '')
-      .toLowerCase()
-      .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')
-      .trim();
-    for (const [key, coords] of Object.entries(KNOWN_DESTINATIONS)) {
-      if (normalized.includes(key)) {
-        return { lat: coords.lat, lon: coords.lon };
-      }
-    }
-    return { lat: 10.3460, lon: 107.0843 }; // Fallback Vũng Tàu
-  }, [latitude, longitude, destinationQuery]);
+  const effectiveCoords = getEffectiveCoords(latitude, longitude, destinationQuery);
+  const effectiveLat = effectiveCoords.lat;
+  const effectiveLon = effectiveCoords.lon;
 
   // Close dropdown when clicking outside or pressing Escape
   useEffect(() => {
@@ -175,7 +182,6 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
     if (!isOpen) return;
 
     let active = true;
-    setIsLoading(true);
 
     const searchParams: {
       q?: string;
@@ -194,13 +200,16 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
     if (areaId) {
       searchParams.areaId = areaId;
     } else {
-      searchParams.latitude = effectiveCoords.lat;
-      searchParams.longitude = effectiveCoords.lon;
+      searchParams.latitude = effectiveLat;
+      searchParams.longitude = effectiveLon;
       searchParams.radiusMeters = 20000; // 20km circle around city
     }
 
-    placeApi
-      .searchPlaces(searchParams)
+    void Promise.resolve()
+      .then(() => {
+        if (active) setIsLoading(true);
+        return placeApi.searchPlaces(searchParams);
+      })
       .then((places) => {
         if (!active) return;
 
@@ -229,7 +238,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
     return () => {
       active = false;
     };
-  }, [debouncedQuery, isOpen, effectiveCoords, areaId, categories]);
+  }, [debouncedQuery, isOpen, effectiveLat, effectiveLon, areaId, resolvedCategory]);
 
   const handleSelectDirect = (item: PlaceResultItem) => {
     if (isDraggingRef.current) return;

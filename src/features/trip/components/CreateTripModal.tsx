@@ -84,25 +84,34 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
 
   // Search destination using BE Geoapify API
   useEffect(() => {
+    let active = true;
+
     if (!debouncedQuery || debouncedQuery.trim().length < 2) {
-      setDestinationResults([]);
-      setIsSearchingDest(false);
-      return;
+      void Promise.resolve().then(() => {
+        if (active) {
+          setDestinationResults([]);
+          setIsSearchingDest(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
     }
 
     if (selectedDestination && selectedDestination.name === debouncedQuery) {
       return;
     }
 
-    let active = true;
-    setIsSearchingDest(true);
     const cleanQuery =
       debouncedQuery
         .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')
         .trim() || debouncedQuery;
 
-    placeApi
-      .getDestinations(cleanQuery)
+    void Promise.resolve()
+      .then(() => {
+        if (active) setIsSearchingDest(true);
+        return placeApi.getDestinations(cleanQuery);
+      })
       .then((res) => {
         if (active) {
           setDestinationResults(res || []);
@@ -161,7 +170,9 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
                   destination: data.destination,
                 })
               );
-            } catch { }
+            } catch {
+              /* ignore localStorage write error */
+            }
           }
           reset();
           setSelectedDestination(null);

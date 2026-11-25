@@ -34,9 +34,11 @@ export const InlinePlaceSearch: React.FC<InlinePlaceSearchProps> = ({
     let active = true;
     if (!isOpen) return;
 
-    setIsLoading(true);
-    itineraryApi
-      .searchPlaces(debouncedQuery || 'Đà Nẵng', 8)
+    void Promise.resolve()
+      .then(() => {
+        if (active) setIsLoading(true);
+        return itineraryApi.searchPlaces(debouncedQuery || 'Đà Nẵng', 8);
+      })
       .then((data) => {
         if (active) {
           setResults(data);

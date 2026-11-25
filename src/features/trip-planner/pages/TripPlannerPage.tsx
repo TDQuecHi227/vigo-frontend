@@ -69,7 +69,9 @@ export default function TripPlannerPage() {
     try {
       const saved = localStorage.getItem(`vigo_trip_area_${tripId}`);
       if (saved) return JSON.parse(saved);
-    } catch { }
+    } catch {
+      /* ignore invalid cached area */
+    }
     return null;
   }, [tripId]);
 
@@ -112,6 +114,7 @@ export default function TripPlannerPage() {
   const [deletingItem, setDeletingItem] = useState<ItineraryItemResponse | null>(null);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [isDateRangeModalOpen, setIsDateRangeModalOpen] = useState(false);
+  const [customTripName, setCustomTripName] = useState<string | null>(null);
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -630,7 +633,7 @@ export default function TripPlannerPage() {
           setEditingItemTarget(null);
         }
       }
-      throw new Error(parsed.message);
+      throw new Error(parsed.message, { cause: err });
     }
   };
 
@@ -1142,13 +1145,13 @@ export default function TripPlannerPage() {
       {/* 1. Master Workspace Header */}
       <TripPlannerHeader
         tripId={tripId}
-        tripName={trip?.name || 'Hành trình ViGo'}
+        tripName={customTripName ?? trip?.name ?? 'Hành trình ViGo'}
         startDate={trip?.startDate}
         endDate={trip?.endDate}
         currentUserRole={currentUserRole}
         canEditTrip={currentUserRole === 'ORGANIZER'}
         onUpdateName={(newName) => {
-          if (trip) trip.name = newName;
+          setCustomTripName(newName);
         }}
         onOpenEditDateRange={
           currentUserRole === 'ORGANIZER'
