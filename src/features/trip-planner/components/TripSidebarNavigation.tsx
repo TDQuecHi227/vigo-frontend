@@ -72,13 +72,11 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
 
   useEffect(() => {
     if (!isCollapsed) {
-      // Khi mở rộng: chờ thanh bên mở ra gần hết (250ms trên tổng 350ms) rồi mới cho chữ xuất hiện
       const timer = setTimeout(() => {
         setShowExpandedContent(true);
       }, 250);
       return () => clearTimeout(timer);
     } else {
-      // Khi thu nhỏ: ẩn chữ ngay lập tức để không bị bóp nghẹt hay giật chữ
       setShowExpandedContent(false);
     }
   }, [isCollapsed]);
@@ -524,12 +522,12 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                       setActiveSubItem('budget-detail');
                       scrollToSection('budget-section');
                     }}
-                    className={`py-1 text-left cursor-pointer transition-colors whitespace-nowrap ${activeSubItem === 'budget-detail'
-                      ? 'font-bold text-slate-900'
-                      : 'font-normal text-slate-500 hover:text-slate-800'
+                    className={`py-1 text-left cursor-pointer transition-colors whitespace-nowrap block ${activeSubItem === 'budget-detail'
+                        ? 'font-bold text-[#FF6500]'
+                        : 'font-normal text-slate-500 hover:text-slate-800'
                       }`}
                   >
-                    Chi tiết thu chi →
+                    Lập ngân sách →
                   </button>
                 </div>
               )}

@@ -4,11 +4,8 @@ import {
   ChevronRight,
   ChevronDown,
   Plus,
-  MapPin,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
-import type { DestinationResult } from '@/features/place/types/place.types';
 import {
   DEFAULT_COMMUNITY_GUIDES,
   type CommunityGuideItem,
@@ -19,8 +16,6 @@ export { DEFAULT_COMMUNITY_GUIDES };
 
 interface ExploreGuidesCarouselProps {
   guides?: CommunityGuideItem[];
-  destinations?: DestinationResult[];
-  onSelectDestination?: (dest: DestinationResult) => void;
   onAddNewList?: () => void;
   onDeleteCustomList?: (listId: string) => void;
   onViewAll?: () => void;
@@ -29,8 +24,6 @@ interface ExploreGuidesCarouselProps {
 
 export const ExploreGuidesCarousel: React.FC<ExploreGuidesCarouselProps> = ({
   guides = DEFAULT_COMMUNITY_GUIDES,
-  destinations = [],
-  onSelectDestination,
   onAddNewList,
   onDeleteCustomList,
   onViewAll,
@@ -161,54 +154,6 @@ export const ExploreGuidesCarousel: React.FC<ExploreGuidesCarouselProps> = ({
               </button>
             </div>
           </div>
-
-          {/* Section: Điểm đến đề xuất (Server Data) */}
-          {destinations && destinations.length > 0 && (
-            <div className="space-y-3 pt-3 border-t border-slate-100" id="places-section">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-orange-50 text-[#FF6500] flex items-center justify-center font-bold text-xs">
-                    <Sparkles className="h-3.5 w-3.5" />
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Điểm đến đề xuất
-                  </h3>
-                </div>
-                <span className="text-[11px] font-medium text-slate-400">
-                  {destinations.length} địa điểm máy chủ
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {destinations.slice(0, 6).map((dest, idx) => (
-                  <div
-                    key={dest.areaId || idx}
-                    onClick={() => onSelectDestination?.(dest)}
-                    className="p-3 rounded-2xl bg-slate-50 hover:bg-orange-50/50 border border-slate-200/70 hover:border-orange-300 transition-all cursor-pointer flex flex-col justify-between space-y-2 group"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-orange-700 bg-orange-100/70 px-2 py-0.5 rounded-full">
-                          Đề xuất
-                        </span>
-                        <MapPin className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#FF6500] transition-colors" />
-                      </div>
-                      <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#FF6500] transition-colors line-clamp-1">
-                        {dest.name}
-                      </h4>
-                      <p className="text-[11px] text-slate-500 line-clamp-2">
-                        {dest.address || 'Địa danh du lịch'}
-                      </p>
-                    </div>
-
-                    <div className="text-[10px] text-slate-400 font-medium pt-1.5 border-t border-slate-200/50">
-                      Tọa độ: {dest.latitude?.toFixed(2)}, {dest.longitude?.toFixed(2)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Section: Custom lists if any */}
           {customLists && customLists.length > 0 && (
