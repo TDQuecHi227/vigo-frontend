@@ -4,11 +4,15 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { MapPin } from 'lucide-react';
 import type { CreateItineraryItemRequest } from '../types/planner.types';
+import {
+  GEOAPIFY_CATEGORY_GROUPS,
+  getCategoryById,
+} from '../constants/geoapifyCategories';
 
 interface AddItineraryItemModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateItineraryItemRequest) => void;
+  onSubmit: (data: CreateItineraryItemRequest, category?: string) => void;
   dayLabel?: string;
   defaultTime?: { start: string; end: string };
   initialTitle?: string;
@@ -25,6 +29,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
   isLoading = false,
 }) => {
   const [title, setTitle] = useState(initialTitle);
+  const [category, setCategory] = useState('');
   const [startTime, setStartTime] = useState(defaultTime.start);
   const [endTime, setEndTime] = useState(defaultTime.end);
   const [note, setNote] = useState('');
@@ -41,12 +46,26 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
       return;
     }
     setError('');
-    onSubmit({
-      title: title.trim(),
-      startTime,
-      endTime,
-      note: note.trim(),
-    });
+
+    const catItem = category ? getCategoryById(category) : undefined;
+    const catLabel = catItem ? catItem.name : category;
+    const finalNote = note.trim()
+      ? catLabel
+        ? `${note.trim()} • Danh mục: ${catLabel}`
+        : note.trim()
+      : catLabel
+      ? `Danh mục: ${catLabel}`
+      : '';
+
+    onSubmit(
+      {
+        title: title.trim(),
+        startTime,
+        endTime,
+        note: finalNote,
+      },
+      category || undefined
+    );
   };
 
   return (
@@ -73,6 +92,31 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
           autoFocus
           required
         />
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-slate-700">
+            Danh mục hoạt động (Tùy chọn)
+          </label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
+          >
+            <option value="">-- Tất cả danh mục / Không giới hạn --</option>
+            {GEOAPIFY_CATEGORY_GROUPS.map((group) => (
+              <optgroup key={group.id} label={group.title}>
+                {group.items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <p className="text-[11px] text-slate-400">
+            Chọn danh mục giúp hệ thống tự động lọc các địa điểm phù hợp khi tìm kiếm.
+          </p>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>

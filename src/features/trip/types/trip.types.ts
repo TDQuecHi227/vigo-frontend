@@ -67,6 +67,9 @@ export interface TripResponse {
   id: string;
   name: string;
   destination: string;
+  areaId?: string;
+  latitude?: number;
+  longitude?: number;
   startDate: string; // ISO 8601 string
   endDate: string;   // ISO 8601 string
   estimatedBudget: number;
@@ -81,6 +84,9 @@ export interface TripResponse {
 export interface CreateTripRequest {
   name: string;
   destination: string;
+  areaId?: string;
+  latitude?: number;
+  longitude?: number;
   startDate: string; // ISO 8601 string
   endDate: string;   // ISO 8601 string
   estimatedBudget?: number;
@@ -89,7 +95,43 @@ export interface CreateTripRequest {
 export interface UpdateTripRequest {
   name?: string;
   destination?: string;
+  areaId?: string;
+  latitude?: number;
+  longitude?: number;
   startDate?: string;
   endDate?: string;
   estimatedBudget?: number;
+}
+
+export interface TripDateRangePreviewRequest {
+  startDate: string; // ISO 8601 Instant
+  endDate: string;   // ISO 8601 Instant
+}
+
+export interface TripDateRangeDayMapping {
+  oldDayId: string | null;
+  oldDayNumber: number;
+  oldDate: string; // YYYY-MM-DD
+  newDayNumber: number;
+  newDate: string; // YYYY-MM-DD
+}
+
+export interface TripDateRangePreviewResponse {
+  oldStartDate: string;
+  oldEndDate: string;
+  newStartDate: string;
+  newEndDate: string;
+  dayMappings: TripDateRangeDayMapping[];
+  removedDayIds: string[];
+  removedItemIds: string[];
+  voteCount: number;
+  commentCount: number;
+  requiresDeletionConfirmation: boolean;
+  collaborationVersion: number;
+  previewToken: string;
+  expiresAt: string;
+}
+
+export interface ApplyTripDateRangeRequest {
+  previewToken: string;
 }

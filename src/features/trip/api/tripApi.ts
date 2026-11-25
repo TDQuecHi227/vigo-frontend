@@ -4,6 +4,9 @@ import type {
   TripResponse,
   CreateTripRequest,
   UpdateTripRequest,
+  TripDateRangePreviewRequest,
+  TripDateRangePreviewResponse,
+  ApplyTripDateRangeRequest,
   TripMemberResponse,
   TripRole,
   TripInvitationResponse,
@@ -41,6 +44,30 @@ export const tripApi = {
   // DELETE /trips/{tripId}
   async deleteTrip(tripId: string): Promise<string> {
     const response = await axiosClient.delete<string>(`/trips/${tripId}`);
+    return response.data;
+  },
+
+  // POST /trips/{tripId}/date-range/preview
+  async previewDateRange(
+    tripId: string,
+    data: TripDateRangePreviewRequest
+  ): Promise<TripDateRangePreviewResponse> {
+    const response = await axiosClient.post<TripDateRangePreviewResponse>(
+      `/trips/${tripId}/date-range/preview`,
+      data
+    );
+    return response.data;
+  },
+
+  // PATCH /trips/{tripId}/date-range
+  async applyDateRange(
+    tripId: string,
+    data: ApplyTripDateRangeRequest
+  ): Promise<TripResponse> {
+    const response = await axiosClient.patch<TripResponse>(
+      `/trips/${tripId}/date-range`,
+      data
+    );
     return response.data;
   },
 

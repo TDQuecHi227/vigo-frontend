@@ -4,6 +4,7 @@ import type {
   ItineraryItemResponse,
   CreateItineraryItemRequest,
   UpdateItineraryItemRequest,
+  ItemDeletionPreviewResponse,
   PlaceSearchResult,
 } from '../types/planner.types';
 
@@ -36,6 +37,46 @@ export const itineraryApi = {
     const response = await axiosClient.patch<ItineraryItemResponse>(
       `/trips/${tripId}/itinerary/items/${itemId}`,
       data
+    );
+    return response.data;
+  },
+
+  // POST /trips/{tripId}/itinerary/items/{itemId}/deletion-preview
+  async previewDeleteItem(
+    tripId: string,
+    itemId: string
+  ): Promise<ItemDeletionPreviewResponse> {
+    const response = await axiosClient.post<ItemDeletionPreviewResponse>(
+      `/trips/${tripId}/itinerary/items/${itemId}/deletion-preview`
+    );
+    return response.data;
+  },
+
+  // DELETE /trips/{tripId}/itinerary/items/{itemId}
+  async deleteItem(
+    tripId: string,
+    itemId: string,
+    previewToken: string
+  ): Promise<void> {
+    await axiosClient.delete(
+      `/trips/${tripId}/itinerary/items/${itemId}`,
+      {
+        params: { previewToken },
+      }
+    );
+  },
+
+  // DELETE /trips/{tripId}/itinerary/items/{itemId}/place
+  async removeItemPlace(
+    tripId: string,
+    itemId: string,
+    expectedVersion?: number
+  ): Promise<ItineraryItemResponse> {
+    const response = await axiosClient.delete<ItineraryItemResponse>(
+      `/trips/${tripId}/itinerary/items/${itemId}/place`,
+      {
+        params: expectedVersion !== undefined ? { expectedVersion } : undefined,
+      }
     );
     return response.data;
   },

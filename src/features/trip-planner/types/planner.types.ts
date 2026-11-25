@@ -9,6 +9,7 @@ export interface ItineraryItemResponse {
   version?: number;
   updatedAt?: string;
   // UI extended properties
+  placeName?: string;
   address?: string;
   imageUrl?: string;
   category?: string;
@@ -45,6 +46,16 @@ export interface UpdateItineraryItemRequest {
   startTime?: string; // HH:mm
   endTime?: string;   // HH:mm
   note?: string;
+}
+
+export interface ItemDeletionPreviewResponse {
+  itemId: string;
+  itemVersion: number;
+  voteCount: number;
+  commentCount: number;
+  collaborationVersion: number;
+  previewToken: string;
+  expiresAt: string;
 }
 
 export interface PlaceSearchResult {
