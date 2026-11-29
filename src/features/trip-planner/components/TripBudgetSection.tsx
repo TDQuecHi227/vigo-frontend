@@ -24,6 +24,7 @@ import {
   Trash2,
   DollarSign,
   PieChart,
+  type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -35,7 +36,7 @@ interface TripBudgetSectionProps {
   onOpenMembersModal?: () => void;
 }
 
-const CATEGORY_MAP: Record<ExpenseCategory, { label: string; icon: any }> = {
+const CATEGORY_MAP: Record<ExpenseCategory, { label: string; icon: LucideIcon }> = {
   HOTEL: { label: 'Chỗ ở', icon: Bed },
   FOOD: { label: 'Ăn uống', icon: Utensils },
   TRANSPORT: { label: 'Di chuyển', icon: Car },
@@ -64,14 +65,18 @@ export function TripBudgetSection({
           (e) => e.id !== 'exp-1' && e.id !== 'exp-2' && e.id !== 'exp-havana'
         );
       }
-    } catch {}
+    } catch {
+      /* ignore localStorage read error */
+    }
     return [];
   });
 
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(expenses));
-    } catch {}
+    } catch {
+      /* ignore localStorage write error */
+    }
   }, [expenses, storageKey]);
 
   // UI state
@@ -88,9 +93,16 @@ export function TripBudgetSection({
   );
 
   useEffect(() => {
-    if (estimatedBudget !== undefined) {
-      setNewBudgetInput(new Intl.NumberFormat('en-US').format(estimatedBudget));
-    }
+    if (estimatedBudget === undefined) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        setNewBudgetInput(new Intl.NumberFormat('en-US').format(estimatedBudget));
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [estimatedBudget]);
 
   const totalSpent = useMemo(
@@ -269,7 +281,15 @@ export function TripBudgetSection({
           <span className="font-medium text-slate-500">Xếp:</span>
           <select
             value={sortOption}
-            onChange={(e) => setSortOption(e.target.value as any)}
+            onChange={(e) =>
+              setSortOption(
+                e.target.value as
+                  | 'DATE_DESC'
+                  | 'DATE_ASC'
+                  | 'AMOUNT_DESC'
+                  | 'AMOUNT_ASC'
+              )
+            }
             className="font-bold text-slate-800 bg-transparent border-0 cursor-pointer focus:outline-none focus:ring-0 pr-2 hover:text-orange-600 transition-colors text-xs"
           >
             <option value="DATE_DESC">Ngày (mới nhất trước)</option>

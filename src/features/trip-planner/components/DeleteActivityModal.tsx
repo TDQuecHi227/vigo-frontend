@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
@@ -35,44 +35,64 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
   const [previewData, setPreviewData] = useState<ItemDeletionPreviewResponse | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const loadPreview = useCallback(async () => {
-    if (!tripId || !item?.id) return;
-
-    setIsLoadingPreview(true);
-    setPreviewError(null);
-
-    try {
-      const res = await itineraryApi.previewDeleteItem(tripId, item.id);
-      setPreviewData(res);
-    } catch (err: unknown) {
-      console.error('Failed to load deletion preview:', err);
-      const axiosError = err as { response?: { status?: number; data?: { message?: string } } };
-      if (axiosError?.response?.status === 404) {
-        setPreviewError('Hoạt động này không tồn tại hoặc đã bị xóa trước đó.');
-      } else {
-        setPreviewError(
-          axiosError?.response?.data?.message ||
-          'Không thể tải thông tin ảnh hưởng trước khi xóa. Vui lòng thử lại.'
-        );
-      }
-    } finally {
-      setIsLoadingPreview(false);
-    }
-  }, [tripId, item?.id]);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    if (isOpen && item?.id) {
-      setPreviewData(null);
-      setIsDeleting(false);
-      loadPreview();
-    } else {
-      setPreviewData(null);
-      setPreviewError(null);
-      setIsLoadingPreview(false);
-      setIsDeleting(false);
+    let active = true;
+    const targetId = item?.id;
+
+    if (!isOpen || !tripId || !targetId) {
+      void Promise.resolve().then(() => {
+        if (active) {
+          setPreviewData(null);
+          setPreviewError(null);
+          setIsLoadingPreview(false);
+          setIsDeleting(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
     }
-  }, [isOpen, item?.id, loadPreview]);
+
+    void Promise.resolve()
+      .then(() => {
+        if (active) {
+          setPreviewData(null);
+          setPreviewError(null);
+          setIsDeleting(false);
+          setIsLoadingPreview(true);
+        }
+        return itineraryApi.previewDeleteItem(tripId, targetId);
+      })
+      .then((res) => {
+        if (active) {
+          setPreviewData(res);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        console.error('Failed to load deletion preview:', err);
+        const axiosError = err as { response?: { status?: number; data?: { message?: string } } };
+        if (axiosError?.response?.status === 404) {
+          setPreviewError('Hoạt động này không tồn tại hoặc đã bị xóa trước đó.');
+        } else {
+          setPreviewError(
+            axiosError?.response?.data?.message ||
+              'Không thể tải thông tin ảnh hưởng trước khi xóa. Vui lòng thử lại.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoadingPreview(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, tripId, item?.id, retryKey]);
 
   const handleConfirmDelete = async () => {
     if (!item?.id) return;
@@ -106,7 +126,7 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
         errorMessage.includes('PREVIEW_STALE')
       ) {
         toast.error('Dữ liệu đã thay đổi trong khi chờ xác nhận. Đang cập nhật lại...');
-        await loadPreview();
+        setRetryKey((k) => k + 1);
       } else {
         toast.error(errorMessage || 'Không thể xóa hoạt động. Vui lòng thử lại sau.');
       }
@@ -162,7 +182,7 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
               <Button
                 variant="cta"
                 size="sm"
-                onClick={loadPreview}
+                onClick={() => setRetryKey((k) => k + 1)}
                 disabled={isDeleting}
               >
                 Thử lại
