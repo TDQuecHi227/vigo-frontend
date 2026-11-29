@@ -26,7 +26,4 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
-/docs/AUTH_UI_IMPLEMENTATION.md
-/docs/FRONTEND_BACKEND_FLOWS.md
-/docs/GOOGLE_OAUTH.md
-/docs/backend
+/docs/
