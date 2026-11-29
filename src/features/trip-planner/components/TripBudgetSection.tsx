@@ -92,18 +92,10 @@ export function TripBudgetSection({
     estimatedBudget ? new Intl.NumberFormat('en-US').format(estimatedBudget) : '0'
   );
 
-  useEffect(() => {
-    if (estimatedBudget === undefined) return;
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) {
-        setNewBudgetInput(new Intl.NumberFormat('en-US').format(estimatedBudget));
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [estimatedBudget]);
+  const openEditBudgetModal = () => {
+    setNewBudgetInput(new Intl.NumberFormat('en-US').format(estimatedBudget ?? 0));
+    setIsEditBudgetOpen(true);
+  };
 
   const totalSpent = useMemo(
     () => expenses.reduce((sum, e) => sum + e.amount, 0),
@@ -212,7 +204,7 @@ export function TripBudgetSection({
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
               type="button"
-              onClick={() => setIsEditBudgetOpen(true)}
+              onClick={openEditBudgetModal}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
             >
               <Pencil className="h-3.5 w-3.5 text-slate-600" />
@@ -252,7 +244,7 @@ export function TripBudgetSection({
 
           <button
             type="button"
-            onClick={() => setIsEditBudgetOpen(true)}
+            onClick={openEditBudgetModal}
             className="flex items-center gap-2 hover:text-orange-600 transition-colors text-left cursor-pointer"
           >
             <Settings className="h-4 w-4 text-slate-500" />
@@ -281,15 +273,7 @@ export function TripBudgetSection({
           <span className="font-medium text-slate-500">Xếp:</span>
           <select
             value={sortOption}
-            onChange={(e) =>
-              setSortOption(
-                e.target.value as
-                  | 'DATE_DESC'
-                  | 'DATE_ASC'
-                  | 'AMOUNT_DESC'
-                  | 'AMOUNT_ASC'
-              )
-            }
+            onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
             className="font-bold text-slate-800 bg-transparent border-0 cursor-pointer focus:outline-none focus:ring-0 pr-2 hover:text-orange-600 transition-colors text-xs"
           >
             <option value="DATE_DESC">Ngày (mới nhất trước)</option>

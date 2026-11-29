@@ -1,30 +1,66 @@
+import { getCategoryById } from '../constants/activityCategories';
+
+function normalizeCategories(categories?: string[]): string[] {
+  return (categories || []).map((c) => c.trim().toLowerCase()).filter(Boolean);
+}
+
+function hasAnyToken(cats: string[], tokens: string[]): boolean {
+  return cats.some((c) => tokens.some((t) => c === t || c.includes(t)));
+}
+
 export function formatCategoryLabel(categories?: string[]): string {
-  if (!categories || categories.length === 0) return 'Địa điểm tham quan';
-  const first = categories[0];
-  if (first.startsWith('catering.restaurant')) return 'Nhà hàng & Quán ăn';
-  if (first.startsWith('catering.cafe')) return 'Quán cà phê & Đồ uống';
-  if (first.startsWith('catering.fast_food')) return 'Ăn nhanh';
-  if (first.startsWith('catering')) return 'Ẩm thực';
-  if (first.startsWith('tourism.sights') || first.startsWith('tourism.attraction')) {
+  const cats = normalizeCategories(categories);
+  if (cats.length === 0) return 'Địa điểm tham quan';
+
+  const vigoCategory = getCategoryById(cats[0]);
+  if (vigoCategory) return vigoCategory.name;
+
+  if (hasAnyToken(cats, ['cafe', 'coffee', 'bakery'])) return 'Quán cà phê & Đồ uống';
+  if (hasAnyToken(cats, ['restaurant', 'food', 'meal_takeaway', 'meal_delivery', 'bar'])) {
+    return 'Nhà hàng & Quán ăn';
+  }
+  if (hasAnyToken(cats, ['lodging', 'hotel', 'resort', 'homestay'])) {
+    return 'Khách sạn & Lưu trú';
+  }
+  if (hasAnyToken(cats, ['museum', 'art_gallery'])) return 'Bảo tàng & Văn hóa';
+  if (hasAnyToken(cats, ['amusement_park', 'movie_theater', 'night_club', 'aquarium', 'zoo'])) {
+    return 'Vui chơi & Giải trí';
+  }
+  if (hasAnyToken(cats, ['shopping_mall', 'store', 'supermarket', 'market'])) {
+    return 'Mua sắm & Chợ';
+  }
+  if (hasAnyToken(cats, ['airport', 'bus_station', 'train_station', 'transit_station', 'parking'])) {
+    return 'Di chuyển & Tiện ích';
+  }
+  if (hasAnyToken(cats, ['natural_feature', 'park', 'beach'])) {
+    return 'Thiên nhiên & Cảnh đẹp';
+  }
+  if (hasAnyToken(cats, ['tourist_attraction', 'point_of_interest', 'landmark', 'place_of_worship'])) {
     return 'Điểm tham quan & Check-in';
   }
-  if (first.startsWith('tourism')) return 'Du lịch & Khám phá';
-  if (first.startsWith('entertainment.museum')) return 'Bảo tàng & Văn hóa';
-  if (first.startsWith('entertainment')) return 'Vui chơi & Giải trí';
-  if (first.startsWith('accommodation')) return 'Khách sạn & Lưu trú';
-  if (first.startsWith('commercial')) return 'Mua sắm & Tiện ích';
-  if (first.startsWith('natural') || first.startsWith('beach')) return 'Thiên nhiên & Bãi biển';
   return 'Địa điểm du lịch';
 }
 
 export function getCategoryIconType(categories?: string[]): 'dining' | 'landmark' | 'map' {
-  if (!categories || categories.length === 0) return 'map';
-  const first = categories[0];
-  if (first.startsWith('catering')) return 'dining';
+  const cats = normalizeCategories(categories);
+  if (cats.length === 0) return 'map';
+
   if (
-    first.startsWith('tourism') ||
-    first.startsWith('entertainment.museum') ||
-    first.startsWith('heritage')
+    hasAnyToken(cats, ['food', 'restaurant', 'cafe', 'coffee', 'bakery', 'bar', 'meal_takeaway'])
+  ) {
+    return 'dining';
+  }
+  if (
+    hasAnyToken(cats, [
+      'sightseeing',
+      'tourist_attraction',
+      'point_of_interest',
+      'museum',
+      'park',
+      'natural_feature',
+      'landmark',
+      'place_of_worship',
+    ])
   ) {
     return 'landmark';
   }

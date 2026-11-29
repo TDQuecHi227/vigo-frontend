@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/Button';
 import { MapPin } from 'lucide-react';
 import type { CreateItineraryItemRequest } from '../types/planner.types';
 import {
-  GEOAPIFY_CATEGORY_GROUPS,
+  ACTIVITY_CATEGORIES,
   getCategoryById,
-} from '../constants/geoapifyCategories';
+} from '../constants/activityCategories';
 
 interface AddItineraryItemModalProps {
   isOpen: boolean;
@@ -103,14 +103,10 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
           >
             <option value="">-- Tất cả danh mục / Không giới hạn --</option>
-            {GEOAPIFY_CATEGORY_GROUPS.map((group) => (
-              <optgroup key={group.id} label={group.title}>
-                {group.items.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </optgroup>
+            {ACTIVITY_CATEGORIES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
             ))}
           </select>
           <p className="text-[11px] text-slate-400">

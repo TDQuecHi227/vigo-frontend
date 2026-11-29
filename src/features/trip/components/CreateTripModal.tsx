@@ -82,7 +82,7 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
 
   const debouncedQuery = useDebounce(destinationQuery, 300);
 
-  // Search destination using BE Geoapify API
+  // Search destination using BE Goong API
   useEffect(() => {
     let active = true;
 
@@ -150,7 +150,6 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
       {
         name: data.name,
         destination: data.destination,
-        areaId: selectedDestination?.areaId,
         latitude: selectedDestination?.latitude,
         longitude: selectedDestination?.longitude,
         startDate: new Date(data.startDate).toISOString(),
@@ -159,21 +158,6 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
       },
       {
         onSuccess: (newTrip) => {
-          if (selectedDestination?.areaId) {
-            try {
-              localStorage.setItem(
-                `vigo_trip_area_${newTrip.id}`,
-                JSON.stringify({
-                  areaId: selectedDestination.areaId,
-                  latitude: selectedDestination.latitude,
-                  longitude: selectedDestination.longitude,
-                  destination: data.destination,
-                })
-              );
-            } catch {
-              /* ignore localStorage write error */
-            }
-          }
           reset();
           setSelectedDestination(null);
           setDestinationQuery('');
@@ -222,9 +206,15 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
               placeholder="Nhập thành phố (VD: Vũng Tàu, Đà Nẵng, Nha Trang...)"
               value={destinationQuery}
               onChange={(e) => {
-                setDestinationQuery(e.target.value);
-                setValue('destination', e.target.value, { shouldValidate: true });
-                if (selectedDestination && e.target.value !== selectedDestination.name) {
+                const val = e.target.value;
+                setDestinationQuery(val);
+                setValue('destination', val, { shouldValidate: true });
+                if (val.trim().length < 2) {
+                  setDestinationResults([]);
+                  setIsSearchingDest(false);
+                  setIsDropdownOpen(false);
+                }
+                if (selectedDestination && val !== selectedDestination.name) {
                   setSelectedDestination(null);
                 }
               }}
@@ -259,9 +249,9 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1">
                 Gợi ý điểm đến từ máy chủ ({destinationResults.length})
               </div>
-              {destinationResults.map((dest) => (
+              {destinationResults.map((dest, idx) => (
                 <button
-                  key={dest.areaId || dest.name}
+                  key={dest.externalPlaceId || `${dest.name}-${idx}`}
                   type="button"
                   onClick={() => handleSelectDestination(dest)}
                   className="w-full text-left p-2.5 hover:bg-orange-50/70 rounded-xl transition-colors flex items-start gap-2.5 group cursor-pointer"

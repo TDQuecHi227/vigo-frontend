@@ -1,5 +1,16 @@
+export type PlaceCategory =
+  | 'FOOD'
+  | 'SIGHTSEEING'
+  | 'ACCOMMODATION'
+  | 'ENTERTAINMENT'
+  | 'SHOPPING'
+  | 'TRANSPORT'
+  | 'OTHER';
+
+export type PlaceProvider = 'GOONG' | 'VIGO_CURATED';
+
 export interface DestinationResult {
-  areaId: string;
+  externalPlaceId?: string;
   name: string;
   address: string;
   latitude: number;
@@ -7,13 +18,13 @@ export interface DestinationResult {
 }
 
 export interface PlaceSearchResult {
-  provider?: string;
+  provider?: PlaceProvider | string;
   externalPlaceId: string;
   name: string;
   address: string;
-  latitude?: number;
-  longitude?: number;
-  mapUri?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  mapUri?: string | null;
   categories?: string[];
   rating?: number;
   categoryLabel?: string;
@@ -34,7 +45,16 @@ export interface PlaceSearchResponse {
 
 export interface ResolvedPlaceResponse {
   id: string;
-  place: PlaceSearchResult;
-  updatedAt: string;
+  externalPlaceId: string;
+  provider?: PlaceProvider;
+  name: string;
+  address?: string;
+  latitude: number;
+  longitude: number;
+  categories: string[];
+  priceLevel?: number | null;
+  rating?: number | null;
+  imageUrl?: string | null;
+  openingHours?: unknown;
+  updatedAt?: string;
 }
-

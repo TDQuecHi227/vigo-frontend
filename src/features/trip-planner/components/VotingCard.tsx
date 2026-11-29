@@ -316,11 +316,10 @@ export const VotingCard: React.FC<VotingCardProps> = ({
       {/* Options list */}
       <div className="space-y-2">
         {vote.options.map((opt) => {
-          const resolved = placesById[opt.placeId];
-          const place = resolved?.place;
+          const place = placesById[opt.placeId];
           const placeName = place?.name || 'Đang tải địa điểm...';
           const placeAddress = place?.address || '';
-          const placeImg = getCategoryImage(place?.categories);
+          const placeImg = place?.imageUrl || getCategoryImage(place?.categories);
           const categoryLabel = place?.categories?.length
             ? formatCategoryLabel(place.categories)
             : '';

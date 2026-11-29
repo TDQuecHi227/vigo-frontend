@@ -103,3 +103,30 @@ export interface ExploreGuide {
   subtitle: string;
 }
 
+export type RouteVehicle = 'car' | 'bike' | 'taxi' | 'truck' | 'hd';
+
+export interface RouteCoordinate {
+  latitude: number;
+  longitude: number;
+}
+
+export interface RouteLegResponse {
+  fromItemId: string;
+  toItemId: string;
+  fromPlaceId: string;
+  toPlaceId: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  polyline: RouteCoordinate[];
+}
+
+export interface RouteResponse {
+  tripId: string;
+  dayNumber: number;
+  vehicle: string;
+  totalDistanceMeters: number;
+  totalDurationSeconds: number;
+  legs: RouteLegResponse[];
+  polyline: RouteCoordinate[];
+}
+

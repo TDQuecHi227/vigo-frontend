@@ -59,7 +59,7 @@ export function CommunityGuidesFeed() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {destinations.slice(0, 6).map((dest, idx) => (
             <div
-              key={dest.areaId || idx}
+              key={dest.externalPlaceId || `${dest.name}-${idx}`}
               className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] bg-white border border-[#E2E8F0] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 p-5 space-y-4"
             >
               <div className="space-y-2">
