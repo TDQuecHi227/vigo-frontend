@@ -46,9 +46,9 @@ import { DeleteActivityModal } from '../components/DeleteActivityModal';
 import type { SelectedPlaceData } from '../components/PlaceSearchDropdown';
 import { DEFAULT_COMMUNITY_GUIDES } from '../data/exploreGuidesMock';
 import {
-  ALL_GEOAPIFY_CATEGORIES,
+  ACTIVITY_CATEGORIES,
   getCategoryById,
-} from '../constants/geoapifyCategories';
+} from '../constants/activityCategories';
 import { formatDayDisplay, formatTripDateRangeShort } from '../utils/formatters';
 import { toast } from 'sonner';
 import {
@@ -64,13 +64,14 @@ export default function TripPlannerPage() {
   const { data: members = [] } = useTripMembers(tripId);
   const currentUser = useAuthStore((state) => state.user);
 
-  // Cached destination area if saved during trip creation
-  const cachedArea = useMemo(() => {
+  // Clear legacy Geoapify area cache if present
+  useEffect(() => {
+    if (!tripId) return;
     try {
-      const saved = localStorage.getItem(`vigo_trip_area_${tripId}`);
-      if (saved) return JSON.parse(saved);
-    } catch { }
-    return null;
+      localStorage.removeItem(`vigo_trip_area_${tripId}`);
+    } catch {
+      // ignore storage errors
+    }
   }, [tripId]);
 
   // States
@@ -79,9 +80,8 @@ export default function TripPlannerPage() {
   const [modalTargetDayId, setModalTargetDayId] = useState<string>('');
   const [destinations, setDestinations] = useState<DestinationResult[]>([]);
 
-  const effectiveAreaId = trip?.areaId || cachedArea?.areaId || destinations[0]?.areaId;
-  const effectiveLat = trip?.latitude || cachedArea?.latitude || destinations[0]?.latitude;
-  const effectiveLon = trip?.longitude || cachedArea?.longitude || destinations[0]?.longitude;
+  const effectiveLat = trip?.latitude || destinations[0]?.latitude;
+  const effectiveLon = trip?.longitude || destinations[0]?.longitude;
 
   const currentUserRole: TripRole | undefined = useMemo(() => {
     const found = members.find((m) => m.userId === currentUser?.id);
@@ -196,7 +196,7 @@ export default function TripPlannerPage() {
                 const match = it.note.match(/Danh mục:\s*([^\n\r•]+)/i);
                 if (match) {
                   const raw = match[1].trim();
-                  const found = ALL_GEOAPIFY_CATEGORIES.find(
+                  const found = ACTIVITY_CATEGORIES.find(
                     (c) =>
                       c.id.toLowerCase() === raw.toLowerCase() ||
                       c.name.toLowerCase() === raw.toLowerCase()
@@ -423,12 +423,12 @@ export default function TripPlannerPage() {
       items: (day.items || []).map((item) => {
         if (item.placeId) {
           const resolved = placesById[item.placeId];
-          if (resolved?.place) {
+          if (resolved) {
             return {
               ...item,
-              placeName: resolved.place.name,
-              address: resolved.place.address,
-              imageUrl: getCategoryImage(resolved.place.categories),
+              placeName: resolved.name,
+              address: resolved.address,
+              imageUrl: resolved.imageUrl || getCategoryImage(resolved.categories),
             };
           }
         }
@@ -688,14 +688,14 @@ export default function TripPlannerPage() {
             return;
           }
           if (pendingVote.options.some((o) => o.placeId === resolved.id)) {
-            toast.info(`"${resolved.place.name}" đã có trong cuộc bình chọn hiện tại.`);
+            toast.info(`"${resolved.name}" đã có trong cuộc bình chọn hiện tại.`);
             return;
           }
           await voteApi.addVoteOption(tripId, itemId, {
             placeId: resolved.id,
             expectedVersion: pendingVote.version,
           });
-          toast.success(`Đã thêm "${resolved.place.name}" vào bình chọn!`);
+          toast.success(`Đã thêm "${resolved.name}" vào bình chọn!`);
         } else if (targetItem.placeId) {
           if (currentUserRole !== 'ORGANIZER') {
             toast.error('Chỉ Trưởng nhóm mới có quyền mở bình chọn đổi địa điểm.');
@@ -707,14 +707,14 @@ export default function TripPlannerPage() {
             expectedItemVersion: targetItem.version || 1,
             runoffDurationSeconds: runoffSeconds,
           });
-          toast.success(`Đã mở bình chọn đổi sang "${resolved.place.name}"!`);
+          toast.success(`Đã mở bình chọn đổi sang "${resolved.name}"!`);
         } else {
           await voteApi.addVoteOption(tripId, itemId, {
             placeId: resolved.id,
             expiresAt: defaultExpiresAt,
             runoffDurationSeconds: runoffSeconds,
           });
-          toast.success(`Đã mở bình chọn với "${resolved.place.name}"!`, {
+          toast.success(`Đã mở bình chọn với "${resolved.name}"!`, {
             description: 'Các thành viên có thể bỏ phiếu ở cột Thảo luận bên phải.',
           });
         }
@@ -724,7 +724,7 @@ export default function TripPlannerPage() {
         const trimmedComment = placeInput.comment?.trim();
         if (trimmedComment) {
           try {
-            const content = `[${resolved.place.name}] ${trimmedComment}`.slice(
+            const content = `[${resolved.name}] ${trimmedComment}`.slice(
               0,
               2000
             );
@@ -833,12 +833,12 @@ export default function TripPlannerPage() {
         items: (d.items || []).map((it) => {
           if (it.id === itemId) {
             let category = it.category;
-            const isKnownId = ALL_GEOAPIFY_CATEGORIES.some((c) => c.id === category);
+            const isKnownId = ACTIVITY_CATEGORIES.some((c) => c.id === category);
             if (!isKnownId && it.note) {
               const match = it.note.match(/Danh mục:\s*([^\n\r•]+)/i);
               if (match) {
                 const raw = match[1].trim();
-                const found = ALL_GEOAPIFY_CATEGORIES.find(
+                const found = ACTIVITY_CATEGORIES.find(
                   (c) =>
                     c.id.toLowerCase() === raw.toLowerCase() ||
                     c.name.toLowerCase() === raw.toLowerCase()
@@ -1270,7 +1270,6 @@ export default function TripPlannerPage() {
                       }}
                       onAttachPlaceToItem={handleAttachPlaceToItem}
                       destinationQuery={trip?.destination || 'Đà Nẵng'}
-                      areaId={effectiveAreaId}
                       latitude={effectiveLat}
                       longitude={effectiveLon}
                     />
@@ -1295,7 +1294,13 @@ export default function TripPlannerPage() {
 
         {/* CỘT 3: Collaboration Right Panel (Discussion & Interactive Map) */}
         <CollaborationRightPanel
+          tripId={tripId}
           currentDay={currentDay}
+          defaultCenter={
+            effectiveLat !== undefined && effectiveLon !== undefined
+              ? { latitude: effectiveLat, longitude: effectiveLon }
+              : undefined
+          }
           voteCards={voteCards}
           placesById={placesById}
           commentsByItemId={commentsByItemId}
@@ -1346,7 +1351,6 @@ export default function TripPlannerPage() {
         initialItemId={pollInitialItemId}
         initialPlace={pollInitialPlace}
         destinationQuery={trip?.destination || 'Đà Nẵng'}
-        areaId={effectiveAreaId}
         latitude={effectiveLat}
         longitude={effectiveLon}
         onSubmit={async ({

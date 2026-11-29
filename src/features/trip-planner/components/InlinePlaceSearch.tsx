@@ -34,9 +34,16 @@ export const InlinePlaceSearch: React.FC<InlinePlaceSearchProps> = ({
     let active = true;
     if (!isOpen) return;
 
-    setIsLoading(true);
-    itineraryApi
-      .searchPlaces(debouncedQuery || 'Đà Nẵng', 8)
+    const trimmed = debouncedQuery.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    void Promise.resolve()
+      .then(() => {
+        if (active) setIsLoading(true);
+        return itineraryApi.searchPlaces(trimmed, 8);
+      })
       .then((data) => {
         if (active) {
           setResults(data);
@@ -71,7 +78,9 @@ export const InlinePlaceSearch: React.FC<InlinePlaceSearchProps> = ({
             type="text"
             value={query}
             onChange={(e) => {
-              setQuery(e.target.value);
+              const next = e.target.value;
+              setQuery(next);
+              if (!next.trim()) setResults([]);
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
@@ -177,7 +186,9 @@ export const InlinePlaceSearch: React.FC<InlinePlaceSearchProps> = ({
 
               {!isLoading && results.length === 0 && (
                 <div className="p-4 text-center text-xs text-slate-400">
-                  Không tìm thấy địa điểm phù hợp từ API.
+                  {query.trim()
+                    ? 'Không tìm thấy địa điểm phù hợp từ API.'
+                    : 'Nhập tên địa điểm, quán ăn hoặc khách sạn để bắt đầu tìm kiếm.'}
                 </div>
               )}
             </div>

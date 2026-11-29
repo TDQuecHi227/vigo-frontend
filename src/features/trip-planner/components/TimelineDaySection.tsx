@@ -24,9 +24,9 @@ import {
   type SelectedPlaceData,
 } from './PlaceSearchDropdown';
 import {
-  GEOAPIFY_CATEGORY_GROUPS,
+  ACTIVITY_CATEGORIES,
   getCategoryById,
-} from '../constants/geoapifyCategories';
+} from '../constants/activityCategories';
 
 interface TimelineDaySectionProps {
   day: ItineraryDay;
@@ -50,7 +50,6 @@ interface TimelineDaySectionProps {
   ) => void;
   onAttachPlaceToItem?: (itemId: string, place: SelectedPlaceData) => void;
   destinationQuery?: string;
-  areaId?: string;
   latitude?: number;
   longitude?: number;
 }
@@ -100,7 +99,6 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   onAddQuickItem,
   onAttachPlaceToItem,
   destinationQuery,
-  areaId,
   latitude,
   longitude,
 }) => {
@@ -139,36 +137,26 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [tempSelectedCategoryId, setTempSelectedCategoryId] = useState<string | null>(null);
   const [categorySearchQuery, setCategorySearchQuery] = useState('');
-  const [activeCategoryTab, setActiveCategoryTab] = useState<'all' | 'core' | 'transport' | 'theme'>('all');
 
   const selectedCategoryItem = useMemo(
     () => getCategoryById(selectedCategoryId),
     [selectedCategoryId]
   );
 
-  const filteredCategoryGroups = useMemo(() => {
-    return GEOAPIFY_CATEGORY_GROUPS.filter((group) => {
-      if (activeCategoryTab !== 'all' && group.id !== activeCategoryTab) {
-        return false;
-      }
-      return true;
-    }).map((group) => {
-      if (!categorySearchQuery.trim()) return group;
-      const q = categorySearchQuery.trim().toLowerCase();
-      const items = group.items.filter(
-        (it) =>
-          it.name.toLowerCase().includes(q) ||
-          it.id.toLowerCase().includes(q) ||
-          it.description.toLowerCase().includes(q)
-      );
-      return { ...group, items };
-    });
-  }, [activeCategoryTab, categorySearchQuery]);
+  const filteredCategories = useMemo(() => {
+    if (!categorySearchQuery.trim()) return ACTIVITY_CATEGORIES;
+    const q = categorySearchQuery.trim().toLowerCase();
+    return ACTIVITY_CATEGORIES.filter(
+      (it) =>
+        it.name.toLowerCase().includes(q) ||
+        it.id.toLowerCase().includes(q) ||
+        it.description.toLowerCase().includes(q)
+    );
+  }, [categorySearchQuery]);
 
   const handleOpenCategoryModal = () => {
     setTempSelectedCategoryId(selectedCategoryId);
     setCategorySearchQuery('');
-    setActiveCategoryTab('all');
     setIsCategoryModalOpen(true);
   };
 
@@ -602,8 +590,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         endTime={item.endTime}
                         slotTitle={item.title}
                         destinationQuery={destinationQuery}
-                        areaId={areaId}
-                        categories={item.category}
+                        category={item.category}
                         latitude={latitude}
                         longitude={longitude}
                         placeholder={`Tìm & đề xuất địa điểm vào bình chọn cho "${item.title}"...`}
@@ -934,7 +921,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                 </div>
               </Modal>
 
-              {/* 2. Modal Chọn Danh Mục (26 Geoapify Categories phân theo nhóm) */}
+              {/* 2. Modal Chọn Danh Mục Hoạt Động ViGo */}
               <Modal
                 isOpen={isCategoryModalOpen}
                 onClose={() => setIsCategoryModalOpen(false)}
@@ -951,128 +938,80 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                 }
               >
                 <div className="space-y-3.5 pt-1">
-                  {/* Search Input & Quick Filter Tabs */}
-                  <div className="space-y-2">
-                    <div className="relative flex items-center">
-                      <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={categorySearchQuery}
-                        onChange={(e) => setCategorySearchQuery(e.target.value)}
-                        placeholder="Tìm danh mục (VD: ăn uống, khách sạn, di tích, bãi biển, mua sắm, xe...)..."
-                        className="w-full text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
-                      />
-                      {categorySearchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setCategorySearchQuery('')}
-                          className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Filter Tabs */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                      {[
-                        { id: 'all', label: 'Tất cả (26)' },
-                        { id: 'core', label: 'Ăn chơi & Nghỉ dưỡng (10)' },
-                        { id: 'transport', label: 'Đi lại & Tiện ích (7)' },
-                        { id: 'theme', label: 'Mua sắm & Khám phá (9)' },
-                      ].map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setActiveCategoryTab(tab.id as any)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${activeCategoryTab === tab.id
-                            ? 'bg-orange-500 text-white font-bold shadow-2xs'
-                            : 'bg-slate-100 hover:bg-slate-200/80 text-slate-600'
-                            }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
+                  {/* Search Input */}
+                  <div className="relative flex items-center">
+                    <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={categorySearchQuery}
+                      onChange={(e) => setCategorySearchQuery(e.target.value)}
+                      placeholder="Tìm danh mục (VD: ăn uống, tham quan, lưu trú, mua sắm, di chuyển...)..."
+                      className="w-full text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                    />
+                    {categorySearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setCategorySearchQuery('')}
+                        className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
 
                   {/* Scrollable Categories List */}
-                  <div className="max-h-[50vh] sm:max-h-[55vh] overflow-y-auto pr-1 space-y-4">
-                    {filteredCategoryGroups.map((group) => {
-                      if (group.items.length === 0) return null;
-                      return (
-                        <div key={group.id} className="space-y-2">
-                          {/* Group Header */}
-                          <div className="flex items-baseline justify-between border-b border-slate-100 pb-1">
-                            <div>
-                              <span className="text-xs font-bold text-slate-900">{group.title}</span>
-                              <span className="text-[11px] text-slate-400 font-normal ml-2">
-                                — {group.subtitle}
-                              </span>
-                            </div>
-                            <span className="text-[10px] font-bold text-slate-400">
-                              {group.items.length} danh mục
-                            </span>
-                          </div>
+                  <div className="max-h-[50vh] sm:max-h-[55vh] overflow-y-auto pr-1">
+                    {filteredCategories.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {filteredCategories.map((cat) => {
+                          const isSelected = tempSelectedCategoryId === cat.id;
+                          const IconComponent = cat.icon;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => {
+                                setTempSelectedCategoryId((prev) => (prev === cat.id ? null : cat.id));
+                              }}
+                              className={`group/item text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 relative ${isSelected
+                                ? 'border-[#FF6500] bg-orange-50/70 shadow-2xs ring-1 ring-[#FF6500]/30'
+                                : 'border-slate-200/90 bg-white hover:border-orange-200 hover:bg-slate-50/70'
+                                }`}
+                            >
+                              <div
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isSelected
+                                  ? 'bg-[#FF6500] text-white shadow-2xs'
+                                  : 'bg-slate-100 text-slate-600 group-hover/item:bg-orange-100/60 group-hover/item:text-[#FF6500]'
+                                  }`}
+                              >
+                                <IconComponent className="h-4.5 w-4.5" />
+                              </div>
 
-                          {/* Category Cards Grid */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {group.items.map((cat) => {
-                              const isSelected = tempSelectedCategoryId === cat.id;
-                              const IconComponent = cat.icon;
-                              return (
-                                <button
-                                  key={cat.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setTempSelectedCategoryId((prev) => (prev === cat.id ? null : cat.id));
-                                  }}
-                                  className={`group/item text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 relative ${isSelected
-                                    ? 'border-[#FF6500] bg-orange-50/70 shadow-2xs ring-1 ring-[#FF6500]/30'
-                                    : 'border-slate-200/90 bg-white hover:border-orange-200 hover:bg-slate-50/70'
+                              <div className="flex-1 min-w-0 pr-4">
+                                <span
+                                  className={`block text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'
                                     }`}
                                 >
-                                  {/* Icon container */}
-                                  <div
-                                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isSelected
-                                      ? 'bg-[#FF6500] text-white shadow-2xs'
-                                      : 'bg-slate-100 text-slate-600 group-hover/item:bg-orange-100/60 group-hover/item:text-[#FF6500]'
-                                      }`}
-                                  >
-                                    <IconComponent className="h-4.5 w-4.5" />
-                                  </div>
+                                  {cat.name}
+                                </span>
+                                <p className="text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5 leading-snug">
+                                  {cat.description}
+                                </p>
+                              </div>
 
-                                  {/* Text info */}
-                                  <div className="flex-1 min-w-0 pr-4">
-                                    <span
-                                      className={`block text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'
-                                        }`}
-                                    >
-                                      {cat.name}
-                                    </span>
-                                    <p className="text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5 leading-snug">
-                                      {cat.description}
-                                    </p>
-                                  </div>
-
-                                  {/* Selected badge checkmark */}
-                                  {isSelected && (
-                                    <div className="absolute right-2.5 top-2.5 w-4 h-4 rounded-full bg-[#FF6500] text-white flex items-center justify-center shadow-2xs">
-                                      <Check className="h-2.5 w-2.5 stroke-3" />
-                                    </div>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {filteredCategoryGroups.every((g) => g.items.length === 0) && (
+                              {isSelected && (
+                                <div className="absolute right-2.5 top-2.5 w-4 h-4 rounded-full bg-[#FF6500] text-white flex items-center justify-center shadow-2xs">
+                                  <Check className="h-2.5 w-2.5 stroke-3" />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
                       <div className="py-12 text-center text-slate-400 space-y-1">
                         <p className="text-sm font-semibold text-slate-600">Không tìm thấy danh mục phù hợp</p>
-                        <p className="text-xs">Thử tìm kiếm với từ khóa khác (VD: ăn uống, du lịch, xe...)</p>
+                        <p className="text-xs">Thử tìm kiếm với từ khóa khác (VD: ăn uống, tham quan, di chuyển...)</p>
                       </div>
                     )}
                   </div>

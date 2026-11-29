@@ -6,6 +6,8 @@ import type {
   UpdateItineraryItemRequest,
   ItemDeletionPreviewResponse,
   PlaceSearchResult,
+  RouteResponse,
+  RouteVehicle,
 } from '../types/planner.types';
 
 export const itineraryApi = {
@@ -88,5 +90,18 @@ export const itineraryApi = {
       { params: { q, limit } }
     );
     return response.data?.results || [];
+  },
+
+  // GET /trips/{tripId}/itinerary/days/{dayNumber}/route
+  async getDayRoute(
+    tripId: string,
+    dayNumber: number,
+    vehicle: RouteVehicle = 'car'
+  ): Promise<RouteResponse> {
+    const response = await axiosClient.get<RouteResponse>(
+      `/trips/${tripId}/itinerary/days/${dayNumber}/route`,
+      { params: { vehicle } }
+    );
+    return response.data;
   },
 };
