@@ -66,7 +66,7 @@ export function TripBudgetSection({
         );
       }
     } catch {
-      // ignore storage errors
+      /* ignore localStorage read error */
     }
     return [];
   });
@@ -75,7 +75,7 @@ export function TripBudgetSection({
     try {
       localStorage.setItem(storageKey, JSON.stringify(expenses));
     } catch {
-      // ignore storage errors
+      /* ignore localStorage write error */
     }
   }, [expenses, storageKey]);
 

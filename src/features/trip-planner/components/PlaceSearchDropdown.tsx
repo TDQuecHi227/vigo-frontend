@@ -120,12 +120,9 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
 
-  // Compute effective coordinates of current destination city
-  const { lat: effectiveLat, lon: effectiveLon } = getEffectiveCoords(
-    latitude,
-    longitude,
-    destinationQuery
-  );
+  const effectiveCoords = getEffectiveCoords(latitude, longitude, destinationQuery);
+  const effectiveLat = effectiveCoords.lat;
+  const effectiveLon = effectiveCoords.lon;
 
   // Close dropdown when clicking outside or pressing Escape
   useEffect(() => {

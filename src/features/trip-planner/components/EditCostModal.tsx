@@ -12,23 +12,17 @@ interface EditCostModalProps {
   onSaveCost: (itemId: string, newCostVND: number | undefined) => void;
 }
 
-interface EditCostModalBodyProps {
+const EditCostModalBody: React.FC<{
   onClose: () => void;
-  item: ItineraryItemResponse | null;
+  item: ItineraryItemResponse;
   onSaveCost: (itemId: string, newCostVND: number | undefined) => void;
-}
-
-const EditCostModalBody: React.FC<EditCostModalBodyProps> = ({
-  onClose,
-  item,
-  onSaveCost,
-}) => {
-  const [costInput, setCostInput] = useState(item?.costVND ? item.costVND.toString() : '');
+}> = ({ onClose, item, onSaveCost }) => {
+  const [costInput, setCostInput] = useState(
+    item.costVND ? item.costVND.toString() : ''
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!item) return;
-
     const num = costInput.trim() ? parseInt(costInput.replace(/\D/g, ''), 10) : undefined;
     onSaveCost(item.id, num);
     onClose();
@@ -64,7 +58,7 @@ const EditCostModalBody: React.FC<EditCostModalBodyProps> = ({
       </div>
 
       <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-        {item?.costVND ? (
+        {item.costVND ? (
           <button
             type="button"
             onClick={() => {
@@ -110,9 +104,9 @@ export const EditCostModal: React.FC<EditCostModalProps> = ({
       description={item ? `Cập nhật chi phí dự kiến cho "${item.title}"` : 'Cập nhật chi phí'}
       maxWidth="sm"
     >
-      {isOpen && (
+      {isOpen && item && (
         <EditCostModalBody
-          key={item?.id || 'empty'}
+          key={`${item.id}-${item.costVND ?? ''}`}
           onClose={onClose}
           item={item}
           onSaveCost={onSaveCost}

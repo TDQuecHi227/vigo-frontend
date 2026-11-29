@@ -84,15 +84,24 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
 
   // Search destination using BE Goong API
   useEffect(() => {
+    let active = true;
+
     if (!debouncedQuery || debouncedQuery.trim().length < 2) {
-      return;
+      void Promise.resolve().then(() => {
+        if (active) {
+          setDestinationResults([]);
+          setIsSearchingDest(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
     }
 
     if (selectedDestination && selectedDestination.name === debouncedQuery) {
       return;
     }
 
-    let active = true;
     const cleanQuery =
       debouncedQuery
         .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')

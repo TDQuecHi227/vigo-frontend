@@ -112,6 +112,7 @@ export default function TripPlannerPage() {
   const [deletingItem, setDeletingItem] = useState<ItineraryItemResponse | null>(null);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [isDateRangeModalOpen, setIsDateRangeModalOpen] = useState(false);
+  const [customTripName, setCustomTripName] = useState<string | null>(null);
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -1142,12 +1143,13 @@ export default function TripPlannerPage() {
       {/* 1. Master Workspace Header */}
       <TripPlannerHeader
         tripId={tripId}
-        tripName={trip?.name || 'Hành trình ViGo'}
+        tripName={customTripName ?? trip?.name ?? 'Hành trình ViGo'}
         startDate={trip?.startDate}
         endDate={trip?.endDate}
         currentUserRole={currentUserRole}
         canEditTrip={currentUserRole === 'ORGANIZER'}
         onUpdateName={(newName) => {
+          setCustomTripName(newName);
           queryClient.setQueryData<TripResponse | undefined>(
             TRIP_KEYS.detail(tripId),
             (prev) => (prev ? { ...prev, name: newName } : prev)

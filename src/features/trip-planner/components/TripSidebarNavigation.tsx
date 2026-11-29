@@ -58,7 +58,9 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
     if (!selectedDayId) return;
     let active = true;
     void Promise.resolve().then(() => {
-      if (active) setActiveSubItem(selectedDayId);
+      if (active) {
+        setActiveSubItem(selectedDayId);
+      }
     });
     return () => {
       active = false;

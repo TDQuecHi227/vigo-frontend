@@ -703,369 +703,369 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
             )}
 
             {/* 1. Modal Chỉnh Sửa Thời Gian (Dropdown chọn giờ 01:00 đến 24:00) */}
-              <Modal
-                isOpen={isTimeModalOpen}
-                onClose={() => setIsTimeModalOpen(false)}
-                maxWidth="sm"
-                className="p-6 !overflow-visible"
-                showCloseButton={false}
-              >
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3.5">
-                    {/* Giờ bắt đầu dropdown */}
-                    <div className="space-y-1 relative" ref={startDropdownRef}>
-                      <label className="text-xs font-bold text-slate-800">
-                        Giờ bắt đầu <span className="text-red-500">*</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsStartDropdownOpen((prev) => !prev);
-                          setIsEndDropdownOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between text-sm font-bold text-slate-800 pl-3.5 pr-2.5 py-2.5 rounded-xl border bg-white transition-colors cursor-pointer select-none ${isStartDropdownOpen
-                          ? 'border-slate-500 ring-2 ring-slate-400/20'
-                          : 'border-slate-200 hover:border-slate-300'
-                          }`}
-                        title="Chọn giờ & phút"
-                      >
-                        <span>{tempStart || '08:00'}</span>
-                        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isStartDropdownOpen ? 'rotate-180' : ''}`} />
-                      </button>
-
-                      {isStartDropdownOpen && (
-                        <div
-                          onMouseDown={(e) => e.preventDefault()}
-                          className="absolute left-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-2.5 w-[220px] animate-in fade-in duration-100"
-                        >
-                          {/* Quick minutes */}
-                          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chọn nhanh</span>
-                            <div className="flex gap-1">
-                              {QUICK_MINUTES.map((qm) => (
-                                <button
-                                  key={qm}
-                                  type="button"
-                                  onClick={() => handleSelectStartMinute(qm)}
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${parseTimeParts(tempStart).minute === qm
-                                    ? 'bg-slate-700 text-white'
-                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
-                                    }`}
-                                >
-                                  :{qm}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-1 pb-1 mb-1 text-[11px] font-bold text-slate-400 text-center uppercase tracking-wider">
-                            <div>Giờ</div>
-                            <div>Phút</div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-1">
-                            {/* Hours Column */}
-                            <div ref={startHourListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5">
-                              {HOURS.map((h) => {
-                                const isSelected = parseTimeParts(tempStart).hour === h;
-                                return (
-                                  <button
-                                    key={h}
-                                    type="button"
-                                    data-selected={isSelected}
-                                    onClick={() => handleSelectStartHour(h)}
-                                    className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                      ? 'bg-slate-700 text-white font-bold'
-                                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                      }`}
-                                  >
-                                    {h}
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            {/* Minutes Column */}
-                            <div ref={startMinuteListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5 border-l border-slate-100 pl-1">
-                              {MINUTES.map((m) => {
-                                const isSelected = parseTimeParts(tempStart).minute === m;
-                                return (
-                                  <button
-                                    key={m}
-                                    type="button"
-                                    data-selected={isSelected}
-                                    onClick={() => handleSelectStartMinute(m)}
-                                    className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                      ? 'bg-slate-700 text-white font-bold'
-                                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                      }`}
-                                  >
-                                    {m}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Giờ kết thúc dropdown */}
-                    <div className="space-y-1 relative" ref={endDropdownRef}>
-                      <label className="text-xs font-bold text-slate-800">
-                        Giờ kết thúc <span className="text-red-500">*</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEndDropdownOpen((prev) => !prev);
-                          setIsStartDropdownOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between text-sm font-bold text-slate-800 pl-3.5 pr-2.5 py-2.5 rounded-xl border bg-white transition-colors cursor-pointer select-none ${isEndDropdownOpen
-                          ? 'border-slate-500 ring-2 ring-slate-400/20'
-                          : 'border-slate-200 hover:border-slate-300'
-                          }`}
-                        title="Chọn giờ & phút"
-                      >
-                        <span>{tempEnd || '09:30'}</span>
-                        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isEndDropdownOpen ? 'rotate-180' : ''}`} />
-                      </button>
-
-                      {isEndDropdownOpen && (
-                        <div
-                          onMouseDown={(e) => e.preventDefault()}
-                          className="absolute right-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-2.5 w-[220px] animate-in fade-in duration-100"
-                        >
-                          {/* Quick minutes */}
-                          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chọn nhanh</span>
-                            <div className="flex gap-1">
-                              {QUICK_MINUTES.map((qm) => (
-                                <button
-                                  key={qm}
-                                  type="button"
-                                  onClick={() => handleSelectEndMinute(qm)}
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${parseTimeParts(tempEnd).minute === qm
-                                    ? 'bg-slate-700 text-white'
-                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
-                                    }`}
-                                >
-                                  :{qm}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-1 pb-1 mb-1 text-[11px] font-bold text-slate-400 text-center uppercase tracking-wider">
-                            <div>Giờ</div>
-                            <div>Phút</div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-1">
-                            {/* Hours Column */}
-                            <div ref={endHourListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5">
-                              {HOURS.map((h) => {
-                                const isSelected = parseTimeParts(tempEnd).hour === h;
-                                return (
-                                  <button
-                                    key={h}
-                                    type="button"
-                                    data-selected={isSelected}
-                                    onClick={() => handleSelectEndHour(h)}
-                                    className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                      ? 'bg-slate-700 text-white font-bold'
-                                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                      }`}
-                                  >
-                                    {h}
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            {/* Minutes Column */}
-                            <div ref={endMinuteListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5 border-l border-slate-100 pl-1">
-                              {MINUTES.map((m) => {
-                                const isSelected = parseTimeParts(tempEnd).minute === m;
-                                return (
-                                  <button
-                                    key={m}
-                                    type="button"
-                                    data-selected={isSelected}
-                                    onClick={() => handleSelectEndMinute(m)}
-                                    className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                      ? 'bg-slate-700 text-white font-bold'
-                                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                      }`}
-                                  >
-                                    {m}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+            <Modal
+              isOpen={isTimeModalOpen}
+              onClose={() => setIsTimeModalOpen(false)}
+              maxWidth="sm"
+              className="p-6 !overflow-visible"
+              showCloseButton={false}
+            >
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3.5">
+                  {/* Giờ bắt đầu dropdown */}
+                  <div className="space-y-1 relative" ref={startDropdownRef}>
+                    <label className="text-xs font-bold text-slate-800">
+                      Giờ bắt đầu <span className="text-red-500">*</span>
+                    </label>
                     <button
                       type="button"
-                      onClick={() => setIsTimeModalOpen(false)}
+                      onClick={() => {
+                        setIsStartDropdownOpen((prev) => !prev);
+                        setIsEndDropdownOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between text-sm font-bold text-slate-800 pl-3.5 pr-2.5 py-2.5 rounded-xl border bg-white transition-colors cursor-pointer select-none ${isStartDropdownOpen
+                        ? 'border-slate-500 ring-2 ring-slate-400/20'
+                        : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      title="Chọn giờ & phút"
+                    >
+                      <span>{tempStart || '08:00'}</span>
+                      <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isStartDropdownOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {isStartDropdownOpen && (
+                      <div
+                        onMouseDown={(e) => e.preventDefault()}
+                        className="absolute left-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-2.5 w-[220px] animate-in fade-in duration-100"
+                      >
+                        {/* Quick minutes */}
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chọn nhanh</span>
+                          <div className="flex gap-1">
+                            {QUICK_MINUTES.map((qm) => (
+                              <button
+                                key={qm}
+                                type="button"
+                                onClick={() => handleSelectStartMinute(qm)}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${parseTimeParts(tempStart).minute === qm
+                                  ? 'bg-slate-700 text-white'
+                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
+                                  }`}
+                              >
+                                :{qm}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1 pb-1 mb-1 text-[11px] font-bold text-slate-400 text-center uppercase tracking-wider">
+                          <div>Giờ</div>
+                          <div>Phút</div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1">
+                          {/* Hours Column */}
+                          <div ref={startHourListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5">
+                            {HOURS.map((h) => {
+                              const isSelected = parseTimeParts(tempStart).hour === h;
+                              return (
+                                <button
+                                  key={h}
+                                  type="button"
+                                  data-selected={isSelected}
+                                  onClick={() => handleSelectStartHour(h)}
+                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
+                                    ? 'bg-slate-700 text-white font-bold'
+                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                                    }`}
+                                >
+                                  {h}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Minutes Column */}
+                          <div ref={startMinuteListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5 border-l border-slate-100 pl-1">
+                            {MINUTES.map((m) => {
+                              const isSelected = parseTimeParts(tempStart).minute === m;
+                              return (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  data-selected={isSelected}
+                                  onClick={() => handleSelectStartMinute(m)}
+                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
+                                    ? 'bg-slate-700 text-white font-bold'
+                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                                    }`}
+                                >
+                                  {m}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Giờ kết thúc dropdown */}
+                  <div className="space-y-1 relative" ref={endDropdownRef}>
+                    <label className="text-xs font-bold text-slate-800">
+                      Giờ kết thúc <span className="text-red-500">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEndDropdownOpen((prev) => !prev);
+                        setIsStartDropdownOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between text-sm font-bold text-slate-800 pl-3.5 pr-2.5 py-2.5 rounded-xl border bg-white transition-colors cursor-pointer select-none ${isEndDropdownOpen
+                        ? 'border-slate-500 ring-2 ring-slate-400/20'
+                        : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      title="Chọn giờ & phút"
+                    >
+                      <span>{tempEnd || '09:30'}</span>
+                      <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isEndDropdownOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {isEndDropdownOpen && (
+                      <div
+                        onMouseDown={(e) => e.preventDefault()}
+                        className="absolute right-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-2.5 w-[220px] animate-in fade-in duration-100"
+                      >
+                        {/* Quick minutes */}
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chọn nhanh</span>
+                          <div className="flex gap-1">
+                            {QUICK_MINUTES.map((qm) => (
+                              <button
+                                key={qm}
+                                type="button"
+                                onClick={() => handleSelectEndMinute(qm)}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${parseTimeParts(tempEnd).minute === qm
+                                  ? 'bg-slate-700 text-white'
+                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
+                                  }`}
+                              >
+                                :{qm}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1 pb-1 mb-1 text-[11px] font-bold text-slate-400 text-center uppercase tracking-wider">
+                          <div>Giờ</div>
+                          <div>Phút</div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1">
+                          {/* Hours Column */}
+                          <div ref={endHourListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5">
+                            {HOURS.map((h) => {
+                              const isSelected = parseTimeParts(tempEnd).hour === h;
+                              return (
+                                <button
+                                  key={h}
+                                  type="button"
+                                  data-selected={isSelected}
+                                  onClick={() => handleSelectEndHour(h)}
+                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
+                                    ? 'bg-slate-700 text-white font-bold'
+                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                                    }`}
+                                >
+                                  {h}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Minutes Column */}
+                          <div ref={endMinuteListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5 border-l border-slate-100 pl-1">
+                            {MINUTES.map((m) => {
+                              const isSelected = parseTimeParts(tempEnd).minute === m;
+                              return (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  data-selected={isSelected}
+                                  onClick={() => handleSelectEndMinute(m)}
+                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
+                                    ? 'bg-slate-700 text-white font-bold'
+                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                                    }`}
+                                >
+                                  {m}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setIsTimeModalOpen(false)}
+                    className="text-xs font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveTime}
+                    className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    Lưu thời gian
+                  </button>
+                </div>
+              </div>
+            </Modal>
+
+            {/* 2. Modal Chọn Danh Mục Hoạt Động ViGo */}
+            <Modal
+              isOpen={isCategoryModalOpen}
+              onClose={() => setIsCategoryModalOpen(false)}
+              maxWidth="lg"
+              title={
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 leading-snug">
+                    Chọn danh mục hoạt động
+                  </h3>
+                  <p className="text-xs text-slate-500 font-normal mt-0.5">
+                    Phân loại giúp tìm nhanh địa điểm phù hợp và tính toán lộ trình chuẩn xác hơn
+                  </p>
+                </div>
+              }
+            >
+              <div className="space-y-3.5 pt-1">
+                {/* Search Input */}
+                <div className="relative flex items-center">
+                  <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={categorySearchQuery}
+                    onChange={(e) => setCategorySearchQuery(e.target.value)}
+                    placeholder="Tìm danh mục (VD: ăn uống, tham quan, lưu trú, mua sắm, di chuyển...)..."
+                    className="w-full text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                  />
+                  {categorySearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setCategorySearchQuery('')}
+                      className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Scrollable Categories List */}
+                <div className="max-h-[50vh] sm:max-h-[55vh] overflow-y-auto pr-1">
+                  {filteredCategories.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {filteredCategories.map((cat) => {
+                        const isSelected = tempSelectedCategoryId === cat.id;
+                        const IconComponent = cat.icon;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              setTempSelectedCategoryId((prev) => (prev === cat.id ? null : cat.id));
+                            }}
+                            className={`group/item text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 relative ${isSelected
+                              ? 'border-[#FF6500] bg-orange-50/70 shadow-2xs ring-1 ring-[#FF6500]/30'
+                              : 'border-slate-200/90 bg-white hover:border-orange-200 hover:bg-slate-50/70'
+                              }`}
+                          >
+                            <div
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isSelected
+                                ? 'bg-[#FF6500] text-white shadow-2xs'
+                                : 'bg-slate-100 text-slate-600 group-hover/item:bg-orange-100/60 group-hover/item:text-[#FF6500]'
+                                }`}
+                            >
+                              <IconComponent className="h-4.5 w-4.5" />
+                            </div>
+
+                            <div className="flex-1 min-w-0 pr-4">
+                              <span
+                                className={`block text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'
+                                  }`}
+                              >
+                                {cat.name}
+                              </span>
+                              <p className="text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5 leading-snug">
+                                {cat.description}
+                              </p>
+                            </div>
+
+                            {isSelected && (
+                              <div className="absolute right-2.5 top-2.5 w-4 h-4 rounded-full bg-[#FF6500] text-white flex items-center justify-center shadow-2xs">
+                                <Check className="h-2.5 w-2.5 stroke-3" />
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="py-12 text-center text-slate-400 space-y-1">
+                      <p className="text-sm font-semibold text-slate-600">Không tìm thấy danh mục phù hợp</p>
+                      <p className="text-xs">Thử tìm kiếm với từ khóa khác (VD: ăn uống, tham quan, di chuyển...)</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer actions */}
+                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                  <div className="flex items-center gap-2">
+                    {tempSelectedCategoryId ? (
+                      <>
+                        <span className="text-xs text-slate-500">
+                          Đang chọn:{' '}
+                          <strong className="text-slate-800 font-semibold">
+                            {getCategoryById(tempSelectedCategoryId)?.name}
+                          </strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleClearCategory}
+                          className="text-[11px] font-semibold text-slate-400 hover:text-red-500 underline ml-1 cursor-pointer"
+                        >
+                          Bỏ chọn
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-xs text-slate-400 italic">Chưa chọn danh mục</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsCategoryModalOpen(false)}
                       className="text-xs font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
                     >
                       Hủy
                     </button>
                     <button
                       type="button"
-                      onClick={handleSaveTime}
+                      onClick={handleSaveCategory}
                       className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
                     >
-                      Lưu thời gian
+                      Xác nhận
                     </button>
                   </div>
                 </div>
-              </Modal>
-
-              {/* 2. Modal Chọn Danh Mục Hoạt Động ViGo */}
-              <Modal
-                isOpen={isCategoryModalOpen}
-                onClose={() => setIsCategoryModalOpen(false)}
-                maxWidth="lg"
-                title={
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900 leading-snug">
-                      Chọn danh mục hoạt động
-                    </h3>
-                    <p className="text-xs text-slate-500 font-normal mt-0.5">
-                      Phân loại giúp tìm nhanh địa điểm phù hợp và tính toán lộ trình chuẩn xác hơn
-                    </p>
-                  </div>
-                }
-              >
-                <div className="space-y-3.5 pt-1">
-                  {/* Search Input */}
-                  <div className="relative flex items-center">
-                    <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={categorySearchQuery}
-                      onChange={(e) => setCategorySearchQuery(e.target.value)}
-                      placeholder="Tìm danh mục (VD: ăn uống, tham quan, lưu trú, mua sắm, di chuyển...)..."
-                      className="w-full text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
-                    />
-                    {categorySearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setCategorySearchQuery('')}
-                        className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Scrollable Categories List */}
-                  <div className="max-h-[50vh] sm:max-h-[55vh] overflow-y-auto pr-1">
-                    {filteredCategories.length > 0 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {filteredCategories.map((cat) => {
-                          const isSelected = tempSelectedCategoryId === cat.id;
-                          const IconComponent = cat.icon;
-                          return (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              onClick={() => {
-                                setTempSelectedCategoryId((prev) => (prev === cat.id ? null : cat.id));
-                              }}
-                              className={`group/item text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 relative ${isSelected
-                                ? 'border-[#FF6500] bg-orange-50/70 shadow-2xs ring-1 ring-[#FF6500]/30'
-                                : 'border-slate-200/90 bg-white hover:border-orange-200 hover:bg-slate-50/70'
-                                }`}
-                            >
-                              <div
-                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isSelected
-                                  ? 'bg-[#FF6500] text-white shadow-2xs'
-                                  : 'bg-slate-100 text-slate-600 group-hover/item:bg-orange-100/60 group-hover/item:text-[#FF6500]'
-                                  }`}
-                              >
-                                <IconComponent className="h-4.5 w-4.5" />
-                              </div>
-
-                              <div className="flex-1 min-w-0 pr-4">
-                                <span
-                                  className={`block text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'
-                                    }`}
-                                >
-                                  {cat.name}
-                                </span>
-                                <p className="text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5 leading-snug">
-                                  {cat.description}
-                                </p>
-                              </div>
-
-                              {isSelected && (
-                                <div className="absolute right-2.5 top-2.5 w-4 h-4 rounded-full bg-[#FF6500] text-white flex items-center justify-center shadow-2xs">
-                                  <Check className="h-2.5 w-2.5 stroke-3" />
-                                </div>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="py-12 text-center text-slate-400 space-y-1">
-                        <p className="text-sm font-semibold text-slate-600">Không tìm thấy danh mục phù hợp</p>
-                        <p className="text-xs">Thử tìm kiếm với từ khóa khác (VD: ăn uống, tham quan, di chuyển...)</p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Footer actions */}
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <div className="flex items-center gap-2">
-                      {tempSelectedCategoryId ? (
-                        <>
-                          <span className="text-xs text-slate-500">
-                            Đang chọn:{' '}
-                            <strong className="text-slate-800 font-semibold">
-                              {getCategoryById(tempSelectedCategoryId)?.name}
-                            </strong>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={handleClearCategory}
-                            className="text-[11px] font-semibold text-slate-400 hover:text-red-500 underline ml-1 cursor-pointer"
-                          >
-                            Bỏ chọn
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-xs text-slate-400 italic">Chưa chọn danh mục</span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setIsCategoryModalOpen(false)}
-                        className="text-xs font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-                      >
-                        Hủy
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveCategory}
-                        className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
-                      >
-                        Xác nhận
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </Modal>
+              </div>
+            </Modal>
           </div>
         </div>
       )}

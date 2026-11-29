@@ -64,7 +64,7 @@ export default function TripExpensesPage() {
         return parsed.filter((e) => e.id !== 'exp-1' && e.id !== 'exp-2' && e.id !== 'exp-havana');
       }
     } catch {
-      // ignore storage errors
+      /* ignore localStorage read error */
     }
     return [];
   });
@@ -73,7 +73,7 @@ export default function TripExpensesPage() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(expenses));
     } catch {
-      // ignore storage errors
+      /* ignore localStorage write error */
     }
   }, [expenses, storageKey]);
 
@@ -212,13 +212,12 @@ export default function TripExpensesPage() {
             )}
           </div>
           <p
-            className={`text-2xl font-black ${
-              netBalance > 0
+            className={`text-2xl font-black ${netBalance > 0
                 ? 'text-emerald-600'
                 : netBalance < 0
-                ? 'text-red-500'
-                : 'text-slate-800'
-            }`}
+                  ? 'text-red-500'
+                  : 'text-slate-800'
+              }`}
           >
             {netBalance > 0 ? `+${formatVND(netBalance)}` : formatVND(netBalance)}
           </p>
@@ -226,8 +225,8 @@ export default function TripExpensesPage() {
             {netBalance > 0
               ? '🎉 Bạn được nhận lại từ nhóm'
               : netBalance < 0
-              ? '⚠️ Bạn cần chuyển khoản bù'
-              : 'Đã hoàn toàn cân bằng'}
+                ? '⚠️ Bạn cần chuyển khoản bù'
+                : 'Đã hoàn toàn cân bằng'}
           </p>
         </div>
       </div>
@@ -242,11 +241,10 @@ export default function TripExpensesPage() {
               <button
                 type="button"
                 onClick={() => setSelectedCategory('ALL')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  selectedCategory === 'ALL'
+                className={`px-3 py-1.5 rounded-lg transition-all ${selectedCategory === 'ALL'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-500 hover:text-slate-900'
-                }`}
+                  }`}
               >
                 Tất cả ({expenses.length})
               </button>
@@ -255,11 +253,10 @@ export default function TripExpensesPage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-2.5 py-1.5 rounded-lg transition-all ${
-                    selectedCategory === cat
+                  className={`px-2.5 py-1.5 rounded-lg transition-all ${selectedCategory === cat
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   {CATEGORY_NAMES[cat]}
                 </button>
