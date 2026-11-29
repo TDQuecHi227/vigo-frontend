@@ -16,7 +16,6 @@ import DashboardPage from '@/features/dashboard/pages/DashboardPage';
 import TripDetailPage from '@/features/trip/pages/TripDetailPage';
 import TripPlannerPage from '@/features/trip-planner/pages/TripPlannerPage';
 import TripInvitationPage from '@/features/trip/pages/TripInvitationPage';
-import TripExpensesPage from '@/features/finance/pages/TripExpensesPage';
 import { AuthWelcome } from '@/features/auth/components/AuthWelcome';
 
 // Lazy-loaded auth modal components & preview pages

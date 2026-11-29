@@ -15,7 +15,7 @@ import type {
   PlaceSearchResult,
   ResolvedPlaceResponse,
 } from '@/features/place/types/place.types';
-import type { TripRole } from '@/features/trip/types/trip.types';
+import type { TripResponse, TripRole } from '@/features/trip/types/trip.types';
 import type {
   ItineraryDay,
   ItineraryItemResponse,
@@ -630,7 +630,7 @@ export default function TripPlannerPage() {
           setEditingItemTarget(null);
         }
       }
-      throw new Error(parsed.message);
+      throw new Error(parsed.message, { cause: err });
     }
   };
 
@@ -1148,7 +1148,10 @@ export default function TripPlannerPage() {
         currentUserRole={currentUserRole}
         canEditTrip={currentUserRole === 'ORGANIZER'}
         onUpdateName={(newName) => {
-          if (trip) trip.name = newName;
+          queryClient.setQueryData<TripResponse | undefined>(
+            TRIP_KEYS.detail(tripId),
+            (prev) => (prev ? { ...prev, name: newName } : prev)
+          );
         }}
         onOpenEditDateRange={
           currentUserRole === 'ORGANIZER'

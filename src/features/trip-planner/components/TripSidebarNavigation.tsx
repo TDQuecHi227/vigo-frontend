@@ -55,19 +55,31 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
   const [showExpandedContent, setShowExpandedContent] = useState(!isCollapsed);
 
   useEffect(() => {
-    if (selectedDayId) {
-      setActiveSubItem(selectedDayId);
-    }
+    if (!selectedDayId) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) setActiveSubItem(selectedDayId);
+    });
+    return () => {
+      active = false;
+    };
   }, [selectedDayId]);
 
   useEffect(() => {
-    if (activeSection === 'overview') {
-      setIsOverviewOpen(true);
-    } else if (activeSection === 'itinerary') {
-      setIsItineraryOpen(true);
-    } else if (activeSection === 'budget') {
-      setIsBudgetOpen(true);
-    }
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (activeSection === 'overview') {
+        setIsOverviewOpen(true);
+      } else if (activeSection === 'itinerary') {
+        setIsItineraryOpen(true);
+      } else if (activeSection === 'budget') {
+        setIsBudgetOpen(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [activeSection]);
 
   useEffect(() => {
@@ -76,9 +88,11 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
         setShowExpandedContent(true);
       }, 250);
       return () => clearTimeout(timer);
-    } else {
-      setShowExpandedContent(false);
     }
+    const timer = setTimeout(() => {
+      setShowExpandedContent(false);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isCollapsed]);
 
   const scrollToSection = (id: string) => {

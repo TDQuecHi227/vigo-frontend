@@ -280,19 +280,26 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
     return `${String(h).padStart(2, '0')}:${minutes}`;
   };
 
+  const lastItemEndTime =
+    sortedItems.length > 0 ? sortedItems[sortedItems.length - 1]?.endTime : undefined;
+
   // Automatically update start time to match the end time of the last item in this day
   useEffect(() => {
-    if (sortedItems.length > 0) {
-      const last = sortedItems[sortedItems.length - 1];
-      if (last.endTime) {
-        setQuickStart(last.endTime);
-        setQuickEnd(calculateDefaultEndTime(last.endTime));
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (lastItemEndTime) {
+        setQuickStart(lastItemEndTime);
+        setQuickEnd(calculateDefaultEndTime(lastItemEndTime));
+      } else {
+        setQuickStart('08:00');
+        setQuickEnd('09:30');
       }
-    } else {
-      setQuickStart('08:00');
-      setQuickEnd('09:30');
-    }
-  }, [sortedItems.length]);
+    });
+    return () => {
+      active = false;
+    };
+  }, [lastItemEndTime]);
 
   const canWriteItinerary =
     currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER';

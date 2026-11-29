@@ -36,14 +36,18 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadPreview = useCallback(async () => {
-    if (!tripId || !item?.id) return;
+  const itemId = item?.id;
 
+  const loadPreview = useCallback(async () => {
+    if (!tripId || !itemId) return;
+
+    setPreviewData(null);
+    setIsDeleting(false);
     setIsLoadingPreview(true);
     setPreviewError(null);
 
     try {
-      const res = await itineraryApi.previewDeleteItem(tripId, item.id);
+      const res = await itineraryApi.previewDeleteItem(tripId, itemId);
       setPreviewData(res);
     } catch (err: unknown) {
       console.error('Failed to load deletion preview:', err);
@@ -59,20 +63,25 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
     } finally {
       setIsLoadingPreview(false);
     }
-  }, [tripId, item?.id]);
+  }, [tripId, itemId]);
 
   useEffect(() => {
-    if (isOpen && item?.id) {
-      setPreviewData(null);
-      setIsDeleting(false);
-      loadPreview();
-    } else {
-      setPreviewData(null);
-      setPreviewError(null);
-      setIsLoadingPreview(false);
-      setIsDeleting(false);
-    }
-  }, [isOpen, item?.id, loadPreview]);
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (isOpen && itemId) {
+        void loadPreview();
+      } else {
+        setPreviewData(null);
+        setPreviewError(null);
+        setIsLoadingPreview(false);
+        setIsDeleting(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, itemId, loadPreview]);
 
   const handleConfirmDelete = async () => {
     if (!item?.id) return;

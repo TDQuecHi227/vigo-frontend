@@ -24,6 +24,7 @@ import {
   Trash2,
   DollarSign,
   PieChart,
+  type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -35,7 +36,7 @@ interface TripBudgetSectionProps {
   onOpenMembersModal?: () => void;
 }
 
-const CATEGORY_MAP: Record<ExpenseCategory, { label: string; icon: any }> = {
+const CATEGORY_MAP: Record<ExpenseCategory, { label: string; icon: LucideIcon }> = {
   HOTEL: { label: 'Chỗ ở', icon: Bed },
   FOOD: { label: 'Ăn uống', icon: Utensils },
   TRANSPORT: { label: 'Di chuyển', icon: Car },
@@ -64,14 +65,18 @@ export function TripBudgetSection({
           (e) => e.id !== 'exp-1' && e.id !== 'exp-2' && e.id !== 'exp-havana'
         );
       }
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
     return [];
   });
 
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(expenses));
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   }, [expenses, storageKey]);
 
   // UI state
@@ -87,11 +92,10 @@ export function TripBudgetSection({
     estimatedBudget ? new Intl.NumberFormat('en-US').format(estimatedBudget) : '0'
   );
 
-  useEffect(() => {
-    if (estimatedBudget !== undefined) {
-      setNewBudgetInput(new Intl.NumberFormat('en-US').format(estimatedBudget));
-    }
-  }, [estimatedBudget]);
+  const openEditBudgetModal = () => {
+    setNewBudgetInput(new Intl.NumberFormat('en-US').format(estimatedBudget ?? 0));
+    setIsEditBudgetOpen(true);
+  };
 
   const totalSpent = useMemo(
     () => expenses.reduce((sum, e) => sum + e.amount, 0),
@@ -200,7 +204,7 @@ export function TripBudgetSection({
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
               type="button"
-              onClick={() => setIsEditBudgetOpen(true)}
+              onClick={openEditBudgetModal}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
             >
               <Pencil className="h-3.5 w-3.5 text-slate-600" />
@@ -240,7 +244,7 @@ export function TripBudgetSection({
 
           <button
             type="button"
-            onClick={() => setIsEditBudgetOpen(true)}
+            onClick={openEditBudgetModal}
             className="flex items-center gap-2 hover:text-orange-600 transition-colors text-left cursor-pointer"
           >
             <Settings className="h-4 w-4 text-slate-500" />
@@ -269,7 +273,7 @@ export function TripBudgetSection({
           <span className="font-medium text-slate-500">Xếp:</span>
           <select
             value={sortOption}
-            onChange={(e) => setSortOption(e.target.value as any)}
+            onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
             className="font-bold text-slate-800 bg-transparent border-0 cursor-pointer focus:outline-none focus:ring-0 pr-2 hover:text-orange-600 transition-colors text-xs"
           >
             <option value="DATE_DESC">Ngày (mới nhất trước)</option>

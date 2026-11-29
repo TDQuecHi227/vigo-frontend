@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { MapPin } from 'lucide-react';
+import type { DroppedPlaceData } from '../types/vote.types';
 
 interface SmartDropzoneProps {
-  onDropPlace?: (placeData: any) => void;
+  onDropPlace?: (placeData: DroppedPlaceData) => void;
 }
 
 export const SmartDropzone: React.FC<SmartDropzoneProps> = ({

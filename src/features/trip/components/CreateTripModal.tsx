@@ -85,8 +85,6 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
   // Search destination using BE Goong API
   useEffect(() => {
     if (!debouncedQuery || debouncedQuery.trim().length < 2) {
-      setDestinationResults([]);
-      setIsSearchingDest(false);
       return;
     }
 
@@ -95,14 +93,16 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
     }
 
     let active = true;
-    setIsSearchingDest(true);
     const cleanQuery =
       debouncedQuery
         .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')
         .trim() || debouncedQuery;
 
-    placeApi
-      .getDestinations(cleanQuery)
+    void Promise.resolve()
+      .then(() => {
+        if (active) setIsSearchingDest(true);
+        return placeApi.getDestinations(cleanQuery);
+      })
       .then((res) => {
         if (active) {
           setDestinationResults(res || []);
@@ -197,9 +197,15 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
               placeholder="Nhập thành phố (VD: Vũng Tàu, Đà Nẵng, Nha Trang...)"
               value={destinationQuery}
               onChange={(e) => {
-                setDestinationQuery(e.target.value);
-                setValue('destination', e.target.value, { shouldValidate: true });
-                if (selectedDestination && e.target.value !== selectedDestination.name) {
+                const val = e.target.value;
+                setDestinationQuery(val);
+                setValue('destination', val, { shouldValidate: true });
+                if (val.trim().length < 2) {
+                  setDestinationResults([]);
+                  setIsSearchingDest(false);
+                  setIsDropdownOpen(false);
+                }
+                if (selectedDestination && val !== selectedDestination.name) {
                   setSelectedDestination(null);
                 }
               }}
