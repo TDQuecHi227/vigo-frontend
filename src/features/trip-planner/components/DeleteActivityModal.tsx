@@ -79,7 +79,7 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
         } else {
           setPreviewError(
             axiosError?.response?.data?.message ||
-              'Không thể tải thông tin ảnh hưởng trước khi xóa. Vui lòng thử lại.'
+            'Không thể tải thông tin ảnh hưởng trước khi xóa. Vui lòng thử lại.'
           );
         }
       })

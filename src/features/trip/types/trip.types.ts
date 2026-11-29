@@ -67,7 +67,6 @@ export interface TripResponse {
   id: string;
   name: string;
   destination: string;
-  areaId?: string;
   latitude?: number;
   longitude?: number;
   startDate: string; // ISO 8601 string
@@ -84,7 +83,6 @@ export interface TripResponse {
 export interface CreateTripRequest {
   name: string;
   destination: string;
-  areaId?: string;
   latitude?: number;
   longitude?: number;
   startDate: string; // ISO 8601 string
@@ -95,7 +93,6 @@ export interface CreateTripRequest {
 export interface UpdateTripRequest {
   name?: string;
   destination?: string;
-  areaId?: string;
   latitude?: number;
   longitude?: number;
   startDate?: string;

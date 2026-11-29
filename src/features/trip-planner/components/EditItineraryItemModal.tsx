@@ -8,10 +8,9 @@ import type {
   UpdateItineraryItemRequest,
 } from '../types/planner.types';
 import {
-  ALL_GEOAPIFY_CATEGORIES,
-  GEOAPIFY_CATEGORY_GROUPS,
+  ACTIVITY_CATEGORIES,
   getCategoryById,
-} from '../constants/geoapifyCategories';
+} from '../constants/activityCategories';
 
 const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES_60 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
@@ -36,7 +35,7 @@ function splitNoteAndCategory(
   let detectedCategory = existingCategory || '';
 
   if (detectedCategory) {
-    const matched = ALL_GEOAPIFY_CATEGORIES.find(
+    const matched = ACTIVITY_CATEGORIES.find(
       (c) =>
         c.id.toLowerCase() === detectedCategory.toLowerCase() ||
         c.name.toLowerCase() === detectedCategory.toLowerCase()
@@ -49,7 +48,7 @@ function splitNoteAndCategory(
   if (match) {
     if (!detectedCategory) {
       const raw = match[1].trim();
-      const matched = ALL_GEOAPIFY_CATEGORIES.find(
+      const matched = ACTIVITY_CATEGORIES.find(
         (c) =>
           c.id.toLowerCase() === raw.toLowerCase() ||
           c.name.toLowerCase() === raw.toLowerCase()
@@ -420,14 +419,10 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400/20 focus:border-slate-500 cursor-pointer"
         >
           <option value="">-- Tất cả danh mục / Không giới hạn --</option>
-          {GEOAPIFY_CATEGORY_GROUPS.map((group) => (
-            <optgroup key={group.id} label={group.title}>
-              {group.items.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </optgroup>
+          {ACTIVITY_CATEGORIES.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
           ))}
         </select>
       </div>

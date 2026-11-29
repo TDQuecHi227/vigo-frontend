@@ -1,6 +1,7 @@
 import { axiosClient } from '@/lib/axiosClient';
 import type {
   DestinationResult,
+  PlaceCategory,
   PlaceDestinationsResponse,
   PlaceSearchResult,
   PlaceSearchResponse,
@@ -19,13 +20,11 @@ export const placeApi = {
   // GET /places/search
   async searchPlaces(params: {
     q?: string;
-    areaId?: string;
+    category?: PlaceCategory;
     latitude?: number;
     longitude?: number;
     radiusMeters?: number;
-    categories?: string;
     limit?: number;
-    offset?: number;
   }): Promise<PlaceSearchResult[]> {
     const response = await axiosClient.get<PlaceSearchResponse>('/places/search', {
       params,
@@ -45,4 +44,3 @@ export const placeApi = {
     return response.data;
   },
 };
-

@@ -130,7 +130,7 @@ export const ViewAllGuidesModal: React.FC<ViewAllGuidesModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {filteredDestinations.map((dest, idx) => (
                 <div
-                  key={dest.areaId || idx}
+                  key={dest.externalPlaceId || `${dest.name}-${idx}`}
                   onClick={() => {
                     onSelectDestination?.(dest);
                     onClose();

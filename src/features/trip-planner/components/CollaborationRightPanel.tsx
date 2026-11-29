@@ -21,7 +21,9 @@ import { VotingCard } from './VotingCard';
 import { InteractiveMapPreview } from './InteractiveMapPreview';
 
 interface CollaborationRightPanelProps {
+  tripId?: string;
   currentDay?: ItineraryDay;
+  defaultCenter?: { latitude: number; longitude: number };
   voteCards: VoteCardViewModel[];
   placesById: Record<string, ResolvedPlaceResponse>;
   commentsByItemId: Record<string, CommentResponse[]>;
@@ -57,7 +59,9 @@ interface CollaborationRightPanelProps {
 }
 
 export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = ({
+  tripId,
   currentDay,
+  defaultCenter,
   voteCards,
   placesById,
   commentsByItemId,
@@ -262,7 +266,12 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
       {/* Tab Content: Map Canvas */}
       {activeTab === 'map' && (
         <div className="flex-1 flex flex-col h-[calc(100%-3.5rem)]">
-          <InteractiveMapPreview currentDay={currentDay} />
+          <InteractiveMapPreview
+            tripId={tripId}
+            currentDay={currentDay}
+            placesById={placesById}
+            defaultCenter={defaultCenter}
+          />
         </div>
       )}
     </section>

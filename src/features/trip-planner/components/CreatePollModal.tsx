@@ -19,7 +19,6 @@ interface CreatePollModalProps {
   initialItemId?: string;
   initialPlace?: PlaceSearchResult | null;
   destinationQuery?: string;
-  areaId?: string;
   latitude?: number;
   longitude?: number;
   onSubmit: (payload: {
@@ -47,7 +46,6 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
   initialItemId,
   initialPlace = null,
   destinationQuery = 'Đà Nẵng',
-  areaId,
   latitude,
   longitude,
   onSubmit,
@@ -110,25 +108,25 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
 
   useEffect(() => {
     if (selectedPlace) return;
-    if (!debouncedQuery.trim() && !areaId && (!latitude || !longitude)) return;
+    const trimmedQuery = debouncedQuery.trim();
+    if (!trimmedQuery) {
+      return;
+    }
 
     let active = true;
 
     const params: {
-      q?: string;
-      areaId?: string;
+      q: string;
       latitude?: number;
       longitude?: number;
       radiusMeters?: number;
       limit: number;
     } = {
-      q: debouncedQuery.trim() || undefined,
+      q: trimmedQuery,
       limit: 10,
     };
 
-    if (areaId) {
-      params.areaId = areaId;
-    } else if (latitude && longitude) {
+    if (latitude && longitude) {
       params.latitude = latitude;
       params.longitude = longitude;
       params.radiusMeters = 20000;
@@ -152,7 +150,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
     return () => {
       active = false;
     };
-  }, [selectedPlace, debouncedQuery, areaId, latitude, longitude]);
+  }, [selectedPlace, debouncedQuery, latitude, longitude]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,7 +280,11 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                const next = e.target.value;
+                setSearchQuery(next);
+                if (!next.trim()) setSearchResults([]);
+              }}
                 placeholder={`Tìm địa điểm tại ${destinationQuery}...`}
                 className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
               />

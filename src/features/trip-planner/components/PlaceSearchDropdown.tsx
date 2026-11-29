@@ -9,8 +9,9 @@ import {
   Compass,
 } from 'lucide-react';
 import { placeApi } from '@/features/place/api/placeApi';
+import type { PlaceCategory } from '@/features/place/types/place.types';
 import { useDebounce } from '@/hooks/useDebounce';
-import { ALL_GEOAPIFY_CATEGORIES } from '../constants/geoapifyCategories';
+import { resolveActivityCategoryId } from '../constants/activityCategories';
 import {
   formatCategoryLabel,
   getCategoryIconType,
@@ -35,8 +36,7 @@ interface PlaceSearchDropdownProps {
   endTime?: string;
   slotTitle?: string;
   destinationQuery?: string;
-  areaId?: string;
-  categories?: string;
+  category?: string;
   latitude?: number;
   longitude?: number;
   onSelectPlace: (place: SelectedPlaceData) => void;
@@ -105,8 +105,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
   endTime,
   slotTitle,
   destinationQuery = 'Đà Nẵng',
-  areaId,
-  categories,
+  category,
   latitude,
   longitude,
   onSelectPlace,
@@ -155,60 +154,33 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
 
   const debouncedQuery = useDebounce(query, 300);
 
-  // Lấy mã danh mục Geoapify chuẩn từ prop categories (chấp nhận id 'catering' hoặc tên trong bảng ALL_GEOAPIFY_CATEGORIES)
-  const resolvedCategory = useMemo(() => {
-    if (!categories) return undefined;
-    const clean = categories.trim().toLowerCase();
+  const resolvedCategory = useMemo<PlaceCategory | undefined>(
+    () => resolveActivityCategoryId(category),
+    [category]
+  );
 
-    // 1. Khớp trực tiếp theo ID Geoapify chuẩn (ví dụ: 'catering', 'tourism', 'accommodation')
-    const foundById = ALL_GEOAPIFY_CATEGORIES.find((c) => c.id.toLowerCase() === clean);
-    if (foundById) return foundById.id;
-
-    // 2. Khớp theo Tên tiếng Việt trong danh mục hệ thống (ví dụ: 'Quán ăn & Cà phê' -> 'catering')
-    const foundByName = ALL_GEOAPIFY_CATEGORIES.find((c) => c.name.toLowerCase() === clean);
-    if (foundByName) return foundByName.id;
-
-    // 3. Nếu chuỗi đã đúng chuẩn cú pháp Geoapify (dùng cho các subcategory mở rộng như catering.restaurant)
-    if (/^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*(?:,[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*)*$/.test(clean)) {
-      return clean;
-    }
-
-    // Không gửi chuỗi tự do có dấu hoặc khoảng trắng lên máy chủ để tránh lỗi HTTP 400
-    return undefined;
-  }, [categories]);
-
-  // Call real BE search API: GET /api/places/search with areaId OR latitude/longitude
+  // Call real BE search API: GET /api/places/search with q or category and optional coordinates
   useEffect(() => {
     if (!isOpen) return;
 
-    let active = true;
-
-    const searchParams: {
-      q?: string;
-      areaId?: string;
-      categories?: string;
-      latitude?: number;
-      longitude?: number;
-      radiusMeters?: number;
-      limit?: number;
-    } = {
-      q: debouncedQuery.trim() || undefined,
-      categories: resolvedCategory,
-      limit: 15,
-    };
-
-    if (areaId) {
-      searchParams.areaId = areaId;
-    } else {
-      searchParams.latitude = effectiveLat;
-      searchParams.longitude = effectiveLon;
-      searchParams.radiusMeters = 20000; // 20km circle around city
+    const trimmedQuery = debouncedQuery.trim();
+    if (!trimmedQuery && !resolvedCategory) {
+      return;
     }
+
+    let active = true;
 
     void Promise.resolve()
       .then(() => {
         if (active) setIsLoading(true);
-        return placeApi.searchPlaces(searchParams);
+        return placeApi.searchPlaces({
+          q: trimmedQuery || undefined,
+          category: resolvedCategory,
+          latitude: effectiveLat,
+          longitude: effectiveLon,
+          radiusMeters: 20000,
+          limit: 15,
+        });
       })
       .then((places) => {
         if (!active) return;
@@ -217,8 +189,8 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
           id: p.externalPlaceId,
           name: p.name,
           address: p.address || 'Địa danh du lịch',
-          latitude: p.latitude,
-          longitude: p.longitude,
+          latitude: p.latitude ?? undefined,
+          longitude: p.longitude ?? undefined,
           categoryLabel: formatCategoryLabel(p.categories),
           iconType: getCategoryIconType(p.categories),
           imageUrl: getCategoryImage(p.categories),
@@ -238,7 +210,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
     return () => {
       active = false;
     };
-  }, [debouncedQuery, isOpen, effectiveLat, effectiveLon, areaId, resolvedCategory]);
+  }, [debouncedQuery, isOpen, effectiveLat, effectiveLon, resolvedCategory]);
 
   const handleSelectDirect = (item: PlaceResultItem) => {
     if (isDraggingRef.current) return;
@@ -289,7 +261,9 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
             type="text"
             value={query}
             onChange={(e) => {
-              setQuery(e.target.value);
+              const next = e.target.value;
+              setQuery(next);
+              if (!next.trim() && !resolvedCategory) setResults([]);
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
@@ -339,7 +313,11 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
             <div className="py-8 text-center text-slate-400 text-xs space-y-1">
               <Compass className="h-6 w-6 mx-auto mb-1 text-slate-300 stroke-1" />
               <p className="font-medium text-slate-600">
-                {query ? `Không tìm thấy địa điểm nào cho "${query}" tại ${destinationQuery}` : 'Chưa có kết quả tìm kiếm'}
+                {query
+                  ? `Không tìm thấy địa điểm nào cho "${query}" tại ${destinationQuery}`
+                  : resolvedCategory
+                    ? 'Chưa có kết quả phù hợp'
+                    : `Nhập tên địa điểm tại ${destinationQuery} để tìm kiếm`}
               </p>
               <p className="text-[11px] text-slate-400">
                 Thử tìm tên món ăn, quán cà phê hoặc điểm du lịch khác
