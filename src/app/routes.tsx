@@ -109,9 +109,8 @@ export function AppRoutes() {
         {/* Protected App & Trip Routes (Requires Login) */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/trips/:tripId/overview" element={<TripDetailPage />} />
-            <Route path="/trips/:tripId/expenses" element={<TripExpensesPage />} />
+            <Route path="/home" element={<DashboardPage />} />
+            <Route path="/trips/:tripId" element={<TripDetailPage />} />
           </Route>
           {/* Trip Planner 3-Column Master Workspace has its own specialized header */}
           <Route path="/trips/:tripId" element={<TripPlannerPage />} />
@@ -167,8 +166,7 @@ export const router = createBrowserRouter(
       <Route element={<ProtectedRoute />}>
         <Route element={<AppHeaderLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/trips/:tripId/overview" element={<TripDetailPage />} />
-          <Route path="/trips/:tripId/expenses" element={<TripExpensesPage />} />
+          <Route path="/trips/:tripId" element={<TripDetailPage />} />
         </Route>
         {/* Trip Planner 3-Column Master Workspace */}
         <Route path="/trips/:tripId" element={<TripPlannerPage />} />

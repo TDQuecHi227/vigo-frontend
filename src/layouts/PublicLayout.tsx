@@ -1,7 +1,6 @@
 import { Outlet, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { useAuthStore } from '@/features/auth/stores/authStore';
-import { ArrowRight } from 'lucide-react';
 
 export function PublicLayout() {
   const { isAuthenticated } = useAuthStore();
@@ -19,39 +18,9 @@ export function PublicLayout() {
               className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105"
             />
           </Link>
-
-          {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-900">
-            <a
-              href="#tinh-nang"
-              className="relative py-1 text-sm font-semibold text-slate-900 group"
-            >
-              <span>Tính năng</span>
-              <span className="absolute -bottom-1 left-0 h-[2.5px] w-0 bg-[#FF6500] rounded-full transition-all duration-200 group-hover:w-full" />
-            </a>
-            <Link
-              to={isAuthenticated ? '/dashboard' : '/login'}
-              className="relative py-1 text-sm font-semibold text-slate-900 group"
-            >
-              <span>Khám phá</span>
-              <span className="absolute -bottom-1 left-0 h-[2.5px] w-0 bg-[#FF6500] rounded-full transition-all duration-200 group-hover:w-full" />
-            </Link>
-          </nav>
-
           {/* Action CTAs */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {isAuthenticated ? (
-              <Link to="/dashboard">
-                <Button
-                  variant="cta"
-                  size="sm"
-                  className="text-xs sm:text-sm px-5"
-                  rightIcon={<ArrowRight className="h-4 w-4" />}
-                >
-                  Vào Bảng Điều Khiển
-                </Button>
-              </Link>
-            ) : (
+            {isAuthenticated ? null : (
               <>
                 <Link
                   to="/login"
@@ -99,9 +68,9 @@ export function PublicLayout() {
           <div className="space-y-2">
             <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">Khám phá</div>
             <ul className="space-y-1.5 text-xs text-slate-500">
-              <li><Link to={isAuthenticated ? '/dashboard' : '/login'} className="hover:text-[#FF6500]">Điểm đến nổi bật</Link></li>
-              <li><Link to={isAuthenticated ? '/dashboard' : '/login'} className="hover:text-[#FF6500]">Lịch trình mẫu</Link></li>
-              <li><Link to={isAuthenticated ? '/dashboard' : '/login'} className="hover:text-[#FF6500]">Cộng đồng du lịch</Link></li>
+              <li><Link to={isAuthenticated ? '/home' : '/login'} className="hover:text-[#FF6500]">Điểm đến nổi bật</Link></li>
+              <li><Link to={isAuthenticated ? '/home' : '/login'} className="hover:text-[#FF6500]">Lịch trình mẫu</Link></li>
+              <li><Link to={isAuthenticated ? '/home' : '/login'} className="hover:text-[#FF6500]">Cộng đồng du lịch</Link></li>
             </ul>
           </div>
 
