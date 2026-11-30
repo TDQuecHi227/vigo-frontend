@@ -11,6 +11,7 @@ async function post<T>(path: string, data: unknown): Promise<T> {
 
 export const authApi = {
   login: (data: LoginRequest) => post<AuthSession>('login', data),
+  exchangeGoogleCode: (code: string) => post<AuthSession>('google/exchange', { code }),
   register: (data: RegisterRequest) => post<AuthUser>('register', data),
   forgotPassword: (email: string) => post<null>('forgot-password', { email }),
   resetPassword: (token: string, newPassword: string) => post<null>('reset-password', { token, newPassword }),

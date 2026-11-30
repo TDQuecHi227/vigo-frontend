@@ -13,7 +13,6 @@ import { AppHeaderLayout } from '@/layouts/AppHeaderLayout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import LandingPage from '@/features/marketing/pages/LandingPage';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage';
-import TripDetailPage from '@/features/trip/pages/TripDetailPage';
 import TripPlannerPage from '@/features/trip-planner/pages/TripPlannerPage';
 import TripInvitationPage from '@/features/trip/pages/TripInvitationPage';
 import { AuthWelcome } from '@/features/auth/components/AuthWelcome';
@@ -47,6 +46,11 @@ const PasswordResetSuccess = lazy(() =>
 const VerifyEmailModal = lazy(() =>
   import('@/features/auth/components/VerifyEmailModal').then((module) => ({
     default: module.VerifyEmailModal,
+  }))
+);
+const GoogleCallbackPage = lazy(() =>
+  import('@/features/auth/components/GoogleCallbackPage').then((module) => ({
+    default: module.GoogleCallbackPage,
   }))
 );
 const DesignSystemPreview = lazy(() => import('@/pages/DesignSystemPreview'));
@@ -105,11 +109,13 @@ export function AppRoutes() {
           <Route index element={<AuthQueryModal />} />
         </Route>
 
+        {/* Google OAuth2 Callback */}
+        <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+
         {/* Protected App & Trip Routes (Requires Login) */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
             <Route path="/home" element={<DashboardPage />} />
-            <Route path="/trips/:tripId" element={<TripDetailPage />} />
           </Route>
           {/* Trip Planner 3-Column Master Workspace has its own specialized header */}
           <Route path="/trips/:tripId" element={<TripPlannerPage />} />
@@ -161,11 +167,13 @@ export const router = createBrowserRouter(
         <Route index element={<AuthQueryModal />} />
       </Route>
 
+      {/* Google OAuth2 Callback */}
+      <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+
       {/* Protected App & Trip Routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppHeaderLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/trips/:tripId" element={<TripDetailPage />} />
         </Route>
         {/* Trip Planner 3-Column Master Workspace */}
         <Route path="/trips/:tripId" element={<TripPlannerPage />} />
