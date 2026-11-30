@@ -11,13 +11,8 @@ export function GoogleCallbackPage() {
   const startedRef = useRef(false);
 
   useEffect(() => {
-    if (startedRef.current) return;
+    if (!code || startedRef.current) return;
     startedRef.current = true;
-
-    if (!code) {
-      setError('Thiếu mã xác thực Google. Vui lòng thử lại.');
-      return;
-    }
 
     authApi
       .exchangeGoogleCode(code)
@@ -29,12 +24,14 @@ export function GoogleCallbackPage() {
       });
   }, [code, completeLogin]);
 
-  if (error) {
+  const displayError = !code ? 'Thiếu mã xác thực Google. Vui lòng thử lại.' : error;
+
+  if (displayError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas-bg px-4">
         <div className="w-full max-w-md rounded-2xl border border-border-default bg-surface-card p-6 text-center shadow-sm">
           <h1 className="text-lg font-semibold text-text-primary">Đăng nhập Google chưa hoàn tất</h1>
-          <p className="mt-2 text-sm text-text-secondary">{error}</p>
+          <p className="mt-2 text-sm text-text-secondary">{displayError}</p>
           <Link
             to="/login"
             className="mt-5 inline-flex items-center justify-center rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-95"
