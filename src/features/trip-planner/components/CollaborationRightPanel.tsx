@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Download,
   Layers,
@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Loader2,
+  Check,
 } from 'lucide-react';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
 import type { TripRole } from '@/features/trip/types/trip.types';
@@ -18,7 +19,11 @@ import type {
 } from '../types/vote.types';
 import { SmartDropzone } from './SmartDropzone';
 import { VotingCard } from './VotingCard';
-import { InteractiveMapPreview } from './InteractiveMapPreview';
+import {
+  InteractiveMapPreview,
+  MAP_STYLE_OPTIONS,
+  type MapStyleId,
+} from './InteractiveMapPreview';
 
 interface CollaborationRightPanelProps {
   tripId?: string;
@@ -84,6 +89,20 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
 }) => {
   const [activeTab, setActiveTab] = useState<'poll' | 'map'>('map');
   const [showConfirmed, setShowConfirmed] = useState(false);
+  const [mapStyle, setMapStyle] = useState<MapStyleId>('google-standard');
+  const [isLayerMenuOpen, setIsLayerMenuOpen] = useState(false);
+  const layerMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isLayerMenuOpen) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      if (layerMenuRef.current && !layerMenuRef.current.contains(event.target as Node)) {
+        setIsLayerMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [isLayerMenuOpen]);
 
   const canInteract = currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER';
   const isViewer = currentUserRole === 'VIEWER';
@@ -131,12 +150,63 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
             <Download className="h-3.5 w-3.5 text-orange-600" />
             <span>Xuất file</span>
           </button>
-          <button
-            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-slate-800 bg-white border border-slate-200 rounded-full hover:bg-slate-50 shadow-xs transition-colors"
-            title="Lớp bản đồ"
-          >
-            <Layers className="h-3.5 w-3.5" />
-          </button>
+          <div ref={layerMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsLayerMenuOpen((prev) => !prev)}
+              className={`w-8 h-8 flex items-center justify-center rounded-full border shadow-xs transition-colors cursor-pointer ${
+                isLayerMenuOpen
+                  ? 'text-[#FF6500] bg-orange-50 border-orange-300'
+                  : 'text-slate-500 hover:text-slate-800 bg-white border-slate-200 hover:bg-slate-50'
+              }`}
+              title="Lớp bản đồ"
+              aria-label="Lớp bản đồ"
+              aria-expanded={isLayerMenuOpen}
+            >
+              <Layers className="h-3.5 w-3.5" />
+            </button>
+
+            {isLayerMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-lg p-1.5 z-50">
+                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Màu &amp; lớp bản đồ
+                </div>
+                {MAP_STYLE_OPTIONS.map((option) => {
+                  const selected = mapStyle === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => {
+                        setMapStyle(option.id);
+                        setActiveTab('map');
+                        setIsLayerMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-orange-50 text-slate-900'
+                          : 'hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full border border-slate-300 shrink-0"
+                        style={{ backgroundColor: option.swatch }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[12px] font-semibold leading-tight">
+                          {option.label}
+                        </div>
+                        <div className="text-[10.5px] text-slate-500 truncate">
+                          {option.description}
+                        </div>
+                      </div>
+                      {selected && <Check className="h-3.5 w-3.5 text-[#FF6500] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -271,6 +341,7 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
             currentDay={currentDay}
             placesById={placesById}
             defaultCenter={defaultCenter}
+            mapStyle={mapStyle}
           />
         </div>
       )}

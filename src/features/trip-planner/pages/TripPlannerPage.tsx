@@ -1233,6 +1233,7 @@ export default function TripPlannerPage() {
                       day={day}
                       dayIndex={dayIndex}
                       isCollapsed={!!collapsedDays[day.id]}
+                      viewMode={viewMode}
                       onToggleCollapse={() =>
                         setCollapsedDays((prev) => ({
                           ...prev,

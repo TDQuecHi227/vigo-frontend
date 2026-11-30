@@ -15,11 +15,146 @@ import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
 import { itineraryApi } from '../api/itineraryApi';
 import type { ItineraryDay, ItineraryItemResponse } from '../types/planner.types';
 
+export type MapStyleId = 'google-standard' | 'light' | 'dark' | 'satellite' | 'terrain';
+
+export const MAP_STYLE_OPTIONS: ReadonlyArray<{
+  id: MapStyleId;
+  label: string;
+  description: string;
+  swatch: string;
+}> = [
+  {
+    id: 'google-standard',
+    label: 'Tiêu chuẩn',
+    description: 'Google Maps sáng, rõ tên đường',
+    swatch: '#60A5FA',
+  },
+  {
+    id: 'light',
+    label: 'Tối giản sáng',
+    description: 'Nền sáng nhẹ, nổi bật lộ trình cam',
+    swatch: '#E2E8F0',
+  },
+  {
+    id: 'dark',
+    label: 'Tông tối',
+    description: 'Nền tối sang trọng, dịu mắt',
+    swatch: '#1E293B',
+  },
+  {
+    id: 'satellite',
+    label: 'Vệ tinh',
+    description: 'Ảnh vệ tinh kèm tên địa điểm',
+    swatch: '#15803D',
+  },
+  {
+    id: 'terrain',
+    label: 'Địa hình',
+    description: 'Hiển thị đồi núi và độ cao',
+    swatch: '#84CC16',
+  },
+];
+
+interface TileLayerSpec {
+  url: string;
+  attribution: string;
+  maxZoom: number;
+  maxNativeZoom?: number;
+  subdomains?: string[];
+}
+
+interface MapStyleConfig {
+  primary: TileLayerSpec;
+  overlay?: TileLayerSpec;
+  fallback: TileLayerSpec;
+}
+
+const MAP_STYLE_CONFIGS: Record<MapStyleId, MapStyleConfig> = {
+  'google-standard': {
+    primary: {
+      url: 'https://mt{s}.google.com/vt/lyrs=m&hl=vi&x={x}&y={y}&z={z}',
+      attribution: '&copy; Google Maps',
+      maxZoom: 20,
+      subdomains: ['0', '1', '2', '3'],
+    },
+    fallback: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+    },
+  },
+  light: {
+    primary: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+      maxNativeZoom: 16,
+    },
+    overlay: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+      maxNativeZoom: 16,
+    },
+    fallback: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+    },
+  },
+  dark: {
+    primary: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+      maxNativeZoom: 16,
+    },
+    overlay: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+      maxNativeZoom: 16,
+    },
+    fallback: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+    },
+  },
+  satellite: {
+    primary: {
+      url: 'https://mt{s}.google.com/vt/lyrs=y&hl=vi&x={x}&y={y}&z={z}',
+      attribution: '&copy; Google Maps',
+      maxZoom: 20,
+      subdomains: ['0', '1', '2', '3'],
+    },
+    fallback: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+    },
+  },
+  terrain: {
+    primary: {
+      url: 'https://mt{s}.google.com/vt/lyrs=p&hl=vi&x={x}&y={y}&z={z}',
+      attribution: '&copy; Google Maps',
+      maxZoom: 20,
+      subdomains: ['0', '1', '2', '3'],
+    },
+    fallback: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+    },
+  },
+};
+
 interface InteractiveMapPreviewProps {
   tripId?: string;
   currentDay?: ItineraryDay;
   placesById?: Record<string, ResolvedPlaceResponse>;
   defaultCenter?: { latitude: number; longitude: number };
+  mapStyle?: MapStyleId;
 }
 
 interface MapStop {
@@ -68,7 +203,7 @@ function createPopupElement(stop: MapStop): HTMLElement {
 
   if (stop.item.startTime || stop.item.endTime) {
     const time = document.createElement('div');
-    time.className = 'text-[11px] font-semibold text-orange-600';
+    time.className = 'text-[11px] font-semibold text-blue-600';
     time.textContent = `${stop.item.startTime || '--:--'} – ${stop.item.endTime || '--:--'}`;
     wrapper.appendChild(time);
   }
@@ -88,9 +223,11 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   currentDay,
   placesById = {},
   defaultCenter,
+  mapStyle = 'google-standard',
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const tileLayerGroupRef = useRef<L.LayerGroup | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const [vehicle, setVehicle] = useState<'car' | 'bike'>('car');
 
@@ -147,14 +284,13 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
       attributionControl: true,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
-
+    const tileLayerGroup = L.layerGroup().addTo(map);
     const layerGroup = L.layerGroup().addTo(map);
     mapRef.current = map;
+    tileLayerGroupRef.current = tileLayerGroup;
     layerGroupRef.current = layerGroup;
+
+    const rafId = requestAnimationFrame(() => map.invalidateSize());
 
     const observer = new ResizeObserver(() => {
       map.invalidateSize();
@@ -162,13 +298,52 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     observer.observe(container);
 
     return () => {
+      cancelAnimationFrame(rafId);
       observer.disconnect();
       map.remove();
       mapRef.current = null;
+      tileLayerGroupRef.current = null;
       layerGroupRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Sync base tile layer with selected mapStyle
+  useEffect(() => {
+    const tileGroup = tileLayerGroupRef.current;
+    if (!tileGroup) return;
+
+    tileGroup.clearLayers();
+    const config = MAP_STYLE_CONFIGS[mapStyle];
+    let errorCount = 0;
+    let switchedToFallback = false;
+
+    const createTileLayer = (spec: TileLayerSpec) =>
+      L.tileLayer(spec.url, {
+        attribution: spec.attribution,
+        maxZoom: spec.maxZoom,
+        ...(spec.maxNativeZoom ? { maxNativeZoom: spec.maxNativeZoom } : {}),
+        ...(spec.subdomains ? { subdomains: spec.subdomains } : {}),
+      });
+
+    const primaryLayer = createTileLayer(config.primary);
+    primaryLayer.on('tileload', () => {
+      errorCount = 0;
+    });
+    primaryLayer.on('tileerror', () => {
+      errorCount += 1;
+      if (!switchedToFallback && errorCount >= 3) {
+        switchedToFallback = true;
+        tileGroup.clearLayers();
+        createTileLayer(config.fallback).addTo(tileGroup);
+      }
+    });
+
+    primaryLayer.addTo(tileGroup);
+    if (config.overlay) {
+      createTileLayer(config.overlay).addTo(tileGroup);
+    }
+  }, [mapStyle]);
 
   const fitMapToContent = useMemo(
     () => () => {
@@ -217,7 +392,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
 
     if (routeCoords.length >= 2) {
       L.polyline(routeCoords, {
-        color: '#FF6500',
+        color: '#2563EB',
         weight: 4,
         opacity: 0.9,
       }).addTo(layerGroup);
@@ -227,7 +402,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
         s.place.longitude,
       ]);
       L.polyline(directCoords, {
-        color: '#FB923C',
+        color: '#60A5FA',
         weight: 3,
         opacity: 0.8,
         dashArray: '6 6',
@@ -237,7 +412,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     stops.forEach((stop) => {
       const icon = L.divIcon({
         className: 'vigo-map-marker',
-        html: `<div style="width:28px;height:28px;border-radius:9999px;background:#FF6500;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.25);">${stop.orderNumber}</div>`,
+        html: `<div style="width:28px;height:28px;border-radius:9999px;background:#2563EB;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.25);">${stop.orderNumber}</div>`,
         iconSize: [28, 28],
         iconAnchor: [14, 14],
         popupAnchor: [0, -14],
@@ -260,7 +435,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
         {/* Top Info & Vehicle Toggle */}
         <div className="absolute left-3 top-3 right-14 flex flex-wrap items-center gap-2 z-[400] pointer-events-none">
           <div className="bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-sm text-[12px] font-bold text-slate-800 flex items-center gap-1.5 border border-slate-200/80 pointer-events-auto">
-            <MapPin className="h-4 w-4 text-[#FF6500] shrink-0" />
+            <MapPin className="h-4 w-4 text-slate-700 shrink-0" />
             <span>
               {stops.length} điểm ({currentDay?.label || 'trong ngày'})
             </span>
@@ -273,7 +448,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
                 onClick={() => setVehicle('car')}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   vehicle === 'car'
-                    ? 'bg-[#FF6500] text-white'
+                    ? 'bg-slate-900 text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
                 title="Định tuyến ô tô"
@@ -286,7 +461,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
                 onClick={() => setVehicle('bike')}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   vehicle === 'bike'
-                    ? 'bg-[#FF6500] text-white'
+                    ? 'bg-slate-900 text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
                 title="Định tuyến xe máy"
@@ -333,9 +508,9 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
         <div className="absolute left-3 right-3 bottom-3 bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl shadow-md text-[12px] text-slate-700 flex items-center justify-between gap-2 border border-slate-200/80 z-[400]">
           <div className="flex items-center gap-2 min-w-0">
             {isRouteLoading ? (
-              <Loader2 className="h-4 w-4 text-[#FF6500] animate-spin shrink-0" />
+              <Loader2 className="h-4 w-4 text-slate-700 animate-spin shrink-0" />
             ) : (
-              <Navigation className="h-4 w-4 text-[#FF6500] shrink-0" />
+              <Navigation className="h-4 w-4 text-slate-700 shrink-0" />
             )}
             <span className="font-semibold text-slate-800 truncate">
               {stops.length === 0
@@ -355,7 +530,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
           </div>
 
           {routeData && routeData.legs.length > 0 && (
-            <span className="text-[11px] font-bold text-[#FF6500] shrink-0">
+            <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md shrink-0">
               {vehicle === 'bike' ? 'Xe máy' : 'Ô tô'}
             </span>
           )}

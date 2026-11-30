@@ -77,7 +77,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
   };
 
   return (
-    <header className="h-14 bg-white border-b border-slate-200/80 px-4 flex items-center justify-between shrink-0 z-20 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none">
+    <header className="h-14 bg-white border-b border-slate-200/80 px-4 flex items-center justify-between shrink-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none">
       {/* Left Area: Logo + Trip Name + Edit + Date Badge */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="pr-3 border-r border-slate-200 shrink-0">
@@ -154,26 +154,34 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
         {/* View Mode Switcher */}
         <div className="hidden sm:inline-flex items-center bg-slate-100/80 border border-slate-200/80 rounded-xl p-0.5 shadow-sm">
           <button
+            type="button"
             onClick={() => onViewModeChange('photo')}
-            className={`flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
+            className={`relative group flex items-center justify-center w-8 h-8 rounded-lg transition-colors cursor-pointer ${
               viewMode === 'photo'
                 ? 'bg-white shadow-sm text-slate-900'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
-            title="Chế độ lưới ảnh"
+            aria-label="Hiển thị hình ảnh"
           >
             <ImageIcon className="h-4 w-4" />
+            <span className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-md opacity-0 translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all duration-150 z-50">
+              Hiển thị hình ảnh
+            </span>
           </button>
           <button
+            type="button"
             onClick={() => onViewModeChange('list')}
-            className={`flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
+            className={`relative group flex items-center justify-center w-8 h-8 rounded-lg transition-colors cursor-pointer ${
               viewMode === 'list'
                 ? 'bg-white shadow-sm text-slate-900'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
-            title="Chế độ danh sách"
+            aria-label="Xem gọn"
           >
             <List className="h-4 w-4" />
+            <span className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-md opacity-0 translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all duration-150 z-50">
+              Xem gọn
+            </span>
           </button>
         </div>
 
