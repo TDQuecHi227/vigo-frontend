@@ -104,4 +104,30 @@ export const itineraryApi = {
     );
     return response.data;
   },
+
+  // PATCH /trips/{tripId}/itinerary/days/{dayId}/items/reorder
+  async reorderDayItems(
+    tripId: string,
+    dayId: string,
+    itemIds: string[]
+  ): Promise<ItineraryItemResponse[]> {
+    const response = await axiosClient.patch<ItineraryItemResponse[]>(
+      `/trips/${tripId}/itinerary/days/${dayId}/items/reorder`,
+      { itemIds }
+    );
+    return response.data;
+  },
+
+  // PATCH /trips/{tripId}/itinerary/items/{itemId}/move
+  async moveItemToDay(
+    tripId: string,
+    itemId: string,
+    data: { targetDayId: string; targetOrder?: number; expectedVersion: number }
+  ): Promise<ItineraryItemResponse> {
+    const response = await axiosClient.patch<ItineraryItemResponse>(
+      `/trips/${tripId}/itinerary/items/${itemId}/move`,
+      data
+    );
+    return response.data;
+  },
 };
