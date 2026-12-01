@@ -111,6 +111,7 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
     `${initialEnd.hour}:${initialEnd.minute}`
   );
   const [note, setNote] = useState(initialParsed.cleanNote);
+  const [flexible, setFlexible] = useState(Boolean(item.flexible));
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -218,6 +219,7 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
           startTime,
           endTime,
           note: finalNote,
+          flexible,
         },
         category || undefined
       );
@@ -440,6 +442,23 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400/20 focus:border-slate-500 resize-none"
         />
       </div>
+
+      <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:border-slate-300 transition-colors">
+        <input
+          type="checkbox"
+          checked={flexible}
+          onChange={(e) => setFlexible(e.target.checked)}
+          className="mt-0.5 accent-slate-900"
+        />
+        <div className="space-y-0.5">
+          <div className="text-xs font-bold text-slate-800">
+            Linh hoạt / Cho phép trùng giờ
+          </div>
+          <p className="text-[11px] text-slate-500 leading-snug">
+            Phù hợp cho lưu trú khách sạn, thuê xe hoặc nhóm tách đôi hoạt động song song.
+          </p>
+        </div>
+      </label>
 
       {dayLabel && (
         <p className="text-[11px] text-slate-400">

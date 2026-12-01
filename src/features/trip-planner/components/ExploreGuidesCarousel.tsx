@@ -143,16 +143,18 @@ export const ExploreGuidesCarousel: React.FC<ExploreGuidesCarouselProps> = ({
             </div>
 
             {/* Bottom Button: + Danh sách mới */}
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={onAddNewList}
-                className="bg-[#FF6500] hover:bg-[#E55A00] text-white font-bold text-xs px-4 py-2 rounded-2xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Danh sách mới</span>
-              </button>
-            </div>
+            {onAddNewList && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={onAddNewList}
+                  className="bg-[#FF6500] hover:bg-[#E55A00] text-white font-bold text-xs px-4 py-2 rounded-2xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Danh sách mới</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Section: Custom lists if any */}
