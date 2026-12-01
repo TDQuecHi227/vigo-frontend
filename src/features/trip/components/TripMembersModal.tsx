@@ -52,19 +52,45 @@ export function TripMembersModal({
   // Invitation Form States
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<TripRole>('MEMBER');
+  const [linkRole, setLinkRole] = useState<'MEMBER' | 'VIEWER'>('MEMBER');
+  const [generatedInviteUrl, setGeneratedInviteUrl] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<'members' | 'invite'>('members');
 
   // Determine current user's role in this trip
   const currentMember = members.find((m) => m.userId === currentUser?.id);
   const isOrganizer = currentMember?.role === 'ORGANIZER';
+  const canInvite = currentMember?.role === 'ORGANIZER' || currentMember?.role === 'MEMBER';
 
-  const handleCopyLink = () => {
-    const inviteLink = `${window.location.origin}/invitations/VIGO-${tripId}`;
-    navigator.clipboard?.writeText(inviteLink);
-    setIsCopied(true);
-    toast.success('Đã sao chép liên kết mời!');
-    setTimeout(() => setIsCopied(false), 2000);
+  const handleCreateAndCopyLink = () => {
+    if (generatedInviteUrl) {
+      navigator.clipboard?.writeText(generatedInviteUrl);
+      setIsCopied(true);
+      toast.success('Đã sao chép liên kết mời!');
+      setTimeout(() => setIsCopied(false), 2000);
+      return;
+    }
+
+    createInvitation(
+      {
+        tripId,
+        data: {
+          type: 'LINK',
+          role: linkRole,
+        },
+      },
+      {
+        onSuccess: (res) => {
+          if (res.invitationUrl) {
+            setGeneratedInviteUrl(res.invitationUrl);
+            navigator.clipboard?.writeText(res.invitationUrl);
+            setIsCopied(true);
+            toast.success('Đã tạo và sao chép liên kết mời!');
+            setTimeout(() => setIsCopied(false), 2000);
+          }
+        },
+      }
+    );
   };
 
   const handleSendInvite = (e: React.FormEvent) => {
@@ -207,24 +233,64 @@ export function TripMembersModal({
         {/* Tab 1: Member List */}
         {activeTab === 'members' && (
           <div className="space-y-4">
-            {/* Quick Share Link Box */}
-            <div className="flex items-center justify-between gap-3 p-3 bg-orange-50/50 border border-orange-200/60 rounded-2xl">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800">Liên kết tham gia nhanh</p>
-                <p className="text-[11px] text-slate-500 truncate">
-                  {window.location.origin}/invitations/VIGO-{tripId}
-                </p>
+            {/* Quick Share Link Box (Organizer & Member only) */}
+            {canInvite && (
+              <div className="p-3 bg-orange-50/50 border border-orange-200/60 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-800">Liên kết tham gia nhanh</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {generatedInviteUrl || 'Tạo liên kết mời có hiệu lực 7 ngày cho nhóm bạn'}
+                    </p>
+                  </div>
+                  <select
+                    value={linkRole}
+                    onChange={(e) => {
+                      setLinkRole(e.target.value as 'MEMBER' | 'VIEWER');
+                      setGeneratedInviteUrl(null);
+                    }}
+                    className="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  >
+                    <option value="MEMBER">Thành viên</option>
+                    <option value="VIEWER">Người xem</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  {generatedInviteUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setGeneratedInviteUrl(null)}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 px-2 py-1"
+                    >
+                      Tạo link mới
+                    </button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={handleCreateAndCopyLink}
+                    disabled={isInviting}
+                    leftIcon={
+                      isInviting ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : isCopied ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )
+                    }
+                    className="shrink-0 rounded-xl text-xs py-1.5 px-3"
+                  >
+                    {isCopied
+                      ? 'Đã sao chép'
+                      : generatedInviteUrl
+                        ? 'Sao chép link'
+                        : 'Tạo & sao chép link'}
+                  </Button>
+                </div>
               </div>
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={handleCopyLink}
-                leftIcon={isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                className="shrink-0 rounded-xl text-xs py-1.5 px-3"
-              >
-                {isCopied ? 'Đã sao chép' : 'Sao chép link'}
-              </Button>
-            </div>
+            )}
 
             {/* Members List Container */}
             {isLoading ? (

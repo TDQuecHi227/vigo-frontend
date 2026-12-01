@@ -37,7 +37,7 @@ export default function LandingPage() {
       icon: <MapPin className="h-6 w-6 text-[#FF6500]" />,
       title: 'Bản Đồ Lộ Trình Tương Tác',
       description:
-        'Tích hợp Google Maps thông minh với các marker đánh số thứ tự đồng bộ chính xác theo từng mốc giờ di chuyển.',
+        'Tích hợp bản đồ Leaflet & Goong Maps với marker đánh số thứ tự, vẽ tuyến đường ô tô/xe máy và ước tính quãng đường theo từng ngày.',
     },
     {
       icon: <Wallet className="h-6 w-6 text-[#FF6500]" />,
@@ -151,7 +151,7 @@ export default function LandingPage() {
                   Không Gian Lập Kế Hoạch Thông Minh & Tương Tác Trực Tuyến
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-                  Quan sát các thành viên cùng lúc thả đề xuất vào Smart Dropzone, thảo luận lộ trình và tự động tối ưu đường đi trên bản đồ.
+                  Quan sát các thành viên cùng lúc thả đề xuất vào Smart Dropzone, thảo luận lộ trình, bình chọn địa điểm và theo dõi quãng đường di chuyển trực quan trên bản đồ.
                 </p>
               </div>
             </div>
