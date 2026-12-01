@@ -9,6 +9,20 @@ export interface AuthUser {
   role?: string;
 }
 
+export interface UserProfile extends AuthUser {
+  emailVerifiedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface SessionInfo {
+  id: string;
+  deviceName?: string | null;
+  createdAt: string;
+  lastUsedAt?: string | null;
+  current: boolean;
+}
+
 export interface AuthSession {
   accessToken: string;
   refreshToken: string;
