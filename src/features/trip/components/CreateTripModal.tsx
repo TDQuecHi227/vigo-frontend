@@ -30,6 +30,8 @@ export interface CreateTripModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (tripId: string) => void;
+  initialName?: string;
+  initialDestination?: string;
 }
 
 function getDefaultDates() {
@@ -42,10 +44,16 @@ function getDefaultDates() {
   };
 }
 
-export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalProps) {
+export function CreateTripModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  initialName = '',
+  initialDestination = '',
+}: CreateTripModalProps) {
   const { mutate: createTrip, isPending } = useCreateTrip();
 
-  const [destinationQuery, setDestinationQuery] = useState('');
+  const [destinationQuery, setDestinationQuery] = useState(initialDestination);
   const [selectedDestination, setSelectedDestination] = useState<DestinationResult | null>(null);
   const [destinationResults, setDestinationResults] = useState<DestinationResult[]>([]);
   const [isSearchingDest, setIsSearchingDest] = useState(false);
@@ -61,8 +69,8 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
   } = useForm<CreateTripFormData>({
     resolver: zodResolver(createTripSchema),
     defaultValues: {
-      name: '',
-      destination: '',
+      name: initialName,
+      destination: initialDestination,
       startDate: getDefaultDates().startDate,
       endDate: getDefaultDates().endDate,
       estimatedBudget: 10000000,

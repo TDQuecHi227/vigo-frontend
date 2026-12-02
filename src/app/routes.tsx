@@ -12,6 +12,7 @@ import { PublicLayout } from '@/layouts/PublicLayout';
 import { AppHeaderLayout } from '@/layouts/AppHeaderLayout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import LandingPage from '@/features/marketing/pages/LandingPage';
+import { TermsPage, PrivacyPage, SupportPage } from '@/features/marketing/pages/LegalPages';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage';
 import TripPlannerPage from '@/features/trip-planner/pages/TripPlannerPage';
 import TripInvitationPage from '@/features/trip/pages/TripInvitationPage';
@@ -89,6 +90,9 @@ export function AppRoutes() {
       <Routes>
         {/* Public Marketing & Auth Modal Routes */}
         <Route element={<PublicLayout />}>
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/support" element={<SupportPage />} />
           <Route path="/" element={<PublicMarketingView />}>
             <Route index element={<AuthQueryModal />} />
             <Route path="login" element={<LoginModal />} />
@@ -150,6 +154,9 @@ export const router = createBrowserRouter(
     >
       {/* Public Marketing & Auth Modal Routes */}
       <Route element={<PublicLayout />}>
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/support" element={<SupportPage />} />
         <Route path="/" element={<PublicMarketingView />}>
           <Route index element={<AuthQueryModal />} />
           <Route path="login" element={<LoginModal />} />

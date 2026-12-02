@@ -27,3 +27,7 @@ pnpm-debug.log*
 !.env.example
 
 /docs/
+
+# Agent / local AI tooling
+.agent/
+.impeccable/config.local.json
