@@ -77,7 +77,7 @@
 
 ## 3. Typography & Font Hierarchy
 
-* **Font Family**: `'Plus Jakarta Sans', sans-serif`
+* **Font Family**: `'Source Sans 3', 'Source Sans Pro', sans-serif`
 * **Icons**: Google Material Symbols Outlined (`material-symbols-outlined`)
 
 ### Type Scale Specification

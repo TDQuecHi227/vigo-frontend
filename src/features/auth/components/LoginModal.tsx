@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { LockKeyhole, Mail } from 'lucide-react';
 import { ModalDialogLayout } from '@/layouts/ModalDialogLayout';
 import { Button } from '@/components/ui/Button';
@@ -13,6 +13,10 @@ import { SocialLoginButtons } from './SocialLoginButtons';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
 
 export function LoginModal() {
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const templateId = searchParams.get('template');
+  const registerTo = templateId ? `/register?template=${encodeURIComponent(templateId)}` : '/register';
   const { register, handleSubmit, formState: { errors } } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), mode: 'onTouched' });
   const login = useLogin();
   const google = useGoogleAuth();
@@ -33,7 +37,7 @@ export function LoginModal() {
         {login.isError && <FormMessage>{getAuthError(login.error)}</FormMessage>}
         <Button type="submit" variant="auth" className="w-full" isLoading={login.isPending} disabled={google.isPending}>Đăng nhập</Button>
       </form>
-      <p className="mt-5 text-center text-xs text-text-secondary">Chưa có tài khoản? <Link className="auth-link inline-flex min-h-8 items-center" to="/register">Đăng ký ngay</Link></p>
+      <p className="mt-3 text-center text-xs text-text-secondary">Chưa có tài khoản? <Link className="auth-link inline-flex min-h-7 items-center" to={registerTo} state={location.state}>Đăng ký ngay</Link></p>
     </ModalDialogLayout>
   );
 }

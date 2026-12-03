@@ -34,19 +34,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const variantStyles = {
       // Primary Full-Pill CTA: Vibrant Orange
       cta: 'bg-[#FF6500] hover:bg-[#E55A00] text-white rounded-full shadow-sm hover:shadow active:scale-[0.98] focus-visible:ring-[#FF6500]',
-      
+
       // Authentication Submit Button: White surface with Black text & subtle border
       auth: 'bg-white hover:bg-white text-[#1E6FD9] border-0 shadow-none rounded-full cursor-pointer active:scale-105 focus-visible:ring-[#1E6FD9]',
-      
+
       // Primary Dark: Black / Slate-900
       primary: 'bg-slate-900 hover:bg-black text-white rounded-xl shadow-xs active:scale-[0.98] focus-visible:ring-slate-900',
-      
+
       // Secondary Muted: Clean light gray
       secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl active:scale-[0.98] focus-visible:ring-slate-400',
-      
+
       // Ghost
       ghost: 'bg-transparent hover:bg-slate-100 text-slate-700 rounded-xl focus-visible:ring-slate-300',
-      
+
       // Destructive
       danger: 'bg-slate-900 hover:bg-rose-700 text-white rounded-xl active:scale-[0.98] focus-visible:ring-slate-900',
     };
