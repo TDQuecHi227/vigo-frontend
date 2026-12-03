@@ -12,6 +12,8 @@ import type {
   TripInvitationResponse,
   CreateTripInvitationRequest,
   CreateTripInvitationResponse,
+  TripInvitationPreviewResponse,
+  AcceptTripInvitationResponse,
 } from '../types/trip.types';
 
 export const tripApi = {
@@ -116,6 +118,24 @@ export const tripApi = {
     const response = await axiosClient.post<CreateTripInvitationResponse>(
       `/trips/${tripId}/invitations`,
       data
+    );
+    return response.data;
+  },
+
+  // POST /trip-invitations/preview
+  async previewInvitation(token: string): Promise<TripInvitationPreviewResponse> {
+    const response = await axiosClient.post<TripInvitationPreviewResponse>(
+      '/trip-invitations/preview',
+      { token }
+    );
+    return response.data;
+  },
+
+  // POST /trip-invitations/accept
+  async acceptInvitation(token: string): Promise<AcceptTripInvitationResponse> {
+    const response = await axiosClient.post<AcceptTripInvitationResponse>(
+      '/trip-invitations/accept',
+      { token }
     );
     return response.data;
   },

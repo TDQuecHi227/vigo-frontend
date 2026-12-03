@@ -4,13 +4,11 @@ import { Button } from '@/components/ui/Button';
 import { useTripMembers } from '@/features/trip/hooks/useTrips';
 import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
 import type { TripRole } from '@/features/trip/types/trip.types';
-import { toast } from 'sonner';
 import {
   Calendar,
   Edit2,
   Image as ImageIcon,
   List,
-  MoreHorizontal,
   Share2,
   UserPlus,
   Check,
@@ -23,7 +21,7 @@ interface TripPlannerHeaderProps {
   endDate?: string;
   currentUserRole?: TripRole;
   canEditTrip?: boolean;
-  onUpdateName?: (newName: string) => void;
+  onUpdateName?: (newName: string) => Promise<void> | void;
   onOpenEditDateRange?: () => void;
   viewMode: 'photo' | 'list';
   onViewModeChange: (mode: 'photo' | 'list') => void;
@@ -43,24 +41,27 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [nameInput, setNameInput] = useState(tripName);
+  const [isSavingName, setIsSavingName] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
 
   const { data: members = [] } = useTripMembers(tripId);
 
-  const handleSaveName = () => {
-    setIsEditing(false);
-    if (nameInput.trim() && nameInput !== tripName) {
-      onUpdateName?.(nameInput.trim());
-      toast.success('Đã cập nhật tên chuyến đi');
+  const handleSaveName = async () => {
+    const trimmed = nameInput.trim();
+    if (!trimmed || trimmed === tripName) {
+      setNameInput(tripName);
+      setIsEditing(false);
+      return;
     }
-  };
-
-  const handleShare = () => {
-    const inviteLink = `${window.location.origin}/invitations/VIGO-${tripId}`;
-    navigator.clipboard?.writeText(inviteLink);
-    toast.success('Đã sao chép link mời bạn bè!', {
-      description: 'Gửi link này để cùng tham gia lập kế hoạch thời gian thực.',
-    });
+    setIsSavingName(true);
+    try {
+      await onUpdateName?.(trimmed);
+      setIsEditing(false);
+    } catch {
+      setNameInput(tripName);
+    } finally {
+      setIsSavingName(false);
+    }
   };
 
   const formatDateDisplay = () => {
@@ -81,7 +82,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
       {/* Left Area: Logo + Trip Name + Edit + Date Badge */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="pr-3 border-r border-slate-200 shrink-0">
-          <BrandLogo to="/dashboard" />
+          <BrandLogo to="/home" />
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
@@ -90,17 +91,23 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
               <input
                 type="text"
                 value={nameInput}
+                disabled={isSavingName}
                 onChange={(e) => setNameInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSaveName();
-                  if (e.key === 'Escape') setIsEditing(false);
+                  if (e.key === 'Enter') void handleSaveName();
+                  if (e.key === 'Escape') {
+                    setNameInput(tripName);
+                    setIsEditing(false);
+                  }
                 }}
                 autoFocus
-                className="text-sm font-bold text-slate-900 border border-orange-500 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                className="text-sm font-bold text-slate-900 border border-orange-500 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:opacity-60"
               />
               <button
-                onClick={handleSaveName}
-                className="p-1 rounded-md text-orange-600 hover:bg-orange-50 transition-colors"
+                type="button"
+                disabled={isSavingName}
+                onClick={() => void handleSaveName()}
+                className="p-1 rounded-md text-orange-600 hover:bg-orange-50 transition-colors disabled:opacity-50"
                 title="Lưu"
               >
                 <Check className="h-4 w-4" />
@@ -108,17 +115,20 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
             </div>
           ) : canEditTrip ? (
             <button
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setNameInput(tripName);
+                setIsEditing(true);
+              }}
               className="flex items-center gap-1.5 group px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors text-left truncate"
             >
               <span className="font-bold text-[14px] text-slate-900 truncate tracking-tight">
-                {nameInput || tripName}
+                {tripName}
               </span>
               <Edit2 className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-700 shrink-0" />
             </button>
           ) : (
             <span className="font-bold text-[14px] text-slate-900 truncate tracking-tight px-2 py-1">
-              {nameInput || tripName}
+              {tripName}
             </span>
           )}
 
@@ -217,7 +227,6 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
                           {initial}
                         </span>
                       )}
-                      <span className="absolute bottom-0 right-0 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white" />
                     </div>
                   );
                 })}
@@ -253,15 +262,6 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
         >
           Mời bạn
         </Button>
-
-        {/* Options */}
-        <button
-          onClick={handleShare}
-          className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
-          title="Sao chép liên kết chuyến đi"
-        >
-          <MoreHorizontal className="h-4 w-4" />
-        </button>
       </div>
 
       {/* Member Management Modal */}

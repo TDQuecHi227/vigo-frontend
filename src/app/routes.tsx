@@ -116,12 +116,14 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
             <Route path="/home" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<Navigate to="/home" replace />} />
           </Route>
           {/* Trip Planner 3-Column Master Workspace has its own specialized header */}
           <Route path="/trips/:tripId" element={<TripPlannerPage />} />
         </Route>
 
-        {/* Standalone Trip Invitation Landing Page (Stitch Screens 4 & 5) */}
+        {/* Standalone Trip Invitation Landing Page */}
+        <Route path="/join-trip" element={<TripInvitationPage />} />
         <Route path="/invitations/:invitationCode" element={<TripInvitationPage />} />
 
         {/* Design System Preview */}
@@ -173,13 +175,15 @@ export const router = createBrowserRouter(
       {/* Protected App & Trip Routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppHeaderLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/home" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<Navigate to="/home" replace />} />
         </Route>
         {/* Trip Planner 3-Column Master Workspace */}
         <Route path="/trips/:tripId" element={<TripPlannerPage />} />
       </Route>
 
       {/* Standalone Trip Invitation Landing Page */}
+      <Route path="/join-trip" element={<TripInvitationPage />} />
       <Route path="/invitations/:invitationCode" element={<TripInvitationPage />} />
 
       {/* Design System Preview */}

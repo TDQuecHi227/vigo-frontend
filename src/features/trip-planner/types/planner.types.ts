@@ -6,6 +6,7 @@ export interface ItineraryItemResponse {
   endTime?: string;
   note?: string;
   placeId?: string;
+  flexible?: boolean;
   version?: number;
   updatedAt?: string;
   // UI extended properties
@@ -13,6 +14,9 @@ export interface ItineraryItemResponse {
   address?: string;
   imageUrl?: string;
   category?: string;
+  rating?: number | null;
+  priceLevel?: number | null;
+  openingHours?: unknown;
   costVND?: number;
   voteConsensus?: string; // e.g. "75% Đồng ý (3/4 thành viên)"
   distanceText?: string;  // e.g. "Di chuyển 10 phút • 1.2 km"
@@ -38,6 +42,7 @@ export interface CreateItineraryItemRequest {
   startTime: string; // HH:mm
   endTime: string;   // HH:mm
   note?: string;
+  flexible?: boolean;
 }
 
 export interface UpdateItineraryItemRequest {
@@ -46,6 +51,7 @@ export interface UpdateItineraryItemRequest {
   startTime?: string; // HH:mm
   endTime?: string;   // HH:mm
   note?: string;
+  flexible?: boolean;
 }
 
 export interface ItemDeletionPreviewResponse {

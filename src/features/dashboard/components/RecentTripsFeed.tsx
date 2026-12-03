@@ -10,16 +10,18 @@ export interface RecentTripsFeedProps {
 
 export function RecentTripsFeed({ onOpenCreateModal }: RecentTripsFeedProps) {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
+  const [nowTs] = useState(() => Date.now());
   const { data, isLoading, isError } = useTrips();
   const { mutate: deleteTrip } = useDeleteTrip();
 
   const allTrips = data?.content || [];
+  const upcomingCount = allTrips.filter((t) => new Date(t.endDate).getTime() >= nowTs).length;
+  const completedCount = allTrips.filter((t) => new Date(t.endDate).getTime() < nowTs).length;
 
   const filteredTrips = allTrips.filter((t) => {
-    const now = new Date().getTime();
     const end = new Date(t.endDate).getTime();
-    if (filter === 'upcoming') return end >= now;
-    if (filter === 'completed') return end < now;
+    if (filter === 'upcoming') return end >= nowTs;
+    if (filter === 'completed') return end < nowTs;
     return true;
   });
 
@@ -60,7 +62,18 @@ export function RecentTripsFeed({ onOpenCreateModal }: RecentTripsFeedProps) {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Sắp tới
+              Sắp tới ({upcomingCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter('completed')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                filter === 'completed'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Đã hoàn thành ({completedCount})
             </button>
           </div>
 

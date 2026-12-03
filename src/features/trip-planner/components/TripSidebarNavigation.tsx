@@ -3,7 +3,6 @@ import { formatDayDisplay } from '../utils/formatters';
 import {
   ChevronDown,
   ChevronRight,
-  Headphones,
   ChevronsLeft,
   ChevronsRight,
   Calendar,
@@ -26,6 +25,7 @@ interface TripSidebarNavigationProps {
   onDeleteCustomList?: (listId: string) => void;
   activeSection?: 'overview' | 'itinerary' | 'budget';
   onSectionChange?: (section: 'overview' | 'itinerary' | 'budget') => void;
+  className?: string;
 }
 
 export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
@@ -39,6 +39,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
   onDeleteCustomList,
   activeSection: externalActiveSection,
   onSectionChange,
+  className = '',
 }) => {
   const [internalActiveSection, setInternalActiveSection] = useState<'overview' | 'itinerary' | 'budget'>('overview');
   const activeSection = externalActiveSection !== undefined ? externalActiveSection : internalActiveSection;
@@ -106,8 +107,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
 
   return (
     <aside
-      className={`bg-white border-r border-slate-200 flex flex-col justify-between h-full select-none shrink-0 overflow-hidden transition-[width] duration-350 ease-in-out ${isCollapsed ? 'w-14' : 'w-56 xl:w-60'
-        }`}
+      className={`bg-white border-r border-slate-200 flex flex-col justify-between h-full select-none shrink-0 overflow-hidden transition-[width] duration-350 ease-in-out ${isCollapsed ? 'w-14' : 'w-56 xl:w-60'} ${className}`}
     >
       {isCollapsed || !showExpandedContent ? (
         <div className="w-14 h-full flex flex-col justify-between items-center py-4 overflow-hidden animate-in fade-in duration-200">
@@ -282,15 +282,8 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             </div>
           </div>
 
-          {/* Bottom Area: Hỗ trợ & Mở rộng thanh bên */}
+          {/* Bottom Area: Mở rộng thanh bên */}
           <div className="pt-2 border-t border-slate-100 w-full flex flex-col items-center gap-1">
-            <a
-              href="#support"
-              className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-              title="Hỗ trợ 24/7"
-            >
-              <Headphones className="h-4 w-4" />
-            </a>
             <button
               onClick={onToggleCollapse}
               className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
@@ -550,15 +543,8 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             </div>
           </div>
 
-          {/* Bottom Area: Hỗ trợ & Ẩn thanh bên */}
+          {/* Bottom Area: Ẩn thanh bên */}
           <div className="p-4 border-t border-slate-100 bg-white space-y-2">
-            <a
-              href="#support"
-              className="flex items-center gap-2.5 text-slate-500 hover:text-slate-900 text-xs font-medium py-1 transition-colors cursor-pointer"
-            >
-              <Headphones className="h-4 w-4 text-slate-400" />
-              <span className="whitespace-nowrap">Hỗ trợ 24/7</span>
-            </a>
             <button
               onClick={onToggleCollapse}
               className="w-full flex items-center gap-2.5 text-slate-500 hover:text-slate-900 text-xs font-medium py-1 transition-colors text-left cursor-pointer"

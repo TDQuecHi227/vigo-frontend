@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Download,
   Layers,
   RefreshCw,
   ChevronDown,
   ChevronRight,
   Loader2,
   Check,
+  MessageCircle,
+  Send,
+  Trash2,
+  X,
 } from 'lucide-react';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
 import type { TripRole } from '@/features/trip/types/trip.types';
-import type { ItineraryDay, ItineraryItemResponse } from '../types/planner.types';
+import type { ItineraryDay, ItineraryItemResponse, RouteResponse } from '../types/planner.types';
 import type {
   CommentResponse,
   DroppedPlaceData,
@@ -28,7 +31,20 @@ import {
 interface CollaborationRightPanelProps {
   tripId?: string;
   currentDay?: ItineraryDay;
+  allDays?: ItineraryDay[];
   defaultCenter?: { latitude: number; longitude: number };
+  vehicle?: 'car' | 'bike';
+  onVehicleChange?: (vehicle: 'car' | 'bike') => void;
+  routeData?: RouteResponse | null;
+  isRouteLoading?: boolean;
+  isRouteError?: boolean;
+  selectedItemId?: string | null;
+  onSelectItem?: (itemId: string, dayId: string) => void;
+  activeTab?: 'poll' | 'map';
+  onActiveTabChange?: (tab: 'poll' | 'map') => void;
+  focusedCommentItemId?: string | null;
+  onClearFocusedCommentItem?: () => void;
+  className?: string;
   voteCards: VoteCardViewModel[];
   placesById: Record<string, ResolvedPlaceResponse>;
   commentsByItemId: Record<string, CommentResponse[]>;
@@ -66,7 +82,20 @@ interface CollaborationRightPanelProps {
 export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = ({
   tripId,
   currentDay,
+  allDays,
   defaultCenter,
+  vehicle,
+  onVehicleChange,
+  routeData,
+  isRouteLoading,
+  isRouteError,
+  selectedItemId,
+  onSelectItem,
+  activeTab: controlledActiveTab,
+  onActiveTabChange,
+  focusedCommentItemId = null,
+  onClearFocusedCommentItem,
+  className = '',
   voteCards,
   placesById,
   commentsByItemId,
@@ -87,8 +116,15 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
   onUpdateComment,
   onDeleteComment,
 }) => {
-  const [activeTab, setActiveTab] = useState<'poll' | 'map'>('map');
+  const [internalActiveTab, setInternalActiveTab] = useState<'poll' | 'map'>('map');
+  const activeTab = controlledActiveTab ?? internalActiveTab;
+  const setActiveTab = (tab: 'poll' | 'map') => {
+    setInternalActiveTab(tab);
+    onActiveTabChange?.(tab);
+  };
   const [showConfirmed, setShowConfirmed] = useState(false);
+  const [focusedCommentText, setFocusedCommentText] = useState('');
+  const [isSendingFocusedComment, setIsSendingFocusedComment] = useState(false);
   const [mapStyle, setMapStyle] = useState<MapStyleId>('google-standard');
   const [isLayerMenuOpen, setIsLayerMenuOpen] = useState(false);
   const layerMenuRef = useRef<HTMLDivElement>(null);
@@ -114,8 +150,34 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
     (card) => card.vote.resolutionState === 'CONFIRMED'
   );
 
+  const focusedStandaloneItem = focusedCommentItemId
+    ? (() => {
+        const hasPendingCard = pendingCards.some((c) => c.item.id === focusedCommentItemId);
+        if (hasPendingCard) return null;
+        for (const day of allDays || []) {
+          const found = (day.items || []).find((it) => it.id === focusedCommentItemId);
+          if (found) return { item: found, dayLabel: day.label || `Ngày ${day.dayNumber}` };
+        }
+        return null;
+      })()
+    : null;
+
+  const handleSendFocusedComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!focusedStandaloneItem || !focusedCommentText.trim()) return;
+    setIsSendingFocusedComment(true);
+    try {
+      await onCreateComment(focusedStandaloneItem.item.id, focusedCommentText.trim());
+      setFocusedCommentText('');
+    } finally {
+      setIsSendingFocusedComment(false);
+    }
+  };
+
   return (
-    <section className="w-full lg:w-[550px] shrink-0 bg-[#F8FAFC] flex flex-col h-full overflow-hidden relative border-t lg:border-t-0 select-none">
+    <section
+      className={`w-full lg:w-[550px] shrink-0 bg-[#F8FAFC] flex flex-col h-full overflow-hidden relative border-t lg:border-t-0 select-none ${className}`}
+    >
       {/* Top Header Bar with Segmented Control & Tools */}
       <div className="h-14 px-3 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.02)] z-20">
         {/* Segmented Control Pill */}
@@ -143,13 +205,6 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
 
         {/* Action Pills */}
         <div className="flex items-center gap-1.5">
-          <button
-            className="flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 shadow-xs hover:bg-slate-50 px-2.5 py-1.5 rounded-full transition-colors"
-            title="Xuất lịch trình & Bản đồ"
-          >
-            <Download className="h-3.5 w-3.5 text-orange-600" />
-            <span>Xuất file</span>
-          </button>
           <div ref={layerMenuRef} className="relative">
             <button
               type="button"
@@ -213,6 +268,100 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
       {/* Tab Content: Voting / Discussion */}
       {activeTab === 'poll' && (
         <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
+          {/* Focused Item Comments Card (when opened from Timeline badge without an active poll) */}
+          {focusedStandaloneItem && (
+            <div
+              id="focused-item-comments"
+              className="bg-white border border-orange-200 rounded-2xl p-3.5 shadow-xs space-y-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#FF6500]">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>Bình luận hoạt động • {focusedStandaloneItem.dayLabel}</span>
+                  </div>
+                  <h4 className="text-xs font-bold text-slate-900 truncate mt-0.5">
+                    {focusedStandaloneItem.item.title}
+                  </h4>
+                </div>
+                {onClearFocusedCommentItem && (
+                  <button
+                    type="button"
+                    onClick={onClearFocusedCommentItem}
+                    className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+                    title="Đóng"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {(commentsByItemId[focusedStandaloneItem.item.id] || []).length === 0 ? (
+                  <p className="text-[11.5px] text-slate-400 italic">
+                    Chưa có bình luận nào cho hoạt động này.
+                  </p>
+                ) : (
+                  (commentsByItemId[focusedStandaloneItem.item.id] || []).map((c) => {
+                    const canDelete =
+                      c.authorUserId === currentUserId || currentUserRole === 'ORGANIZER';
+                    return (
+                      <div
+                        key={c.id}
+                        className="flex items-start justify-between gap-2 bg-slate-50 rounded-xl px-2.5 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-800 mr-1.5">{c.displayName}:</span>
+                          <span className="text-slate-700 break-words">{c.content}</span>
+                        </div>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void onDeleteComment(
+                                focusedStandaloneItem.item.id,
+                                c.id,
+                                c.version
+                              )
+                            }
+                            className="p-0.5 text-slate-400 hover:text-red-500 shrink-0 cursor-pointer"
+                            title="Xóa bình luận"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {canInteract && (
+                <form onSubmit={handleSendFocusedComment} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={focusedCommentText}
+                    onChange={(e) => setFocusedCommentText(e.target.value)}
+                    placeholder="Viết bình luận cho hoạt động này..."
+                    className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isSendingFocusedComment || !focusedCommentText.trim()}
+                    className="p-2 rounded-xl bg-[#FF6500] hover:bg-[#E55A00] text-white disabled:opacity-50 cursor-pointer transition-colors"
+                    title="Gửi bình luận"
+                  >
+                    {isSendingFocusedComment ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
           {/* Smart Dropzone (for Organizer & Member only) */}
           {canInteract && <SmartDropzone onDropPlace={onDropPlace} />}
 
@@ -262,25 +411,26 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
           ) : (
             <div className="space-y-3.5">
               {pendingCards.map((card) => (
-                <VotingCard
-                  key={card.vote.id}
-                  card={card}
-                  placesById={placesById}
-                  comments={commentsByItemId[card.item.id] || []}
-                  currentUserId={currentUserId}
-                  currentUserRole={currentUserRole}
-                  isBusy={busyVoteId === card.vote.id}
-                  onCastBallot={onCastBallot}
-                  onWithdrawBallot={onWithdrawBallot}
-                  onCloseVote={onCloseVote}
-                  onConfirmVote={onConfirmVote}
-                  onReopenVote={onReopenVote}
-                  onCancelVote={onCancelVote}
-                  onUpdateDeadline={onUpdateDeadline}
-                  onCreateComment={onCreateComment}
-                  onUpdateComment={onUpdateComment}
-                  onDeleteComment={onDeleteComment}
-                />
+                <div key={card.vote.id} id={`vote-card-item-${card.item.id}`}>
+                  <VotingCard
+                    card={card}
+                    placesById={placesById}
+                    comments={commentsByItemId[card.item.id] || []}
+                    currentUserId={currentUserId}
+                    currentUserRole={currentUserRole}
+                    isBusy={busyVoteId === card.vote.id}
+                    onCastBallot={onCastBallot}
+                    onWithdrawBallot={onWithdrawBallot}
+                    onCloseVote={onCloseVote}
+                    onConfirmVote={onConfirmVote}
+                    onReopenVote={onReopenVote}
+                    onCancelVote={onCancelVote}
+                    onUpdateDeadline={onUpdateDeadline}
+                    onCreateComment={onCreateComment}
+                    onUpdateComment={onUpdateComment}
+                    onDeleteComment={onDeleteComment}
+                  />
+                </div>
               ))}
             </div>
           )}
@@ -339,9 +489,17 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
           <InteractiveMapPreview
             tripId={tripId}
             currentDay={currentDay}
+            allDays={allDays}
             placesById={placesById}
             defaultCenter={defaultCenter}
             mapStyle={mapStyle}
+            vehicle={vehicle}
+            onVehicleChange={onVehicleChange}
+            routeData={routeData}
+            isRouteLoading={isRouteLoading}
+            isRouteError={isRouteError}
+            selectedItemId={selectedItemId}
+            onSelectItem={onSelectItem}
           />
         </div>
       )}

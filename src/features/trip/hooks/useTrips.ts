@@ -188,3 +188,29 @@ export function useCreateTripInvitation() {
     },
   });
 }
+
+export function usePreviewInvitation(token: string | null) {
+  return useQuery({
+    queryKey: ['trip-invitation-preview', token],
+    queryFn: () => tripApi.previewInvitation(token!),
+    enabled: Boolean(token),
+    retry: false,
+  });
+}
+
+export function useAcceptInvitation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (token: string) => tripApi.acceptInvitation(token),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: TRIP_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(res.tripId) });
+    },
+    onError: (error: Error) => {
+      toast.error('Không thể tham gia chuyến đi', {
+        description: error.message,
+      });
+    },
+  });
+}

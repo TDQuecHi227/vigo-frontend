@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { useTripById, useTripMembers, TRIP_KEYS } from '@/features/trip/hooks/useTrips';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTripById, useTripMembers, useUpdateTrip, TRIP_KEYS } from '@/features/trip/hooks/useTrips';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
 import { TripBudgetSection } from '../components/TripBudgetSection';
@@ -21,6 +21,8 @@ import type {
   ItineraryItemResponse,
   CreateItineraryItemRequest,
   UpdateItineraryItemRequest,
+  RouteLegResponse,
+  RouteResponse,
 } from '../types/planner.types';
 import type {
   CommentResponse,
@@ -39,7 +41,6 @@ import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
 import { EditItineraryItemModal } from '../components/EditItineraryItemModal';
 import { EditTripDateRangeModal } from '../components/EditTripDateRangeModal';
 import { CreatePollModal } from '../components/CreatePollModal';
-import { CreateCustomListModal } from '../components/CreateCustomListModal';
 import { ViewAllGuidesModal } from '../components/ViewAllGuidesModal';
 import { EditCostModal } from '../components/EditCostModal';
 import { DeleteActivityModal } from '../components/DeleteActivityModal';
@@ -54,6 +55,9 @@ import { toast } from 'sonner';
 import {
   Calendar,
   Loader2,
+  MapPin,
+  MessageSquare,
+  Wallet,
 } from 'lucide-react';
 
 export default function TripPlannerPage() {
@@ -100,8 +104,13 @@ export default function TripPlannerPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [viewMode, setViewMode] = useState<'photo' | 'list'>('list');
   const [isItineraryLoading, setIsItineraryLoading] = useState(true);
-  const [customLists, setCustomLists] = useState<Array<{ id: string; title: string }>>([]);
   const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
+  const [routeVehicle, setRouteVehicle] = useState<'car' | 'bike'>('car');
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'itinerary' | 'poll' | 'map' | 'budget'>('itinerary');
+  const [rightPanelTab, setRightPanelTab] = useState<'poll' | 'map'>('map');
+  const [focusedCommentItemId, setFocusedCommentItemId] = useState<string | null>(null);
+  const [routesByDayCache, setRoutesByDayCache] = useState<Record<string, RouteResponse>>({});
   const [editingCostItem, setEditingCostItem] = useState<ItineraryItemResponse | null>(null);
   const [editingItemTarget, setEditingItemTarget] = useState<{
     item: ItineraryItemResponse;
@@ -113,11 +122,11 @@ export default function TripPlannerPage() {
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [isDateRangeModalOpen, setIsDateRangeModalOpen] = useState(false);
   const [customTripName, setCustomTripName] = useState<string | null>(null);
+  const { mutateAsync: updateTripAsync } = useUpdateTrip();
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
-  const [isCreateListModalOpen, setIsCreateListModalOpen] = useState(false);
   const [isViewAllModalOpen, setIsViewAllModalOpen] = useState(false);
   const [pollInitialItemId, setPollInitialItemId] = useState<string | undefined>(undefined);
   const [pollInitialPlace, setPollInitialPlace] = useState<PlaceSearchResult | null>(null);
@@ -388,7 +397,7 @@ export default function TripPlannerPage() {
 
   const handleSseAccessDenied = useCallback(() => {
     toast.warning('Bạn không còn quyền truy cập chuyến đi này.');
-    navigate('/dashboard', { replace: true });
+    navigate('/home', { replace: true });
   }, [navigate]);
 
   useTripEvents(tripId, handleTripEvent, handleSseAccessDenied);
@@ -430,6 +439,9 @@ export default function TripPlannerPage() {
               placeName: resolved.name,
               address: resolved.address,
               imageUrl: resolved.imageUrl || getCategoryImage(resolved.categories),
+              rating: resolved.rating ?? null,
+              priceLevel: resolved.priceLevel ?? null,
+              openingHours: resolved.openingHours,
             };
           }
         }
@@ -477,6 +489,104 @@ export default function TripPlannerPage() {
   const currentDay = hydratedDays.find((d) => d.id === selectedDayId) || hydratedDays[0];
   const activeTargetDay =
     hydratedDays.find((d) => d.id === (modalTargetDayId || selectedDayId)) || currentDay;
+
+  const currentDayStopKey = useMemo(() => {
+    if (!currentDay) return '';
+    return [...(currentDay.items || [])]
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .filter((it) => {
+        if (!it.placeId) return false;
+        const p = placesById[it.placeId];
+        return Boolean(p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+      })
+      .map((it) => `${it.id}:${it.placeId}`)
+      .join('|');
+  }, [currentDay, placesById]);
+
+  const currentDayStopCount = currentDayStopKey ? currentDayStopKey.split('|').length : 0;
+
+  const {
+    data: currentDayRoute,
+    isLoading: isRouteLoading,
+    isError: isRouteError,
+  } = useQuery({
+    queryKey: ['itinerary-route', tripId, currentDay?.dayNumber, routeVehicle, currentDayStopKey],
+    queryFn: async () => {
+      const res = await itineraryApi.getDayRoute(tripId, currentDay!.dayNumber, routeVehicle);
+      if (currentDay?.id) {
+        const cacheKey = `${currentDay.id}:${routeVehicle}:${currentDayStopKey}`;
+        setRoutesByDayCache((prev) => ({ ...prev, [cacheKey]: res }));
+      }
+      return res;
+    },
+    enabled: Boolean(tripId && currentDay?.dayNumber && currentDayStopCount >= 2),
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  const routeLegsByDayId = useMemo(() => {
+    const map: Record<string, Record<string, RouteLegResponse>> = {};
+    hydratedDays.forEach((day) => {
+      const stopKey = [...(day.items || [])]
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .filter((it) => {
+          if (!it.placeId) return false;
+          const p = placesById[it.placeId];
+          return Boolean(p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+        })
+        .map((it) => `${it.id}:${it.placeId}`)
+        .join('|');
+      const cacheKey = `${day.id}:${routeVehicle}:${stopKey}`;
+      const route =
+        (day.id === currentDay?.id ? currentDayRoute : undefined) || routesByDayCache[cacheKey];
+      if (route?.legs) {
+        const legMap: Record<string, RouteLegResponse> = {};
+        route.legs.forEach((leg) => {
+          if (leg.fromItemId) {
+            legMap[leg.fromItemId] = leg;
+          }
+        });
+        map[day.id] = legMap;
+      }
+    });
+    return map;
+  }, [hydratedDays, placesById, routeVehicle, currentDay?.id, currentDayRoute, routesByDayCache]);
+
+  const handleSelectItemFromTimeline = useCallback((itemId: string, dayId: string) => {
+    setSelectedItemId(itemId);
+    setSelectedDayId(dayId);
+    setRightPanelTab('map');
+    if (window.innerWidth < 1024) {
+      setMobileTab('map');
+    }
+  }, []);
+
+  const handleSelectItemFromMap = useCallback((itemId: string, dayId: string) => {
+    setSelectedItemId(itemId);
+    setSelectedDayId(dayId);
+    setCollapsedDays((prev) => ({ ...prev, [dayId]: false }));
+    if (window.innerWidth < 1024) {
+      setMobileTab('itinerary');
+    }
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`timeline-item-${itemId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, []);
+
+  const handleOpenItemComments = useCallback((itemId: string) => {
+    setFocusedCommentItemId(itemId);
+    setRightPanelTab('poll');
+    if (window.innerWidth < 1024) {
+      setMobileTab('poll');
+    }
+    requestAnimationFrame(() => {
+      const target =
+        document.getElementById(`vote-card-item-${itemId}`) ||
+        document.getElementById('focused-item-comments');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }, []);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState<'overview' | 'itinerary' | 'budget'>('overview');
@@ -904,12 +1014,6 @@ export default function TripPlannerPage() {
     }
   };
 
-  // Delete Custom List in Explore
-  const handleDeleteCustomList = (listId: string) => {
-    setCustomLists((prev) => prev.filter((l) => l.id !== listId));
-    toast.info('Đã xóa danh sách tùy chỉnh');
-  };
-
   // Vote Lifecycle Handlers
   const handleCastBallot = async (vote: VoteResponse, optionId: string) => {
     setBusyVoteId(vote.id);
@@ -1148,12 +1252,26 @@ export default function TripPlannerPage() {
         endDate={trip?.endDate}
         currentUserRole={currentUserRole}
         canEditTrip={currentUserRole === 'ORGANIZER'}
-        onUpdateName={(newName) => {
+        onUpdateName={async (newName) => {
           setCustomTripName(newName);
-          queryClient.setQueryData<TripResponse | undefined>(
-            TRIP_KEYS.detail(tripId),
-            (prev) => (prev ? { ...prev, name: newName } : prev)
-          );
+          try {
+            const updatedTrip = await updateTripAsync({
+              tripId,
+              data: {
+                name: newName,
+                expectedCollaborationVersion: trip?.collaborationVersion ?? 0,
+              },
+            });
+            queryClient.setQueryData<TripResponse | undefined>(
+              TRIP_KEYS.detail(tripId),
+              updatedTrip
+            );
+            setCustomTripName(null);
+          } catch (err) {
+            setCustomTripName(null);
+            await queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(tripId) });
+            throw err;
+          }
         }}
         onOpenEditDateRange={
           currentUserRole === 'ORGANIZER'
@@ -1165,20 +1283,22 @@ export default function TripPlannerPage() {
       />
 
       {/* 2. 3-Column Layout Container */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden h-[calc(100vh-3.5rem)]">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden h-[calc(100vh-3.5rem)] pb-14 lg:pb-0">
         {/* Left Area: Sub-Navigation Rail + Center Canvas (Cols 1 & 2) */}
-        <div className="flex-1 min-w-0 flex h-full border-r border-slate-200 overflow-hidden bg-white">
-          {/* CỘT 1: Navigation Sidebar */}
+        <div
+          className={`flex-1 min-w-0 h-full border-r border-slate-200 overflow-hidden bg-white ${
+            mobileTab === 'itinerary' || mobileTab === 'budget' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          {/* CỘT 1: Navigation Sidebar (Hidden on mobile, replaced by Bottom Bar) */}
           <TripSidebarNavigation
+            className="hidden lg:flex"
             days={days}
             selectedDayId={selectedDayId}
             onSelectDay={setSelectedDayId}
             isCollapsed={isSidebarCollapsed}
             onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             estimatedBudget={trip?.estimatedBudget}
-            customLists={customLists}
-            onAddNewList={() => setIsCreateListModalOpen(true)}
-            onDeleteCustomList={handleDeleteCustomList}
             activeSection={activeSection}
             onSectionChange={setActiveSection}
           />
@@ -1193,9 +1313,6 @@ export default function TripPlannerPage() {
             >
               {/* BẢNG Ý TƯỞNG */}
               <ExploreGuidesCarousel
-                customLists={customLists}
-                onAddNewList={() => setIsCreateListModalOpen(true)}
-                onDeleteCustomList={handleDeleteCustomList}
                 onViewAll={() => setIsViewAllModalOpen(true)}
               />
 
@@ -1257,9 +1374,12 @@ export default function TripPlannerPage() {
                         setModalTargetDayId(dayId);
                         setIsAddModalOpen(true);
                       }}
-                      onOptimizeRoute={() => {
-                        toast.info('Tính năng Tối ưu lộ trình (PRO) đang được tối ưu.');
-                      }}
+                      routeLegsByFromItemId={routeLegsByDayId[day.id]}
+                      routeVehicle={routeVehicle}
+                      selectedItemId={selectedItemId}
+                      onSelectItem={(itemId) => handleSelectItemFromTimeline(itemId, day.id)}
+                      commentsByItemId={commentsByItemId}
+                      onOpenItemComments={handleOpenItemComments}
                       onAddQuickItem={(dayId, title, startTime, endTime, category) => {
                         const catItem = category ? getCategoryById(category) : undefined;
                         const categoryLabel = catItem ? catItem.name : category;
@@ -1289,6 +1409,7 @@ export default function TripPlannerPage() {
                 <TripBudgetSection
                   tripId={tripId}
                   estimatedBudget={trip?.estimatedBudget}
+                  collaborationVersion={trip?.collaborationVersion ?? 0}
                   members={members}
                   currentUserId={currentUser?.id}
                   onOpenMembersModal={() => setIsMembersModalOpen(true)}
@@ -1300,13 +1421,33 @@ export default function TripPlannerPage() {
 
         {/* CỘT 3: Collaboration Right Panel (Discussion & Interactive Map) */}
         <CollaborationRightPanel
+          className={
+            mobileTab === 'map' || mobileTab === 'poll' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'
+          }
           tripId={tripId}
           currentDay={currentDay}
+          allDays={hydratedDays}
           defaultCenter={
             effectiveLat !== undefined && effectiveLon !== undefined
               ? { latitude: effectiveLat, longitude: effectiveLon }
               : undefined
           }
+          vehicle={routeVehicle}
+          onVehicleChange={setRouteVehicle}
+          routeData={currentDayRoute ?? null}
+          isRouteLoading={isRouteLoading}
+          isRouteError={isRouteError}
+          selectedItemId={selectedItemId}
+          onSelectItem={handleSelectItemFromMap}
+          activeTab={rightPanelTab}
+          onActiveTabChange={(tab) => {
+            setRightPanelTab(tab);
+            if (window.innerWidth < 1024) {
+              setMobileTab(tab === 'map' ? 'map' : 'poll');
+            }
+          }}
+          focusedCommentItemId={focusedCommentItemId}
+          onClearFocusedCommentItem={() => setFocusedCommentItemId(null)}
           voteCards={voteCards}
           placesById={placesById}
           commentsByItemId={commentsByItemId}
@@ -1328,6 +1469,79 @@ export default function TripPlannerPage() {
           onDeleteComment={handleDeleteComment}
         />
       </div>
+
+      {/* Mobile Bottom Navigation Bar (< lg) */}
+      <nav
+        aria-label="Điều hướng di động"
+        className="lg:hidden fixed bottom-0 left-0 right-0 h-14 bg-white border-t border-slate-200 z-40 grid grid-cols-4 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setMobileTab('itinerary');
+            requestAnimationFrame(() => {
+              document.getElementById('itinerary-section')?.scrollIntoView({ behavior: 'smooth' });
+            });
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            mobileTab === 'itinerary' ? 'text-[#FF6500]' : 'text-slate-500'
+          }`}
+        >
+          <Calendar className="h-4 w-4" />
+          <span>Lịch trình</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileTab('poll');
+            setRightPanelTab('poll');
+          }}
+          className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            mobileTab === 'poll' ? 'text-[#FF6500]' : 'text-slate-500'
+          }`}
+        >
+          <div className="relative">
+            <MessageSquare className="h-4 w-4" />
+            {voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length > 0 && (
+              <span className="absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#FF6500] text-white text-[9px] font-bold flex items-center justify-center">
+                {voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length}
+              </span>
+            )}
+          </div>
+          <span>Thảo luận</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileTab('map');
+            setRightPanelTab('map');
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            mobileTab === 'map' ? 'text-[#FF6500]' : 'text-slate-500'
+          }`}
+        >
+          <MapPin className="h-4 w-4" />
+          <span>Bản đồ</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileTab('budget');
+            requestAnimationFrame(() => {
+              document.getElementById('budget-section')?.scrollIntoView({ behavior: 'smooth' });
+            });
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            mobileTab === 'budget' ? 'text-[#FF6500]' : 'text-slate-500'
+          }`}
+        >
+          <Wallet className="h-4 w-4" />
+          <span>Ngân sách</span>
+        </button>
+      </nav>
 
       {/* Modals */}
       <AddItineraryItemModal
@@ -1373,19 +1587,6 @@ export default function TripPlannerPage() {
             runoffDurationSeconds,
             comment,
           });
-        }}
-      />
-
-      <CreateCustomListModal
-        isOpen={isCreateListModalOpen}
-        onClose={() => setIsCreateListModalOpen(false)}
-        onSubmit={(newTitle) => {
-          const newList = {
-            id: `list-${Date.now()}`,
-            title: newTitle,
-          };
-          setCustomLists((prev) => [...prev, newList]);
-          toast.success(`Đã thêm danh mục "${newTitle}" vào danh sách Khám phá!`);
         }}
       />
 

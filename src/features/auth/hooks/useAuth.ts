@@ -16,7 +16,13 @@ export function useCompleteLogin() {
     queryClient.clear();
     setSession(session);
     toast.success('Chào mừng bạn đến với ViGo!');
-    navigate('/home', { replace: true });
+    const redirectPath = sessionStorage.getItem('vigo_post_login_redirect');
+    sessionStorage.removeItem('vigo_post_login_redirect');
+    const safeRedirect =
+      redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//')
+        ? redirectPath
+        : '/home';
+    navigate(safeRedirect, { replace: true });
   };
 }
 

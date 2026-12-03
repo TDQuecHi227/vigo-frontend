@@ -31,6 +31,7 @@ import { toast } from 'sonner';
 interface TripBudgetSectionProps {
   tripId: string;
   estimatedBudget?: number;
+  collaborationVersion?: number;
   members: TripMemberResponse[];
   currentUserId?: string;
   onOpenMembersModal?: () => void;
@@ -48,6 +49,7 @@ const CATEGORY_MAP: Record<ExpenseCategory, { label: string; icon: LucideIcon }>
 export function TripBudgetSection({
   tripId,
   estimatedBudget = 0,
+  collaborationVersion = 0,
   members,
   currentUserId,
   onOpenMembersModal,
@@ -151,12 +153,14 @@ export function TripBudgetSection({
     updateTrip(
       {
         tripId,
-        data: { estimatedBudget: rawNum },
+        data: {
+          estimatedBudget: rawNum,
+          expectedCollaborationVersion: collaborationVersion,
+        },
       },
       {
         onSuccess: () => {
           setIsEditBudgetOpen(false);
-          toast.success('Đã cập nhật ngân sách chuyến đi!');
         },
       }
     );

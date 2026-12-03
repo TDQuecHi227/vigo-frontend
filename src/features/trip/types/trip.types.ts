@@ -2,7 +2,7 @@ export type TripRole = 'ORGANIZER' | 'MEMBER' | 'VIEWER';
 
 export type TripInvitationType = 'EMAIL' | 'LINK';
 
-export type TripInvitationStatus = 'ACTIVE' | 'EXPIRED' | 'ACCEPTED' | 'REVOKED';
+export type TripInvitationStatus = 'ACTIVE' | 'EXPIRED' | 'CONSUMED' | 'REVOKED';
 
 export type EmailDeliveryStatus = 'PENDING' | 'SENT' | 'FAILED' | 'NOT_APPLICABLE';
 
@@ -46,6 +46,30 @@ export interface CreateTripInvitationResponse {
   invitationUrl?: string;
 }
 
+export interface TripInvitationPreviewResponse {
+  tripId: string;
+  tripName: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  estimatedBudget?: number;
+  role: TripRole;
+  type: TripInvitationType;
+  status: TripInvitationStatus;
+  expiresAt?: string;
+  memberCount: number;
+  maxMembers: number;
+  inviterName?: string;
+  alreadyMember: boolean;
+}
+
+export interface AcceptTripInvitationResponse {
+  tripId: string;
+  tripName: string;
+  member: TripMemberResponse;
+  alreadyMember: boolean;
+}
+
 export interface ItineraryItemResponse {
   id: string;
   title: string;
@@ -74,6 +98,7 @@ export interface TripResponse {
   estimatedBudget: number;
   invitations?: TripInvitationResponse[];
   itineraryDays?: ItineraryDayResponse[];
+  collaborationVersion?: number;
   updatedAt?: string;
   // UI Enhancements
   coverUrl?: string;
@@ -98,6 +123,7 @@ export interface UpdateTripRequest {
   startDate?: string;
   endDate?: string;
   estimatedBudget?: number;
+  expectedCollaborationVersion: number;
 }
 
 export interface TripDateRangePreviewRequest {

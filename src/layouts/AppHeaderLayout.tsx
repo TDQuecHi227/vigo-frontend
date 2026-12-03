@@ -4,8 +4,6 @@ import { useAuthStore } from '@/features/auth/stores/authStore';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import {
-  Bell,
-  Search,
   LogOut,
   User,
   ChevronDown,
@@ -20,12 +18,6 @@ export function AppHeaderLayout() {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuthStore();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-
-  const handleNotificationClick = () => {
-    toast.info('Trung tâm thông báo (SSE)', {
-      description: 'Hệ thống thông báo thời gian thực sẽ được kết nối ở Giai đoạn 9.',
-    });
-  };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col text-slate-900">
@@ -54,33 +46,10 @@ export function AppHeaderLayout() {
             </nav>
           </div>
 
-          {/* Omnibox Search Bar */}
-          <div className="hidden sm:flex flex-1 max-w-md mx-4">
-            <div className="relative w-full flex items-center">
-              <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Tìm kiếm chuyến đi, điểm đến du lịch... (⌘K)"
-                className="w-full h-10 pl-10 pr-4 rounded-full bg-slate-100 border border-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#FF6500] focus:outline-none focus:ring-2 focus:ring-[#FF6500]/20 transition-all"
-              />
-            </div>
-          </div>
-
           {/* Action buttons & User Menu */}
           <div className="flex items-center gap-3">
             {isAuthenticated && user ? (
               <>
-                {/* Notification Bell */}
-                <button
-                  type="button"
-                  onClick={handleNotificationClick}
-                  className="relative p-2 rounded-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
-                  aria-label="Thông báo"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FF6500] ring-2 ring-white" />
-                </button>
-
                 {/* User Profile */}
                 <div className="relative">
                   <button
