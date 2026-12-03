@@ -42,6 +42,16 @@ import type {
   VoteResponse,
 } from '../types/vote.types';
 import { getCategoryImage } from '../utils/placeHelpers';
+import {
+  FINANCE_KEYS,
+  getFinanceErrorMessage,
+  useCreateExpense,
+  useDeleteExpense,
+  useTripExpenses,
+  useUpdateExpense,
+} from '@/features/finance/hooks/useFinance';
+import type { CreateExpenseRequest, ExpenseCategory } from '@/features/finance/types/finance.types';
+import { AddExpenseModal } from '@/features/finance/components/AddExpenseModal';
 import { TripPlannerHeader } from '../components/TripPlannerHeader';
 import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
 import { ExploreGuidesCarousel } from '../components/ExploreGuidesCarousel';
@@ -52,7 +62,6 @@ import { EditItineraryItemModal } from '../components/EditItineraryItemModal';
 import { EditTripDateRangeModal } from '../components/EditTripDateRangeModal';
 import { CreatePollModal } from '../components/CreatePollModal';
 import { ViewAllGuidesModal } from '../components/ViewAllGuidesModal';
-import { EditCostModal } from '../components/EditCostModal';
 import { DeleteActivityModal } from '../components/DeleteActivityModal';
 import type { SelectedPlaceData } from '../components/PlaceSearchDropdown';
 import { DEFAULT_COMMUNITY_GUIDES } from '../data/exploreGuidesMock';
@@ -142,6 +151,16 @@ const recalculateReorderedTimes = (
   });
 };
 
+function mapItemCategoryToExpense(category?: string): ExpenseCategory {
+  const c = (category || '').toLowerCase();
+  if (/food|restaurant|cafe|coffee|eat|dining|ăn/.test(c)) return 'FOOD';
+  if (/hotel|lodg|stay|accommodation|resort|homestay/.test(c)) return 'HOTEL';
+  if (/transport|car|taxi|bus|train|flight|grab/.test(c)) return 'TRANSPORT';
+  if (/ticket|attraction|tour|museum/.test(c)) return 'TICKETS';
+  if (/shop|market|mall/.test(c)) return 'SHOPPING';
+  return 'OTHER';
+}
+
 export default function TripPlannerPage() {
   const { tripId = '' } = useParams<{ tripId: string }>();
   const navigate = useNavigate();
@@ -149,6 +168,10 @@ export default function TripPlannerPage() {
   const { data: trip, isLoading: isTripLoading } = useTripById(tripId);
   const { data: members = [] } = useTripMembers(tripId);
   const currentUser = useAuthStore((state) => state.user);
+  const { data: tripExpenses } = useTripExpenses(tripId);
+  const createExpenseMutation = useCreateExpense(tripId);
+  const updateExpenseMutation = useUpdateExpense(tripId);
+  const deleteExpenseMutation = useDeleteExpense(tripId);
 
   // Clear legacy Geoapify area cache if present
   useEffect(() => {
@@ -429,9 +452,12 @@ export default function TripPlannerPage() {
         event.itemId
       ) {
         void refreshItemComments(event.itemId);
+      } else if (event.type === 'FINANCE_UPDATED') {
+        void queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.trip(tripId) });
       } else if (event.type === 'MEMBERSHIP_UPDATED') {
         void queryClient.invalidateQueries({ queryKey: TRIP_KEYS.members(tripId) });
         void queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(tripId) });
+        void queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.trip(tripId) });
         if (event.affectedItemIds && event.affectedItemIds.length > 0) {
           event.affectedItemIds.forEach((id) => {
             void refreshItemVotes(id);
@@ -510,9 +536,20 @@ export default function TripPlannerPage() {
   }, [trip?.destination]);
 
   const hydratedDays: ItineraryDay[] = useMemo(() => {
+    const costByItemId = new Map<string, number>();
+    (tripExpenses ?? []).forEach((exp) => {
+      if (exp.itineraryItemId) {
+        costByItemId.set(
+          exp.itineraryItemId,
+          (costByItemId.get(exp.itineraryItemId) ?? 0) + exp.amount
+        );
+      }
+    });
     return days.map((day) => ({
       ...day,
-      items: (day.items || []).map((item) => {
+      items: (day.items || []).map((rawItem) => {
+        const linkedCost = costByItemId.get(rawItem.id);
+        const item = linkedCost !== undefined ? { ...rawItem, costVND: linkedCost } : rawItem;
         if (item.placeId) {
           const resolved = placesById[item.placeId];
           if (resolved) {
@@ -530,7 +567,65 @@ export default function TripPlannerPage() {
         return item;
       }),
     }));
-  }, [days, placesById]);
+  }, [days, placesById, tripExpenses]);
+
+  const editingLinkedExpense = useMemo(() => {
+    if (!editingCostItem) return null;
+    return (tripExpenses ?? []).find((e) => e.itineraryItemId === editingCostItem.id) ?? null;
+  }, [editingCostItem, tripExpenses]);
+
+  const editingCostDefaults = useMemo(() => {
+    if (!editingCostItem) return undefined;
+    const ownerDay = days.find((d) => (d.items || []).some((it) => it.id === editingCostItem.id));
+    return {
+      description: editingCostItem.placeName || editingCostItem.title || 'Chi phí hoạt động',
+      category: mapItemCategoryToExpense(editingCostItem.category),
+      itineraryItemId: editingCostItem.id,
+      expenseDate: ownerDay?.date,
+    };
+  }, [editingCostItem, days]);
+
+  const canDeleteEditingLinkedExpense =
+    !!editingLinkedExpense &&
+    currentUserRole !== 'VIEWER' &&
+    (currentUserRole === 'ORGANIZER' ||
+      editingLinkedExpense.createdBy === currentUser?.id ||
+      editingLinkedExpense.payerId === currentUser?.id);
+
+  const handleSaveActivityCost = async (payload: CreateExpenseRequest) => {
+    if (currentUserRole === 'VIEWER') {
+      toast.warning('Bạn chỉ có quyền xem, không thể chỉnh sửa chi phí');
+      return;
+    }
+    try {
+      if (editingLinkedExpense) {
+        await updateExpenseMutation.mutateAsync({
+          expenseId: editingLinkedExpense.id,
+          data: payload,
+        });
+        toast.success('Đã cập nhật chi phí thành công');
+      } else {
+        await createExpenseMutation.mutateAsync(payload);
+        toast.success('Đã thêm chi phí thành công!');
+      }
+      setEditingCostItem(null);
+    } catch (err) {
+      toast.error(getFinanceErrorMessage(err, 'Không thể lưu chi phí'));
+    }
+  };
+
+  const handleDeleteActivityCost = async () => {
+    if (!editingCostItem || currentUserRole === 'VIEWER') return;
+    const linked = (tripExpenses ?? []).filter((e) => e.itineraryItemId === editingCostItem.id);
+    if (linked.length === 0) return;
+    try {
+      await Promise.all(linked.map((e) => deleteExpenseMutation.mutateAsync(e.id)));
+      toast.info('Đã xóa chi phí');
+      setEditingCostItem(null);
+    } catch (err) {
+      toast.error(getFinanceErrorMessage(err, 'Không thể xóa chi phí'));
+    }
+  };
 
   const voteCards: VoteCardViewModel[] = useMemo(() => {
     const cards: VoteCardViewModel[] = [];
@@ -1617,6 +1712,7 @@ export default function TripPlannerPage() {
                   collaborationVersion={trip?.collaborationVersion ?? 0}
                   members={members}
                   currentUserId={currentUser?.id}
+                  currentUserRole={currentUserRole}
                   onOpenMembersModal={() => setIsMembersModalOpen(true)}
                 />
               </div>
@@ -1807,25 +1903,21 @@ export default function TripPlannerPage() {
         }}
       />
 
-      <EditCostModal
+      <AddExpenseModal
         isOpen={!!editingCostItem}
         onClose={() => setEditingCostItem(null)}
-        item={editingCostItem}
-        onSaveCost={(itemId, newCost) => {
-          setDays((prevDays) =>
-            prevDays.map((d) => ({
-              ...d,
-              items: (d.items || []).map((it) =>
-                it.id === itemId ? { ...it, costVND: newCost } : it
-              ),
-            }))
-          );
-          if (newCost !== undefined) {
-            toast.success('Đã cập nhật chi phí thành công');
-          } else {
-            toast.info('Đã xóa chi phí');
-          }
-        }}
+        members={members}
+        currentUserId={currentUser?.id}
+        initialExpense={editingLinkedExpense}
+        defaultValues={editingCostDefaults}
+        readOnly={!!editingLinkedExpense && !canDeleteEditingLinkedExpense}
+        isSubmitting={
+          createExpenseMutation.isPending ||
+          updateExpenseMutation.isPending ||
+          deleteExpenseMutation.isPending
+        }
+        onSubmit={handleSaveActivityCost}
+        onDelete={canDeleteEditingLinkedExpense ? handleDeleteActivityCost : undefined}
       />
       <TripMembersModal
         tripId={tripId}

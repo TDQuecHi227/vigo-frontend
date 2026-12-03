@@ -1,12 +1,30 @@
-import { useState, useMemo, useEffect } from 'react';
-import type { Expense, ExpenseCategory } from '@/features/finance/types/finance.types';
-import type { TripMemberResponse } from '@/features/trip/types/trip.types';
+import { useState, useMemo } from 'react';
+import type {
+  CreateExpenseRequest,
+  Expense,
+  ExpenseCategory,
+  SuggestedTransfer,
+} from '@/features/finance/types/finance.types';
+import {
+  getFinanceErrorMessage,
+  useConfirmSettlement,
+  useCreateExpense,
+  useCreateSettlement,
+  useDeleteExpense,
+  useRejectSettlement,
+  useTripBalances,
+  useTripExpenses,
+  useTripSettlements,
+  useUpdateExpense,
+} from '@/features/finance/hooks/useFinance';
+import type { TripMemberResponse, TripRole } from '@/features/trip/types/trip.types';
 import { AddExpenseModal } from '@/features/finance/components/AddExpenseModal';
 import { SettlementBoard } from '@/features/finance/components/SettlementBoard';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { useUpdateTrip } from '@/features/trip/hooks/useTrips';
 import {
+  ArrowLeft,
   Plus,
   Pencil,
   Receipt,
@@ -34,6 +52,7 @@ interface TripBudgetSectionProps {
   collaborationVersion?: number;
   members: TripMemberResponse[];
   currentUserId?: string;
+  currentUserRole?: TripRole;
   onOpenMembersModal?: () => void;
 }
 
@@ -52,34 +71,32 @@ export function TripBudgetSection({
   collaborationVersion = 0,
   members,
   currentUserId,
+  currentUserRole,
   onOpenMembersModal,
 }: TripBudgetSectionProps) {
   const { mutate: updateTrip } = useUpdateTrip();
 
-  // Storage key for expenses
-  const storageKey = `vigo_expenses_${tripId}`;
-  const [expenses, setExpenses] = useState<Expense[]>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed: Expense[] = JSON.parse(saved);
-        return parsed.filter(
-          (e) => e.id !== 'exp-1' && e.id !== 'exp-2' && e.id !== 'exp-havana'
-        );
-      }
-    } catch {
-      /* ignore localStorage read error */
-    }
-    return [];
-  });
+  const { data: expenseData, isLoading: isExpensesLoading } = useTripExpenses(tripId);
+  const { data: balances, isLoading: isBalancesLoading } = useTripBalances(tripId);
+  const { data: settlementData } = useTripSettlements(tripId);
+  const expenses = useMemo(() => expenseData ?? [], [expenseData]);
+  const settlements = useMemo(() => settlementData ?? [], [settlementData]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(expenses));
-    } catch {
-      /* ignore localStorage write error */
-    }
-  }, [expenses, storageKey]);
+  const createExpense = useCreateExpense(tripId);
+  const updateExpense = useUpdateExpense(tripId);
+  const deleteExpense = useDeleteExpense(tripId);
+  const createSettlement = useCreateSettlement(tripId);
+  const confirmSettlement = useConfirmSettlement(tripId);
+  const rejectSettlement = useRejectSettlement(tripId);
+
+  const canWrite = currentUserRole !== 'VIEWER';
+  const canModifyExpense = (exp: Expense) =>
+    canWrite &&
+    (currentUserRole === 'ORGANIZER' ||
+      exp.createdBy === currentUserId ||
+      exp.payerId === currentUserId);
+
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   // UI state
   const [isExpensesCollapsed, setIsExpensesCollapsed] = useState(false);
@@ -88,6 +105,8 @@ export function TripBudgetSection({
   // Modals
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isSettlementOpen, setIsSettlementOpen] = useState(false);
+  const [payingTransfer, setPayingTransfer] = useState<SuggestedTransfer | null>(null);
+  const [isHistoryView, setIsHistoryView] = useState(false);
   const [isEditBudgetOpen, setIsEditBudgetOpen] = useState(false);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [newBudgetInput, setNewBudgetInput] = useState(
@@ -100,8 +119,8 @@ export function TripBudgetSection({
   };
 
   const totalSpent = useMemo(
-    () => expenses.reduce((sum, e) => sum + e.amount, 0),
-    [expenses]
+    () => balances?.totalSpent ?? expenses.reduce((sum, e) => sum + e.amount, 0),
+    [balances, expenses]
   );
 
   const formatCurrency = (val: number) => {
@@ -121,9 +140,9 @@ export function TripBudgetSection({
   const sortedExpenses = useMemo(() => {
     const list = [...expenses];
     if (sortOption === 'DATE_DESC') {
-      list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      list.sort((a, b) => new Date(b.expenseDate).getTime() - new Date(a.expenseDate).getTime());
     } else if (sortOption === 'DATE_ASC') {
-      list.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      list.sort((a, b) => new Date(a.expenseDate).getTime() - new Date(b.expenseDate).getTime());
     } else if (sortOption === 'AMOUNT_DESC') {
       list.sort((a, b) => b.amount - a.amount);
     } else if (sortOption === 'AMOUNT_ASC') {
@@ -132,16 +151,62 @@ export function TripBudgetSection({
     return list;
   }, [expenses, sortOption]);
 
-  const handleAddExpense = (newExp: Expense) => {
-    setExpenses((prev) => [newExp, ...prev]);
-  };
-
-  const handleDeleteExpense = (id: string, title: string) => {
-    if (confirm(`Bạn có chắc muốn xóa khoản chi "${title}" không?`)) {
-      setExpenses((prev) => prev.filter((e) => e.id !== id));
-      toast.success('Đã xóa khoản chi');
+  const handleSubmitExpense = async (payload: CreateExpenseRequest) => {
+    try {
+      if (editingExpense) {
+        await updateExpense.mutateAsync({ expenseId: editingExpense.id, data: payload });
+        toast.success('Đã cập nhật khoản chi');
+      } else {
+        await createExpense.mutateAsync(payload);
+        toast.success('Đã thêm khoản chi thành công!');
+      }
+      setIsAddExpenseOpen(false);
+      setEditingExpense(null);
+    } catch (err) {
+      toast.error(getFinanceErrorMessage(err, 'Không thể lưu khoản chi'));
     }
   };
+
+  const handleDeleteExpense = async (id: string, title: string) => {
+    if (!confirm(`Bạn có chắc muốn xóa khoản chi "${title}" không?`)) return;
+    try {
+      await deleteExpense.mutateAsync(id);
+      toast.success('Đã xóa khoản chi');
+    } catch (err) {
+      toast.error(getFinanceErrorMessage(err, 'Không thể xóa khoản chi'));
+    }
+  };
+
+  const handleCreateSettlement = async (t: SuggestedTransfer) => {
+    try {
+      await createSettlement.mutateAsync({
+        fromMemberId: t.fromUserId,
+        toMemberId: t.toUserId,
+        amount: t.amount,
+      });
+      setPayingTransfer(null);
+      toast.success('Đã ghi nhận chuyển khoản, chờ người nhận xác nhận');
+    } catch (err) {
+      toast.error(getFinanceErrorMessage(err, 'Không thể ghi nhận giao dịch'));
+    }
+  };
+
+  const handleResolveSettlement = async (id: string, action: 'confirm' | 'reject') => {
+    try {
+      if (action === 'confirm') {
+        await confirmSettlement.mutateAsync(id);
+        toast.success('Đã xác nhận nhận tiền');
+      } else {
+        await rejectSettlement.mutateAsync(id);
+        toast.info('Đã từ chối yêu cầu quyết toán');
+      }
+    } catch (err) {
+      toast.error(getFinanceErrorMessage(err, 'Không thể xử lý yêu cầu quyết toán'));
+    }
+  };
+
+  const isSettlementBusy =
+    createSettlement.isPending || confirmSettlement.isPending || rejectSettlement.isPending;
 
   const handleSaveBudget = (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,14 +252,19 @@ export function TripBudgetSection({
           Lập ngân sách
         </h2>
 
-        <button
-          type="button"
-          onClick={() => setIsAddExpenseOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#FF6500] hover:bg-[#E55A00] text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Thêm chi phí</span>
-        </button>
+        {canWrite && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingExpense(null);
+              setIsAddExpenseOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#FF6500] hover:bg-[#E55A00] text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Thêm chi phí</span>
+          </button>
+        )}
       </div>
 
       {/* 2. Main Budget Card */}
@@ -204,6 +274,25 @@ export function TripBudgetSection({
           <div className="text-3xl sm:text-[40px] font-black text-slate-900 tracking-tight">
             {formatCurrency(totalSpent > 0 ? totalSpent : estimatedBudget || 0)}
           </div>
+
+          {balances && (
+            <div className="flex items-center gap-4 flex-wrap text-xs font-semibold text-slate-600">
+              <span>
+                Số dư của bạn:{' '}
+                <span
+                  className={`font-bold ${balances.myNetBalance > 0
+                    ? 'text-emerald-600'
+                    : balances.myNetBalance < 0
+                      ? 'text-red-600'
+                      : 'text-slate-900'
+                    }`}
+                >
+                  {balances.myNetBalance > 0 ? '+' : ''}
+                  {formatCurrency(balances.myNetBalance)}
+                </span>
+              </span>
+            </div>
+          )}
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
@@ -278,7 +367,7 @@ export function TripBudgetSection({
           <select
             value={sortOption}
             onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
-            className="font-bold text-slate-800 bg-transparent border-0 cursor-pointer focus:outline-none focus:ring-0 pr-2 hover:text-orange-600 transition-colors text-xs"
+            className="font-bold text-[#212529] bg-transparent border-0 cursor-pointer focus:outline-none focus:ring-0 pr-2 hover:text-black transition-colors text-xs"
           >
             <option value="DATE_DESC">Ngày (mới nhất trước)</option>
             <option value="DATE_ASC">Ngày (cũ nhất trước)</option>
@@ -291,7 +380,9 @@ export function TripBudgetSection({
       {/* 4. Expense Items List */}
       {!isExpensesCollapsed && (
         <div className="space-y-2.5">
-          {sortedExpenses.length === 0 ? (
+          {isExpensesLoading ? (
+            <div className="p-8 text-center text-xs text-slate-400">Đang tải khoản chi...</div>
+          ) : sortedExpenses.length === 0 ? (
             <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 space-y-1">
               <DollarSign className="h-6 w-6 text-slate-300 mx-auto" />
               <p className="font-semibold text-slate-600">Chưa có khoản chi nào.</p>
@@ -304,11 +395,16 @@ export function TripBudgetSection({
               const payer = members.find((m) => m.userId === exp.payerId);
               const payerName = payer?.displayName || exp.payerName || 'TH';
               const initial = payerName.charAt(0).toUpperCase();
+              const editable = canModifyExpense(exp);
 
               return (
                 <div
                   key={exp.id}
-                  className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 transition-all flex items-center justify-between gap-3 group/item shadow-2xs"
+                  onClick={() => {
+                    setEditingExpense(exp);
+                    setIsAddExpenseOpen(true);
+                  }}
+                  className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 transition-all flex items-center justify-between gap-3 group/item shadow-2xs cursor-pointer"
                 >
                   {/* Left: Icon + Title + Date/Category */}
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -318,10 +414,10 @@ export function TripBudgetSection({
 
                     <div className="min-w-0">
                       <h4 className="text-sm font-bold text-slate-900 truncate">
-                        {exp.title}
+                        {exp.description}
                       </h4>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        {formatDateDisplay(exp.date)} • {catInfo.label}
+                        {formatDateDisplay(exp.expenseDate)} • {catInfo.label}
                       </p>
                     </div>
                   </div>
@@ -342,14 +438,19 @@ export function TripBudgetSection({
                       {initial}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteExpense(exp.id, exp.title)}
-                      className="p-1 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors opacity-0 group-hover/item:opacity-100"
-                      title="Xóa khoản chi"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {editable && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDeleteExpense(exp.id, exp.description);
+                        }}
+                        className="p-1 text-slate-300 hover:text-red-500 transition-colors opacity-0 group-hover/item:opacity-100 cursor-pointer"
+                        title="Xóa khoản chi"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -358,33 +459,78 @@ export function TripBudgetSection({
         </div>
       )}
 
-      {/* MODAL: Thêm chi phí */}
+      {/* MODAL: Thêm / sửa / xem chi phí */}
       <AddExpenseModal
-        tripId={tripId}
         isOpen={isAddExpenseOpen}
-        onClose={() => setIsAddExpenseOpen(false)}
+        onClose={() => {
+          setIsAddExpenseOpen(false);
+          setEditingExpense(null);
+        }}
         members={members}
         currentUserId={currentUserId}
-        onAddExpense={handleAddExpense}
+        initialExpense={editingExpense}
+        readOnly={!!editingExpense && !canModifyExpense(editingExpense)}
+        isSubmitting={createExpense.isPending || updateExpense.isPending}
+        onSubmit={handleSubmitExpense}
       />
 
       {/* MODAL: Bảng quyết toán Số dư nhóm */}
       <Modal
         isOpen={isSettlementOpen}
-        onClose={() => setIsSettlementOpen(false)}
-        maxWidth="lg"
+        onClose={() => {
+          setPayingTransfer(null);
+          setIsHistoryView(false);
+          setIsSettlementOpen(false);
+        }}
+        maxWidth="md"
+        className="!max-w-[500px]"
         title={
-          <div className="flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-[#FF6500]" />
-            <span className="text-lg font-bold text-slate-900">Số Dư Nhóm & Quyết Toán</span>
-          </div>
+          payingTransfer ? (
+            <div className="relative flex items-center justify-center pl-12">
+              <button
+                type="button"
+                onClick={() => setPayingTransfer(null)}
+                className="absolute left-0 p-1.5 rounded-full hover:bg-slate-100 text-[#212529] cursor-pointer"
+                aria-label="Quay lại"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <span className="text-lg font-bold text-[#212529]">Thanh toán</span>
+            </div>
+          ) : isHistoryView ? (
+            <div className="relative flex items-center justify-center pl-12">
+              <button
+                type="button"
+                onClick={() => setIsHistoryView(false)}
+                className="absolute left-0 p-1.5 rounded-full hover:bg-slate-100 text-[#212529] cursor-pointer"
+                aria-label="Quay lại"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <span className="text-lg font-bold text-[#212529]">Số dư đã thanh toán</span>
+            </div>
+          ) : (
+            <div className="pl-12 text-center">
+              <span className="text-lg font-bold text-[#212529]">Số dư nhóm</span>
+            </div>
+          )
         }
       >
         <div className="space-y-4 pt-1">
           <SettlementBoard
-            expenses={expenses}
-            members={members}
+            balances={balances}
+            settlements={settlements}
             currentUserId={currentUserId}
+            currentUserRole={currentUserRole}
+            isLoading={isBalancesLoading}
+            isBusy={isSettlementBusy}
+            payingTransfer={payingTransfer}
+            onSelectPayingTransfer={setPayingTransfer}
+            isHistoryView={isHistoryView}
+            onOpenHistory={() => setIsHistoryView(true)}
+            onCreateSettlement={(t) => void handleCreateSettlement(t)}
+            onConfirmSettlement={(id) => void handleResolveSettlement(id, 'confirm')}
+            onRejectSettlement={(id) => void handleResolveSettlement(id, 'reject')}
           />
         </div>
       </Modal>

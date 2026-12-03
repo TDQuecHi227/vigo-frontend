@@ -1,299 +1,660 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import type { Expense, ExpenseCategory, SplitMethod } from '../types/finance.types';
+import type { CreateExpenseRequest, Expense, ExpenseCategory } from '../types/finance.types';
 import type { TripMemberResponse } from '@/features/trip/types/trip.types';
 import { formatVND } from '@/utils/formatters';
+import { parseVndInput, previewEqual } from '../utils/splitPreview';
 import {
-  DollarSign,
-  Utensils,
+  ArrowLeft,
+  Bed,
+  Bus,
   Car,
-  Building,
-  Ticket,
-  ShoppingBag,
-  MoreHorizontal,
   Check,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Fuel,
+  Landmark,
+  Plane,
+  Receipt,
+  ShoppingBag,
+  ShoppingCart,
+  Ticket,
+  User,
   Users,
+  Utensils,
+  Wine,
   type LucideIcon,
 } from 'lucide-react';
-import { toast } from 'sonner';
 
 interface AddExpenseModalProps {
-  tripId: string;
   isOpen: boolean;
   onClose: () => void;
   members: TripMemberResponse[];
   currentUserId?: string;
-  onAddExpense: (expense: Expense) => void;
+  initialExpense?: Expense | null;
+  defaultValues?: {
+    description?: string;
+    category?: ExpenseCategory;
+    itineraryItemId?: string;
+    expenseDate?: string;
+  };
+  isSubmitting?: boolean;
+  readOnly?: boolean;
+  onSubmit: (payload: CreateExpenseRequest) => Promise<void> | void;
+  onDelete?: () => Promise<void> | void;
 }
 
-const CATEGORIES: Array<{ key: ExpenseCategory; label: string; icon: LucideIcon }> = [
-  { key: 'FOOD', label: 'Ăn uống', icon: Utensils },
-  { key: 'TRANSPORT', label: 'Di chuyển', icon: Car },
-  { key: 'HOTEL', label: 'Lưu trú', icon: Building },
-  { key: 'TICKETS', label: 'Vé tham quan', icon: Ticket },
-  { key: 'SHOPPING', label: 'Mua sắm', icon: ShoppingBag },
-  { key: 'OTHER', label: 'Khác', icon: MoreHorizontal },
+type CategoryTileKey =
+  | 'ACTIVITY'
+  | 'FLIGHT'
+  | 'HOTEL'
+  | 'CAR_RENTAL'
+  | 'TRANSIT'
+  | 'FOOD'
+  | 'DRINKS'
+  | 'SIGHTSEEING'
+  | 'SHOPPING'
+  | 'GAS'
+  | 'GROCERIES'
+  | 'OTHER';
+
+type ParticipantMode = 'ALL' | 'CUSTOM_MEMBERS' | 'NONE';
+
+const CATEGORY_TILES: Array<{
+  key: CategoryTileKey;
+  label: string;
+  beCategory: ExpenseCategory;
+  icon: LucideIcon;
+}> = [
+  { key: 'FLIGHT', label: 'Chuyến bay', beCategory: 'TRANSPORT', icon: Plane },
+  { key: 'HOTEL', label: 'Chỗ ở', beCategory: 'HOTEL', icon: Bed },
+  { key: 'CAR_RENTAL', label: 'Xe thuê', beCategory: 'TRANSPORT', icon: Car },
+  { key: 'TRANSIT', label: 'Phương tiện công cộng', beCategory: 'TRANSPORT', icon: Bus },
+  { key: 'FOOD', label: 'Ẩm thực', beCategory: 'FOOD', icon: Utensils },
+  { key: 'DRINKS', label: 'Đồ uống', beCategory: 'FOOD', icon: Wine },
+  { key: 'SIGHTSEEING', label: 'Tham quan', beCategory: 'TICKETS', icon: Landmark },
+  { key: 'ACTIVITY', label: 'Hoạt động', beCategory: 'TICKETS', icon: Ticket },
+  { key: 'SHOPPING', label: 'Mua sắm', beCategory: 'SHOPPING', icon: ShoppingBag },
+  { key: 'GAS', label: 'Xăng', beCategory: 'TRANSPORT', icon: Fuel },
+  { key: 'GROCERIES', label: 'Hàng tạp hóa', beCategory: 'SHOPPING', icon: ShoppingCart },
+  { key: 'OTHER', label: 'Khác', beCategory: 'OTHER', icon: Receipt },
 ];
 
+const BE_TO_TILE: Record<ExpenseCategory, CategoryTileKey> = {
+  TICKETS: 'ACTIVITY',
+  FOOD: 'FOOD',
+  HOTEL: 'HOTEL',
+  TRANSPORT: 'TRANSIT',
+  SHOPPING: 'SHOPPING',
+  OTHER: 'OTHER',
+};
+
+function memberName(m: TripMemberResponse) {
+  return m.displayName?.trim() || m.email?.split('@')[0] || '';
+}
+
 export function AddExpenseModal({
-  tripId,
   isOpen,
   onClose,
   members,
   currentUserId,
-  onAddExpense,
+  initialExpense,
+  defaultValues,
+  isSubmitting = false,
+  readOnly = false,
+  onSubmit,
+  onDelete,
 }: AddExpenseModalProps) {
-  const [title, setTitle] = useState('');
-  const [amountInput, setAmountInput] = useState('');
-  const [category, setCategory] = useState<ExpenseCategory>('FOOD');
-  const [payerId, setPayerId] = useState(currentUserId || (members[0]?.userId ?? ''));
-  const splitMethod: SplitMethod = 'EQUAL';
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>(
-    members.map((m) => m.userId)
-  );
+  const [pickingCategory, setPickingCategory] = useState(false);
+  const isEdit = !!initialExpense;
 
-  const amountNumber = parseInt(amountInput.replace(/\D/g, '') || '0', 10);
-
-  const toggleMemberSelection = (userId: string) => {
-    if (selectedUserIds.includes(userId)) {
-      if (selectedUserIds.length === 1) {
-        toast.error('Phải có ít nhất 1 người tham gia chia tiền');
-        return;
-      }
-      setSelectedUserIds(selectedUserIds.filter((id) => id !== userId));
-    } else {
-      setSelectedUserIds([...selectedUserIds, userId]);
-    }
-  };
-
-  const selectAllMembers = () => {
-    setSelectedUserIds(members.map((m) => m.userId));
-  };
-
-  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawValue = e.target.value.replace(/\D/g, '');
-    setAmountInput(rawValue ? new Intl.NumberFormat('vi-VN').format(parseInt(rawValue, 10)) : '');
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      toast.error('Vui lòng nhập tên khoản chi');
-      return;
-    }
-    if (amountNumber <= 0) {
-      toast.error('Vui lòng nhập số tiền hợp lệ lớn hơn 0');
-      return;
-    }
-    if (selectedUserIds.length === 0) {
-      toast.error('Vui lòng chọn ít nhất 1 người chia tiền');
-      return;
-    }
-
-    const payer = members.find((m) => m.userId === payerId);
-    const payerName = payer?.displayName || payer?.email?.split('@')[0] || 'Người chi';
-
-    const sharePerPerson = Math.round(amountNumber / selectedUserIds.length);
-
-    const participants = selectedUserIds.map((uId) => {
-      const mem = members.find((m) => m.userId === uId);
-      return {
-        userId: uId,
-        displayName: mem?.displayName || mem?.email?.split('@')[0] || 'Thành viên',
-        avatarUrl: mem?.avatarUrl,
-        shareAmount: sharePerPerson,
-      };
-    });
-
-    const newExpense: Expense = {
-      id: `exp-${Date.now()}`,
-      tripId,
-      title: title.trim(),
-      amount: amountNumber,
-      category,
-      payerId,
-      payerName,
-      date: new Date().toISOString().split('T')[0],
-      splitMethod,
-      participants,
-      createdAt: new Date().toISOString(),
-    };
-
-    onAddExpense(newExpense);
-    toast.success('Đã thêm khoản chi thành công!', {
-      description: `"${title}" - ${formatVND(amountNumber)}`,
-    });
-    // Reset form
-    setTitle('');
-    setAmountInput('');
+  const handleClose = () => {
+    setPickingCategory(false);
     onClose();
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       maxWidth="md"
+      className="!max-w-[460px] !overflow-visible"
       title={
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#FF6500]">
-            <DollarSign className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-slate-900 leading-snug">
-              Thêm Khoản Chi Tiêu Mới
-            </h3>
-            <p className="text-xs text-slate-500 font-normal">
-              Ghi nhận chi phí chung và tự động tính toán bù trừ công nợ nhóm
-            </p>
-          </div>
+        <div className="relative flex items-center justify-center py-0.5 pl-12">
+          {pickingCategory && (
+            <button
+              type="button"
+              onClick={() => setPickingCategory(false)}
+              className="absolute left-0 p-1.5 rounded-full hover:bg-slate-100 text-[#212529] cursor-pointer"
+              aria-label="Quay lại"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          <h3 className="text-lg font-bold text-[#212529]">
+            {pickingCategory
+              ? 'Chọn danh mục'
+              : readOnly
+                ? 'Chi tiết chi phí'
+                : isEdit
+                  ? 'Chỉnh sửa chi phí'
+                  : 'Thêm chi phí'}
+          </h3>
         </div>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-        {/* Title & Amount */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-800">
-              Tên khoản chi <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Vd: Ăn tối hải sản Năm Đảnh"
-              className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-            />
-          </div>
+      {isOpen && (
+        <ExpenseFormBody
+          key={`${initialExpense?.id ?? defaultValues?.itineraryItemId ?? 'new'}-${isOpen}`}
+          onClose={handleClose}
+          members={members}
+          currentUserId={currentUserId}
+          initialExpense={initialExpense}
+          defaultValues={defaultValues}
+          isSubmitting={isSubmitting}
+          readOnly={readOnly}
+          pickingCategory={pickingCategory}
+          setPickingCategory={setPickingCategory}
+          onSubmit={onSubmit}
+          onDelete={onDelete}
+        />
+      )}
+    </Modal>
+  );
+}
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-800">
-              Số tiền (VNĐ) <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                required
-                value={amountInput}
-                onChange={handleAmountChange}
-                placeholder="0"
-                className="w-full text-sm font-bold text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-              />
-              <span className="absolute right-3.5 top-2.5 text-xs font-bold text-slate-400">
-                đ
-              </span>
-            </div>
-          </div>
-        </div>
+type FormBodyProps = Omit<AddExpenseModalProps, 'isOpen'> & {
+  pickingCategory: boolean;
+  setPickingCategory: (v: boolean) => void;
+};
 
-        {/* Category Selector */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800">Danh mục chi tiêu</label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            {CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
-              const isSelected = category === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => setCategory(cat.key)}
-                  className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-xs font-semibold transition-all ${
-                    isSelected
-                      ? 'border-[#FF6500] bg-orange-50/60 text-[#FF6500] shadow-xs'
-                      : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 mb-1" />
-                  <span className="text-[11px] truncate w-full text-center">{cat.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+function ExpenseFormBody({
+  onClose,
+  members,
+  currentUserId,
+  initialExpense,
+  defaultValues,
+  isSubmitting,
+  readOnly = false,
+  pickingCategory,
+  setPickingCategory,
+  onSubmit,
+  onDelete,
+}: FormBodyProps) {
+  const [amountInput, setAmountInput] = useState(
+    initialExpense ? new Intl.NumberFormat('vi-VN').format(initialExpense.amount) : ''
+  );
+  const [categoryTile, setCategoryTile] = useState<CategoryTileKey>(() => {
+    const beCat = initialExpense?.category ?? defaultValues?.category;
+    return beCat ? BE_TO_TILE[beCat] : 'ACTIVITY';
+  });
+  const [title, setTitle] = useState(
+    initialExpense?.description ?? defaultValues?.description ?? ''
+  );
+  const [payerId, setPayerId] = useState(
+    initialExpense?.payerId ?? currentUserId ?? members[0]?.userId ?? ''
+  );
+  const [expenseDate, setExpenseDate] = useState(() =>
+    (initialExpense?.expenseDate ?? defaultValues?.expenseDate ?? new Date().toISOString()).slice(
+      0,
+      10
+    )
+  );
+  const [payerDropdownOpen, setPayerDropdownOpen] = useState(false);
+  const payerDropdownRef = useRef<HTMLDivElement>(null);
+  const [participantDropdownOpen, setParticipantDropdownOpen] = useState(false);
+  const participantDropdownRef = useRef<HTMLDivElement>(null);
 
-        {/* Payer Selection */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800">Ai là người thanh toán?</label>
-          <select
-            value={payerId}
-            onChange={(e) => setPayerId(e.target.value)}
-            className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 font-medium text-slate-800"
-          >
-            {members.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.displayName || m.email?.split('@')[0]} {m.userId === currentUserId ? '(Bạn)' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
+  useEffect(() => {
+    if (!payerDropdownOpen && !participantDropdownOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (payerDropdownRef.current && !payerDropdownRef.current.contains(target)) {
+        setPayerDropdownOpen(false);
+      }
+      if (participantDropdownRef.current && !participantDropdownRef.current.contains(target)) {
+        setParticipantDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [payerDropdownOpen, participantDropdownOpen]);
 
-        {/* Participants & Split Calculation */}
-        <div className="space-y-2 pt-1 border-t border-slate-100">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-[#FF6500]" />
-              Người cùng chia ({selectedUserIds.length}/{members.length})
-            </span>
+  const [participantMode, setParticipantMode] = useState<ParticipantMode>(() => {
+    if (!initialExpense || members.length === 0) return 'ALL';
+    if (
+      initialExpense.shares.length === 1 &&
+      initialExpense.shares[0].memberId === initialExpense.payerId &&
+      members.length > 1
+    ) {
+      return 'NONE';
+    }
+    if (initialExpense.shares.length !== members.length) {
+      return 'CUSTOM_MEMBERS';
+    }
+    return 'ALL';
+  });
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>(() => {
+    if (initialExpense && initialExpense.shares.length > 0) {
+      const ids = new Set(initialExpense.shares.map((s) => s.memberId));
+      const ordered = members.filter((m) => ids.has(m.userId)).map((m) => m.userId);
+      if (ordered.length > 0) return ordered;
+    }
+    return members.map((m) => m.userId);
+  });
+
+  const activeCategory =
+    CATEGORY_TILES.find((c) => c.key === categoryTile) ?? CATEGORY_TILES[7];
+  const CategoryIcon = activeCategory.icon;
+
+  const amountNumber = parseVndInput(amountInput);
+  const effectiveMembers =
+    participantMode === 'ALL'
+      ? members
+      : members.filter((m) => selectedUserIds.includes(m.userId));
+  const equalPreview = previewEqual(amountNumber, effectiveMembers.length);
+
+  const toggleMember = (userId: string) => {
+    if (selectedUserIds.includes(userId)) {
+      setSelectedUserIds(selectedUserIds.filter((id) => id !== userId));
+    } else {
+      setSelectedUserIds([...selectedUserIds, userId]);
+    }
+  };
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, '');
+    setAmountInput(raw ? new Intl.NumberFormat('vi-VN').format(parseInt(raw, 10)) : '');
+  };
+
+  const canSubmit =
+    !isSubmitting &&
+    title.trim().length > 0 &&
+    amountNumber > 0 &&
+    (participantMode !== 'CUSTOM_MEMBERS' || effectiveMembers.length > 0);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (readOnly || !canSubmit) {
+      return;
+    }
+    const isoDate = new Date(`${expenseDate}T12:00:00.000Z`).toISOString();
+
+    const payload: CreateExpenseRequest = {
+      description: title.trim(),
+      amount: amountNumber,
+      payerId,
+      splitMethod: 'EQUAL',
+      category: activeCategory.beCategory,
+      expenseDate: isoDate,
+      itineraryItemId:
+        initialExpense?.itineraryItemId ?? defaultValues?.itineraryItemId ?? undefined,
+      participantIds:
+        participantMode === 'NONE'
+          ? payerId
+            ? [payerId]
+            : members.slice(0, 1).map((m) => m.userId)
+          : participantMode === 'ALL'
+            ? members.map((m) => m.userId)
+            : effectiveMembers.map((m) => m.userId),
+    };
+    await onSubmit(payload);
+  };
+
+  if (pickingCategory) {
+    return (
+      <div className="grid grid-cols-4 gap-2.5 pt-2">
+        {CATEGORY_TILES.map((cat) => {
+          const Icon = cat.icon;
+          const isSelected = cat.key === categoryTile;
+          return (
             <button
+              key={cat.key}
               type="button"
-              onClick={selectAllMembers}
-              className="text-[11px] font-semibold text-orange-600 hover:underline"
+              onClick={() => {
+                setCategoryTile(cat.key);
+                setPickingCategory(false);
+              }}
+              className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-[#E9ECEF] border-[#495057] text-[#212529]'
+                  : 'bg-[#F1F3F5] border-transparent hover:bg-[#E9ECEF] text-[#495057]'
+              }`}
             >
-              Chọn tất cả
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto pr-1">
-            {members.map((m) => {
-              const isSelected = selectedUserIds.includes(m.userId);
-              const name = m.displayName || m.email?.split('@')[0] || 'Thành viên';
-              return (
-                <button
-                  key={m.userId}
-                  type="button"
-                  onClick={() => toggleMemberSelection(m.userId)}
-                  className={`p-2 rounded-xl border text-left flex items-center justify-between gap-1.5 transition-all text-xs ${
-                    isSelected
-                      ? 'border-orange-500 bg-orange-50/40 text-slate-900 font-bold'
-                      : 'border-slate-200 text-slate-500 hover:border-slate-300'
-                  }`}
-                >
-                  <span className="truncate">{name}</span>
-                  {isSelected && <Check className="h-3.5 w-3.5 text-[#FF6500] shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Real-time Calculation Summary */}
-          {amountNumber > 0 && selectedUserIds.length > 0 && (
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
-              <span className="text-slate-600 font-medium">Mỗi người chịu phần:</span>
-              <span className="font-extrabold text-[#FF6500] text-sm">
-                {formatVND(Math.round(amountNumber / selectedUserIds.length))}
+              <Icon className="h-5 w-5 text-[#495057]" />
+              <span className="text-[11px] font-medium text-[#212529] text-center leading-tight">
+                {cat.label}
               </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3 pt-1">
+      <div className="space-y-3">
+        {/* Hàng 1: Số tiền */}
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-[#495057]">
+          <span className="text-sm font-bold text-[#212529] select-none">₫</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            required
+            disabled={readOnly}
+            value={amountInput}
+            onChange={handleAmountChange}
+            placeholder="0"
+            className="w-full text-sm font-normal text-[#212529] placeholder:text-slate-400 focus:outline-none disabled:bg-transparent"
+          />
+        </div>
+
+        {/* Hàng 2: Danh mục hoạt động */}
+        <button
+          type="button"
+          disabled={readOnly}
+          onClick={() => setPickingCategory(true)}
+          className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-left ${
+            readOnly ? 'cursor-default' : 'hover:border-[#495057] transition-colors cursor-pointer'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CategoryIcon className="h-4 w-4 text-[#495057] shrink-0" />
+            <span className="text-sm font-normal text-[#212529] truncate">
+              {activeCategory.label}
+            </span>
+          </div>
+          {!readOnly && <ChevronRight className="h-4 w-4 text-[#495057] shrink-0" />}
+        </button>
+
+        {/* Hàng 3: Tên khoản chi / hoạt động */}
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-[#495057]">
+          <FileText className="h-4 w-4 text-[#495057] shrink-0" />
+          <input
+            type="text"
+            required
+            disabled={readOnly}
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Tên khoản chi (vd: Ăn sáng)"
+            className="w-full text-sm font-normal text-[#212529] placeholder:text-slate-400 focus:outline-none disabled:bg-transparent"
+          />
+        </div>
+
+        {/* Hàng 4: Người trả */}
+        <div ref={payerDropdownRef} className="relative">
+          <button
+            type="button"
+            disabled={readOnly}
+            onClick={() => setPayerDropdownOpen((prev) => !prev)}
+            className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white ${
+              readOnly ? 'cursor-default' : 'hover:border-[#495057] transition-colors cursor-pointer'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 shrink-0">
+              <User className="h-4 w-4 text-[#495057]" />
+              <span className="text-sm font-bold text-[#212529]">Người trả</span>
+            </div>
+            <div className="flex items-center gap-2 min-w-0">
+              {(() => {
+                const selectedPayer = members.find((m) => m.userId === payerId) ?? members[0];
+                const name = selectedPayer ? memberName(selectedPayer) : '';
+                const label = selectedPayer
+                  ? selectedPayer.userId === currentUserId
+                    ? name
+                      ? `Bạn (${name})`
+                      : 'Bạn'
+                    : name || selectedPayer.email || selectedPayer.userId
+                  : 'Chọn người trả';
+                const initial = (name || (selectedPayer?.userId === currentUserId ? 'B' : '?'))
+                  .charAt(0)
+                  .toUpperCase();
+                return (
+                  <>
+                    {selectedPayer && (
+                      <span className="w-6 h-6 rounded-full bg-[#ADB5BD] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                        {initial}
+                      </span>
+                    )}
+                    <span className="text-sm font-normal text-[#212529] truncate">{label}</span>
+                    {!readOnly && <ChevronDown className="h-4 w-4 text-[#495057] shrink-0" />}
+                  </>
+                );
+              })()}
+            </div>
+          </button>
+
+          {payerDropdownOpen && (
+            <div className="absolute top-full right-0 mt-1 z-50 w-fit min-w-[210px] max-w-[75%] rounded-xl border border-slate-200 bg-white shadow-lg py-1.5 max-h-[144px] overflow-y-auto">
+              {members.map((m) => {
+                const name = memberName(m);
+                const label =
+                  m.userId === currentUserId
+                    ? name
+                      ? `Bạn (${name})`
+                      : 'Bạn'
+                    : name || m.email || m.userId;
+                const initial = (name || (m.userId === currentUserId ? 'B' : '?'))
+                  .charAt(0)
+                  .toUpperCase();
+                const isSelected = m.userId === payerId;
+                return (
+                  <button
+                    key={m.userId}
+                    type="button"
+                    onClick={() => {
+                      setPayerId(m.userId);
+                      setPayerDropdownOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
+                      isSelected ? 'bg-[#F1F3F5]' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-7 h-7 rounded-full bg-[#ADB5BD] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {initial}
+                      </span>
+                      <span className="text-sm font-normal text-[#212529] truncate">{label}</span>
+                    </div>
+                    {isSelected && <Check className="h-4 w-4 text-[#495057] shrink-0" />}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Bottom CTA */}
-        <div className="pt-2 flex items-center justify-end gap-2.5">
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            className="rounded-xl px-5 py-2 font-bold"
-          >
-            Lưu khoản chi
-          </Button>
+        {/* Hàng 5: Người tham gia */}
+        <div className="rounded-xl border border-slate-200 bg-white">
+          <div ref={participantDropdownRef} className="relative">
+            <button
+              type="button"
+              disabled={readOnly}
+              onClick={() => setParticipantDropdownOpen((prev) => !prev)}
+              className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl ${
+                readOnly ? 'cursor-default' : 'hover:bg-slate-50/60 transition-colors cursor-pointer'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 shrink-0">
+                <Users className="h-4 w-4 text-[#495057]" />
+                <span className="text-sm font-bold text-[#212529]">Người tham gia</span>
+              </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-sm font-normal text-[#212529] truncate">
+                  {participantMode === 'ALL'
+                    ? 'Mọi người'
+                    : participantMode === 'NONE'
+                      ? 'Không có'
+                      : 'Cá nhân'}
+                </span>
+                {!readOnly && <ChevronDown className="h-4 w-4 text-[#495057] shrink-0" />}
+              </div>
+            </button>
+
+            {participantDropdownOpen && (
+              <div className="absolute top-full right-0 mt-1 z-50 w-fit min-w-[160px] rounded-xl border border-slate-200 bg-white shadow-lg py-1.5">
+                {(
+                  [
+                    ['ALL', 'Mọi người'],
+                    ['CUSTOM_MEMBERS', 'Cá nhân'],
+                    ['NONE', 'Không có'],
+                  ] as const
+                ).map(([mode, label]) => {
+                  const isSelected = participantMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => {
+                        setParticipantMode(mode);
+                        setParticipantDropdownOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
+                        isSelected ? 'bg-[#F1F3F5]' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="text-sm font-normal text-[#212529] whitespace-nowrap">
+                        {label}
+                      </span>
+                      {isSelected && <Check className="h-4 w-4 text-[#495057] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {participantMode === 'CUSTOM_MEMBERS' && (
+            <>
+              <div className="px-3.5 pb-2.5 space-y-1.5 max-h-[144px] overflow-y-auto">
+                {members.map((m) => {
+                  const isSelected = selectedUserIds.includes(m.userId);
+                  const name = memberName(m);
+                  const isSelf = m.userId === currentUserId;
+                  const label = isSelf ? 'Bạn' : name || m.email || m.userId;
+                  const initial = (name || (isSelf ? 'B' : '?')).charAt(0).toUpperCase();
+                  return (
+                    <button
+                      key={m.userId}
+                      type="button"
+                      disabled={readOnly}
+                      onClick={() => toggleMember(m.userId)}
+                      className={`w-full flex items-center gap-2.5 py-1 text-left ${
+                        readOnly ? 'cursor-default' : 'cursor-pointer'
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
+                          isSelected
+                            ? 'bg-[#3B5BDB] border-[#3B5BDB] text-white'
+                            : 'bg-white border-slate-300'
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                      </span>
+                      <span className="w-7 h-7 rounded-full bg-[#ADB5BD] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {initial}
+                      </span>
+                      <span className="text-sm font-normal text-[#212529] truncate">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {effectiveMembers.length === 0 && (
+                <p className="px-3.5 pb-2 text-xs font-medium text-red-600">
+                  Phải có ít nhất 1 người tham gia
+                </p>
+              )}
+            </>
+          )}
+          {(participantMode === 'ALL' || participantMode === 'CUSTOM_MEMBERS') && (
+            <div className="border-t border-slate-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span className="font-bold text-[#495057]">
+                {amountNumber > 0 && equalPreview.length > 0
+                  ? `${formatVND(equalPreview[equalPreview.length - 1])}/người`
+                  : '0₫/người'}
+              </span>
+              <span className="font-normal text-[#495057]">{effectiveMembers.length} người</span>
+            </div>
+          )}
         </div>
-      </form>
-    </Modal>
+
+        {/* Ngày chi */}
+        <div className="px-1 pt-0.5">
+          <label
+            className={`relative inline-flex items-center gap-1.5 text-xs select-none ${
+              readOnly ? 'cursor-default' : 'cursor-pointer'
+            }`}
+          >
+            <span className="font-bold text-[#495057]">Ngày:</span>
+            <span className="font-normal text-[#495057]">
+              {(() => {
+                const parts = expenseDate.split('-');
+                if (parts.length === 3) {
+                  return `${parseInt(parts[2], 10)}/${parseInt(parts[1], 10)}`;
+                }
+                return expenseDate;
+              })()}
+            </span>
+            {!readOnly && (
+              <>
+                <ChevronDown className="h-3.5 w-3.5 text-[#495057]" />
+                <input
+                  type="date"
+                  value={expenseDate}
+                  onChange={(e) => {
+                    if (e.target.value) setExpenseDate(e.target.value);
+                  }}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                  aria-label="Chọn ngày chi"
+                />
+              </>
+            )}
+          </label>
+        </div>
+      </div>
+
+      {/* Footer CTA */}
+      <div className="pt-[10px] flex items-center justify-center gap-3">
+        {readOnly ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={onClose}
+            className="rounded-xl px-5 py-2 font-bold bg-[#212529] hover:bg-[#343a40] text-white"
+          >
+            Đóng
+          </Button>
+        ) : (
+          <>
+            {initialExpense && onDelete && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void onDelete()}
+                className="text-xs font-bold text-red-600 hover:text-red-700 disabled:opacity-50 cursor-pointer"
+              >
+                Xóa chi phí
+              </button>
+            )}
+            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+              Hủy
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!canSubmit}
+              className="rounded-xl px-5 py-2 font-bold bg-[#212529] hover:bg-[#343a40] text-white"
+            >
+              {isSubmitting ? 'Đang lưu...' : 'Lưu khoản chi'}
+            </Button>
+          </>
+        )}
+      </div>
+    </form>
   );
 }

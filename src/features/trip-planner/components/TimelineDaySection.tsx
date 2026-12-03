@@ -720,6 +720,36 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                           {item.placeName || item.title}
                         </h4>
                         <div className="flex items-center gap-2 shrink-0">
+                          {item.costVND && item.costVND > 0 ? (
+                            canWritePlace ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onEditCost?.(item);
+                                }}
+                                className="inline-flex items-center text-[11px] font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
+                                title="Bấm để sửa chi phí"
+                              >
+                                {formatCostVND(item.costVND)}
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center text-[11px] font-semibold text-blue-600">
+                                {formatCostVND(item.costVND)}
+                              </span>
+                            )
+                          ) : canWritePlace ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEditCost?.(item);
+                              }}
+                              className="inline-flex items-center text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-white/80 hover:bg-white border border-slate-200/80 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
+                            >
+                              + Thêm chi phí
+                            </button>
+                          ) : null}
                           {hasRating && (
                             <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600">
                               <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
@@ -813,13 +843,13 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onEditCost?.(item)}
-                                className="inline-flex items-center text-xs font-semibold text-blue-600 bg-blue-50/80 hover:bg-blue-100/70 border border-blue-100 px-3 py-1 rounded-xl transition-colors cursor-pointer"
+                                className="inline-flex items-center text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
                                 title="Bấm để sửa chi phí"
                               >
                                 {formatCostVND(item.costVND)}
                               </button>
                             ) : (
-                              <span className="inline-flex items-center text-xs font-semibold text-blue-600 bg-blue-50/80 border border-blue-100 px-3 py-1 rounded-xl">
+                              <span className="inline-flex items-center text-xs font-semibold text-blue-600">
                                 {formatCostVND(item.costVND)}
                               </span>
                             )
