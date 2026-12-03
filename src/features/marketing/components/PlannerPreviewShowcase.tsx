@@ -316,7 +316,7 @@ export function PlannerPreviewShowcase() {
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="planner-preview-heading"
-                className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight text-balance"
+                className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-snug text-balance"
               >
                 Chạm thử để xem lịch trình hoạt động ra sao
               </h2>
@@ -324,7 +324,7 @@ export function PlannerPreviewShowcase() {
                 Bản xem thử
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 text-pretty">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed text-pretty">
               1. Chọn ngày · 2. Bỏ phiếu · 3. Bấm &ldquo;Đưa vào lịch trình&rdquo; — lộ trình và chi phí sẽ tự cập nhật.
             </p>
           </div>
@@ -400,8 +400,8 @@ export function PlannerPreviewShowcase() {
             className="md:col-span-7 lg:col-span-5 md:border-r lg:border-r-0 border-slate-200 bg-white p-4 sm:p-5 space-y-3 scroll-mt-20"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-900">{currentDay.label}</span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-marketing-accent bg-marketing-surface px-2.5 py-1 rounded-full">
+              <span className="text-sm font-extrabold text-slate-900">{currentDay.label}</span>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-marketing-accent bg-marketing-surface px-2.5 py-1 rounded-full tabular-nums">
                 <Navigation className="h-3 w-3" aria-hidden="true" />
                 {currentSummary}
               </span>
@@ -418,33 +418,37 @@ export function PlannerPreviewShowcase() {
                 >
                   <span
                     className={cn(
-                      'h-6 w-6 rounded-full text-white text-xs font-bold grid place-items-center shrink-0 mt-0.5',
+                      'h-6 w-6 rounded-full text-white text-xs font-bold tabular-nums grid place-items-center shrink-0 mt-0.5',
                       slot.fromPoll ? 'bg-slate-900' : 'bg-[#2B7A7E]'
                     )}
                   >
                     {index + 1}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">{slot.title}</p>
-                      {slot.fromPoll && (
-                        <span className="text-xs font-bold text-[#1F5E62] bg-white border border-[#B4E3E5] px-2 py-0.5 rounded-full">
-                          Từ bình chọn
+                  <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-bold text-slate-900 leading-snug">{slot.title}</p>
+                        {slot.fromPoll && (
+                          <span className="text-xs font-bold text-[#1F5E62] bg-white border border-[#B4E3E5] px-2 py-0.5 rounded-full">
+                            Từ bình chọn
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1">
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="h-3 w-3 text-slate-500" aria-hidden="true" />
+                          {slot.time}
                         </span>
-                      )}
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3 text-slate-500" aria-hidden="true" />
+                          {slot.area}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-0.5">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3 text-slate-500" aria-hidden="true" />
-                        {slot.time}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3 text-slate-500" aria-hidden="true" />
-                        {slot.area}
-                      </span>
-                    </div>
+                    <span className="text-xs font-semibold text-slate-700 tabular-nums shrink-0 sm:pt-0.5">
+                      {formatCost(slot.costVnd)}
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-700 shrink-0">{formatCost(slot.costVnd)}</span>
                 </li>
               ))}
             </ol>
@@ -454,7 +458,7 @@ export function PlannerPreviewShowcase() {
           <div className="md:col-span-5 lg:col-span-4 bg-marketing-surface/45 flex flex-col justify-between divide-y divide-slate-200">
             <div className="p-4 sm:p-5 space-y-3">
               <div className="md:hidden flex items-center justify-between gap-2 text-xs text-slate-700 bg-white/80 border-b border-slate-200 -mx-4 -mt-4 px-4 py-1">
-                <span>
+                <span className="tabular-nums">
                   Lịch <strong className="text-slate-900">{currentDay.shortLabel}</strong>: {activeItems.length} điểm dừng
                 </span>
                 <button
@@ -516,8 +520,8 @@ export function PlannerPreviewShowcase() {
                 {rightPaneTab === 'vote' ? (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#1F5E62]">{currentDay.pollTitle}</span>
-                      <span className="text-xs font-semibold text-slate-600">{totalVotes} phiếu</span>
+                      <span className="text-sm font-extrabold text-[#1F5E62] leading-snug">{currentDay.pollTitle}</span>
+                      <span className="text-xs font-semibold text-slate-600 tabular-nums shrink-0">{totalVotes} phiếu</span>
                     </div>
 
                     <div className="space-y-2" role="group" aria-label={currentDay.pollTitle}>
@@ -538,7 +542,7 @@ export function PlannerPreviewShowcase() {
                             )}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                              <span className="text-xs sm:text-sm font-bold text-slate-900 leading-snug flex items-center gap-2">
                                 <span
                                   aria-hidden="true"
                                   className={cn(
@@ -552,9 +556,9 @@ export function PlannerPreviewShowcase() {
                                 </span>
                                 {opt.name}
                               </span>
-                              <span className="text-xs font-bold text-marketing-accent">{pct}%</span>
+                              <span className="text-xs font-bold text-marketing-accent tabular-nums shrink-0">{pct}%</span>
                             </div>
-                            <p className="text-xs text-slate-600 mt-0.5 pl-6">{opt.note}</p>
+                            <p className="text-xs text-slate-600 leading-relaxed mt-0.5 pl-6">{opt.note}</p>
                             <div className="mt-2 ml-6 h-1.5 rounded-full bg-slate-200 overflow-hidden">
                               <div
                                 className="h-full rounded-full bg-marketing-cta transition-all duration-300"
@@ -566,7 +570,7 @@ export function PlannerPreviewShowcase() {
                       })}
                     </div>
 
-                    <p className="text-xs text-slate-600 text-pretty">
+                    <p className="text-xs text-slate-600 leading-relaxed tabular-nums text-pretty">
                       {committedOption && committedOption.id !== leadingOption.id ? (
                         <>
                           Đang trong lịch: <strong className="text-slate-900">{committedOption.name}</strong>.{' '}
@@ -632,8 +636,8 @@ export function PlannerPreviewShowcase() {
                 ) : (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-marketing-accent">Lộ trình {currentDay.shortLabel}</span>
-                      <span className="text-xs font-semibold text-slate-600">{currentSummary}</span>
+                      <span className="text-sm font-extrabold text-marketing-accent">Lộ trình {currentDay.shortLabel}</span>
+                      <span className="text-xs font-semibold text-slate-600 tabular-nums">{currentSummary}</span>
                     </div>
                     <svg
                       viewBox="0 0 320 155"
@@ -693,7 +697,7 @@ export function PlannerPreviewShowcase() {
                         );
                       })}
                     </svg>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 leading-relaxed text-pretty">
                       Sơ đồ lộ trình minh họa theo thứ tự điểm dừng trong ngày để cả nhóm dễ hình dung hướng di chuyển.
                     </p>
                   </div>
@@ -707,8 +711,8 @@ export function PlannerPreviewShowcase() {
                   <Wallet className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900">Tạm tính chia đều 6 người</p>
-                  <p className="text-xs text-marketing-accent font-medium leading-snug">{groupBudgetText}</p>
+                  <p className="text-xs font-semibold text-slate-700">Tạm tính chia đều 6 người</p>
+                  <p className="text-xs sm:text-sm text-marketing-accent font-bold tabular-nums leading-snug">{groupBudgetText}</p>
                 </div>
               </div>
               <Users className="h-4 w-4 text-marketing-accent shrink-0" aria-hidden="true" />

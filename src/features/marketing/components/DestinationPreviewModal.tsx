@@ -89,7 +89,7 @@ export function DestinationPreviewModal({
         <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2">
           <p className="text-sm font-bold text-slate-900">{destination.tagline}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-slate-700">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
               <Wallet className="h-4 w-4 text-[#2B7A7E]" aria-hidden="true" />
               {destination.budgetEstimate}
             </span>
@@ -140,14 +140,14 @@ export function DestinationPreviewModal({
             <ol className="space-y-2">
               {activities.map((item, idx) => (
                 <li key={`${item.time}-${item.title}`} className="flex flex-wrap sm:flex-nowrap items-start gap-3 rounded-xl border border-slate-200 p-3">
-                  <span className="h-7 w-7 rounded-full bg-[#2B7A7E] text-white text-xs font-bold grid place-items-center shrink-0">
+                  <span className="h-7 w-7 rounded-full bg-[#2B7A7E] text-white text-xs font-bold tabular-nums grid place-items-center shrink-0">
                     {idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900">{item.title}</p>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-0.5">{item.note}</p>
+                    <p className="text-sm font-bold text-slate-900 leading-snug">{item.title}</p>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed text-pretty mt-0.5">{item.note}</p>
                   </div>
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-700 shrink-0">
+                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-700 tabular-nums shrink-0">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {item.time}
                   </span>
