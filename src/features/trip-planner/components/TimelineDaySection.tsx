@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import {
   ChevronDown,
   ChevronRight,
@@ -15,6 +18,8 @@ import {
   Car,
   Bike,
   MessageCircle,
+  GripVertical,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import type {
@@ -56,6 +61,8 @@ interface TimelineDaySectionProps {
   onSelectItem?: (itemId: string) => void;
   commentsByItemId?: Record<string, CommentResponse[]>;
   onOpenItemComments?: (itemId: string) => void;
+  availableDays?: Array<{ id: string; label: string }>;
+  onMoveItemToDay?: (item: ItineraryItemResponse, targetDayId: string) => void;
   onAddQuickItem?: (
     dayId: string,
     title: string,
@@ -143,6 +150,55 @@ const formatLegDuration = (seconds: number): string => {
   return `${hours} giờ ${mins} phút`;
 };
 
+interface SortableTimelineItemProps {
+  id: string;
+  dayId: string;
+  item: ItineraryItemResponse;
+  disabled: boolean;
+  children: (args: {
+    dragHandleProps: React.HTMLAttributes<HTMLButtonElement>;
+    isDragging: boolean;
+  }) => React.ReactNode;
+}
+
+const SortableTimelineItem: React.FC<SortableTimelineItemProps> = ({
+  id,
+  dayId,
+  item,
+  disabled,
+  children,
+}) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id,
+    disabled,
+    data: { type: 'item', dayId, item },
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: 'relative',
+    zIndex: isDragging ? 30 : undefined,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      {children({
+        dragHandleProps: { ...attributes, ...listeners },
+        isDragging,
+      })}
+    </div>
+  );
+};
+
 export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   day,
   dayIndex,
@@ -162,6 +218,8 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   onSelectItem,
   commentsByItemId,
   onOpenItemComments,
+  availableDays,
+  onMoveItemToDay,
   onAddQuickItem,
   onAttachPlaceToItem,
   destinationQuery,
@@ -173,10 +231,17 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
 
   // Sort items sequentially by startTime or order
   const sortedItems = [...(day.items || [])].sort((a, b) => {
+    const orderDiff = (a.order ?? 0) - (b.order ?? 0);
+    if (orderDiff !== 0) return orderDiff;
     if (a.startTime && b.startTime) {
       return a.startTime.localeCompare(b.startTime);
     }
-    return (a.order || 0) - (b.order || 0);
+    return 0;
+  });
+
+  const { setNodeRef: setDayDropRef, isOver: isDayDropOver } = useDroppable({
+    id: `day-drop-${day.id}`,
+    data: { type: 'day', dayId: day.id },
   });
 
   // Helper to calculate default end time (1.5h after start)
@@ -447,47 +512,75 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
 
       {/* 2. Timeline Body (when not collapsed) */}
       {!isCollapsed && (
-        <div className="pt-1">
+        <div
+          ref={setDayDropRef}
+          className={`pt-1 rounded-2xl transition-colors ${
+            isDayDropOver ? 'bg-orange-50/50 ring-2 ring-orange-300/80 ring-inset p-2 -mx-2' : ''
+          }`}
+        >
           {/* Continuous Timeline Rail with Teal/Cyan Bullets */}
           <div className={`relative pl-7 ${isCompact ? 'space-y-3' : 'space-y-5'}`}>
             {/* Vertical line rail */}
             <div className="absolute left-[13px] top-2 bottom-5 w-[2px] bg-slate-200" />
 
             {/* List of existing activities in this day */}
-            {sortedItems.map((item) => {
-              const hasPlace = Boolean(
-                item.placeId ||
-                (item.address && item.address.trim()) ||
-                (item.imageUrl && item.imageUrl.trim())
-              );
-              const itemVotes = votesByItemId?.[item.id] || [];
-              const pendingVote = itemVotes.find((v) => v.resolutionState === 'PENDING');
-              const isPendingClosed = pendingVote?.status === 'CLOSED';
-              const canWritePlace = canWriteItinerary;
-              const isSelected = selectedItemId === item.id;
-              const leg = routeLegsByFromItemId?.[item.id];
-              const priceText = formatPriceLevel(item.priceLevel);
-              const hoursText = formatOpeningHours(item.openingHours);
-              const hasRating = typeof item.rating === 'number' && item.rating > 0;
+            <SortableContext
+              items={sortedItems.map((i) => i.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              {sortedItems.map((item) => {
+                const hasPlace = Boolean(
+                  item.placeId ||
+                  (item.address && item.address.trim()) ||
+                  (item.imageUrl && item.imageUrl.trim())
+                );
+                const itemVotes = votesByItemId?.[item.id] || [];
+                const pendingVote = itemVotes.find((v) => v.resolutionState === 'PENDING');
+                const isPendingClosed = pendingVote?.status === 'CLOSED';
+                const canWritePlace = canWriteItinerary;
+                const isSelected = selectedItemId === item.id;
+                const leg = routeLegsByFromItemId?.[item.id];
+                const priceText = formatPriceLevel(item.priceLevel);
+                const hoursText = formatOpeningHours(item.openingHours);
+                const hasRating = typeof item.rating === 'number' && item.rating > 0;
+                const otherDays = (availableDays || []).filter((d) => d.id !== day.id);
 
-              return (
-                <div
-                  key={item.id}
-                  id={`timeline-item-${item.id}`}
-                  className="relative group/timeline-item"
-                >
-                  {/* Teal/Cyan bullet point centered on the line */}
-                  <div
-                    className={`absolute -left-[21px] top-1 w-3.5 h-3.5 rounded-full ring-4 ring-white shrink-0 z-10 shadow-2xs transition-colors ${
-                      isSelected ? 'bg-[#FF6500]' : 'bg-[#5bbdc3]'
-                    }`}
-                    title={item.startTime || 'Mốc giờ'}
-                  />
+                return (
+                  <SortableTimelineItem
+                    key={item.id}
+                    id={item.id}
+                    dayId={day.id}
+                    item={item}
+                    disabled={!canWriteItinerary}
+                  >
+                    {({ dragHandleProps }) => (
+                      <div
+                        id={`timeline-item-${item.id}`}
+                        className="relative group/timeline-item"
+                      >
+                        {/* Teal/Cyan bullet point centered on the line */}
+                        <div
+                          className={`absolute -left-[21px] top-1 w-3.5 h-3.5 rounded-full ring-4 ring-white shrink-0 z-10 shadow-2xs transition-colors ${
+                            isSelected ? 'bg-[#FF6500]' : 'bg-[#5bbdc3]'
+                          }`}
+                          title={item.startTime || 'Mốc giờ'}
+                        />
 
-                  {/* Header: Time • Title ... More */}
-                  <div className={`flex items-center justify-between ${isCompact ? 'mb-1.5' : 'mb-2'}`}>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {canWritePlace ? (
+                        {/* Header: DragHandle + Time • Title ... More */}
+                        <div className={`flex items-center justify-between ${isCompact ? 'mb-1.5' : 'mb-2'}`}>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {canWritePlace && (
+                              <button
+                                type="button"
+                                {...dragHandleProps}
+                                className="p-0.5 -ml-1 text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing rounded transition-colors touch-none"
+                                title="Kéo để sắp xếp thứ tự hoặc chuyển sang ngày khác"
+                                aria-label="Kéo sắp xếp hoạt động"
+                              >
+                                <GripVertical className="h-4 w-4" />
+                              </button>
+                            )}
+                            {canWritePlace ? (
                         <button
                           type="button"
                           onClick={() => onEditTime?.(item)}
@@ -556,7 +649,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
 
                         {activeItemMenuId === item.id && (
                           <div
-                            className="absolute right-0 top-6 z-20 w-36 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in duration-100"
+                            className="absolute right-0 top-6 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in duration-100"
                             onMouseLeave={() => setActiveItemMenuId(null)}
                           >
                             <button
@@ -570,13 +663,36 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                               <Pencil className="h-3.5 w-3.5 text-slate-400" />
                               <span>Chỉnh sửa</span>
                             </button>
+                            {onMoveItemToDay && otherDays.length > 0 && (
+                              <div className="border-t border-slate-100 my-1 pt-1">
+                                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                                  <ArrowRightLeft className="h-3 w-3" />
+                                  <span>Chuyển sang ngày</span>
+                                </div>
+                                <div className="max-h-36 overflow-y-auto">
+                                  {otherDays.map((target) => (
+                                    <button
+                                      key={target.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveItemMenuId(null);
+                                        onMoveItemToDay(item, target.id);
+                                      }}
+                                      className="w-full text-left px-3 py-1.5 hover:bg-orange-50 hover:text-[#FF6500] truncate cursor-pointer text-[11.5px]"
+                                    >
+                                      {target.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
                                 setActiveItemMenuId(null);
                                 onDeleteItem(item.id);
                               }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer"
+                              className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer border-t border-slate-100 mt-1 pt-1.5"
                             >
                               <Trash2 className="h-3.5 w-3.5 text-red-500" />
                               <span>Xóa hoạt động</span>
@@ -797,9 +913,12 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                       </span>
                     </div>
                   )}
-                </div>
-              );
-            })}
+                      </div>
+                    )}
+                  </SortableTimelineItem>
+                );
+              })}
+            </SortableContext>
 
             {/* Inline Add Activity Section at the end of this day (Default: Add activity without location) */}
             {canWriteItinerary && (

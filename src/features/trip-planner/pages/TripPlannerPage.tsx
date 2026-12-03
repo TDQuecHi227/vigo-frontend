@@ -1,6 +1,16 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useTripById, useTripMembers, useUpdateTrip, TRIP_KEYS } from '@/features/trip/hooks/useTrips';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
@@ -59,6 +69,78 @@ import {
   MessageSquare,
   Wallet,
 } from 'lucide-react';
+
+const isValidHhMm = (val?: string): val is string =>
+  Boolean(val && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(val));
+
+const toMinutes = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const formatMinutes = (totalMinutes: number): string => {
+  const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+  return `${String(Math.floor(normalized / 60)).padStart(2, '0')}:${String(normalized % 60).padStart(2, '0')}`;
+};
+
+const recalculateReorderedTimes = (
+  oldOrdered: ItineraryItemResponse[],
+  newOrdered: ItineraryItemResponse[]
+): ItineraryItemResponse[] => {
+  const oldFixed = oldOrdered.filter(
+    (it) => !it.flexible && isValidHhMm(it.startTime) && isValidHhMm(it.endTime)
+  );
+  const newFixed = newOrdered.filter(
+    (it) => !it.flexible && isValidHhMm(it.startTime) && isValidHhMm(it.endTime)
+  );
+  if (oldFixed.length < 2 || oldFixed.length !== newFixed.length) {
+    return newOrdered;
+  }
+
+  const origStarts = oldFixed.map((it) => it.startTime!);
+  const origEnds = oldFixed.map((it) => it.endTime!);
+  const oldStartMins = origStarts.map(toMinutes);
+  const oldEndMins = origEnds.map((endStr, i) => {
+    const e = toMinutes(endStr);
+    return e > oldStartMins[i] ? e : e + 1440;
+  });
+
+  const gaps = oldFixed.slice(0, -1).map((_, i) => Math.max(0, oldStartMins[i + 1] - oldEndMins[i]));
+
+  const computedStarts: string[] = [];
+  const computedEnds: string[] = [];
+  let useFallback = false;
+  let cursor = oldStartMins[0];
+
+  for (let i = 0; i < newFixed.length; i++) {
+    const s = toMinutes(newFixed[i].startTime!);
+    const e = toMinutes(newFixed[i].endTime!);
+    const duration = e > s ? e - s : e + 1440 - s;
+    if (cursor >= 1440) {
+      useFallback = true;
+      break;
+    }
+    const newEnd = cursor + duration;
+    computedStarts.push(formatMinutes(cursor));
+    computedEnds.push(formatMinutes(newEnd % 1440));
+    if (i < gaps.length) {
+      cursor = newEnd + gaps[i];
+    }
+  }
+
+  const timeById = new Map<string, { startTime: string; endTime: string }>();
+  newFixed.forEach((it, i) => {
+    timeById.set(it.id, {
+      startTime: useFallback ? origStarts[i] : computedStarts[i],
+      endTime: useFallback ? origEnds[i] : computedEnds[i],
+    });
+  });
+
+  return newOrdered.map((it) => {
+    const nextTimes = timeById.get(it.id);
+    return nextTimes ? { ...it, ...nextTimes } : it;
+  });
+};
 
 export default function TripPlannerPage() {
   const { tripId = '' } = useParams<{ tripId: string }>();
@@ -587,6 +669,119 @@ export default function TripPlannerPage() {
       target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }, []);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleMoveItemToDay = useCallback(
+    async (item: ItineraryItemResponse, targetDayId: string, targetOrder?: number) => {
+      if (!tripId) return;
+      try {
+        await itineraryApi.moveItemToDay(tripId, item.id, {
+          targetDayId,
+          targetOrder,
+          expectedVersion: item.version ?? 1,
+        });
+        await loadItinerary(false);
+        toast.success('Đã chuyển hoạt động sang ngày mới!');
+      } catch (err) {
+        const parsed = extractVoteErrorMessage(
+          err,
+          'Không thể chuyển hoạt động sang ngày này (có thể bị trùng giờ).'
+        );
+        toast.error(parsed.message);
+        await loadItinerary(false);
+      }
+    },
+    [tripId, loadItinerary]
+  );
+
+  const handleDragEnd = useCallback(
+    async (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || !tripId || active.id === over.id) return;
+
+      const activeData = active.data.current as
+        | { type?: string; dayId?: string; item?: ItineraryItemResponse }
+        | undefined;
+      const overData = over.data.current as
+        | { type?: string; dayId?: string; item?: ItineraryItemResponse }
+        | undefined;
+
+      const sourceDayId = activeData?.dayId;
+      const draggedItem = activeData?.item;
+      if (!sourceDayId || !draggedItem) return;
+
+      const targetDayId =
+        overData?.dayId ||
+        (typeof over.id === 'string' && over.id.startsWith('day-drop-')
+          ? over.id.replace('day-drop-', '')
+          : undefined);
+      if (!targetDayId) return;
+
+      if (sourceDayId === targetDayId) {
+        const sourceDay = days.find((d) => d.id === sourceDayId);
+        if (!sourceDay) return;
+        const currentSorted = [...(sourceDay.items || [])].sort(
+          (a, b) => (a.order ?? 0) - (b.order ?? 0)
+        );
+        const oldIndex = currentSorted.findIndex((i) => i.id === String(active.id));
+        const newIndex = currentSorted.findIndex((i) => i.id === String(over.id));
+        if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+
+        const reorderedRaw = arrayMove(currentSorted, oldIndex, newIndex).map((it, idx) => ({
+          ...it,
+          order: idx + 1,
+        }));
+        const reordered = recalculateReorderedTimes(currentSorted, reorderedRaw);
+
+        setDays((prev) =>
+          prev.map((d) => (d.id === sourceDayId ? { ...d, items: reordered } : d))
+        );
+
+        try {
+          await itineraryApi.reorderDayItems(
+            tripId,
+            sourceDayId,
+            reordered.map((it) => it.id)
+          );
+          await loadItinerary(false);
+          toast.success('Đã cập nhật thứ tự và điều chỉnh lại khung giờ');
+        } catch (err) {
+          const parsed = extractVoteErrorMessage(err, 'Không thể sắp xếp lại thứ tự hoạt động.');
+          toast.error(parsed.message);
+          await loadItinerary(false);
+        }
+        return;
+      }
+
+      // Cross-day move
+      const targetDay = days.find((d) => d.id === targetDayId);
+      const targetSorted = [...(targetDay?.items || [])].sort(
+        (a, b) => (a.order ?? 0) - (b.order ?? 0)
+      );
+      const overIndex = targetSorted.findIndex((i) => i.id === String(over.id));
+      const targetOrder = overIndex >= 0 ? overIndex + 1 : targetSorted.length + 1;
+
+      await handleMoveItemToDay(draggedItem, targetDayId, targetOrder);
+    },
+    [tripId, days, loadItinerary, handleMoveItemToDay]
+  );
+
+  const availableDaysForMove = useMemo(
+    () =>
+      hydratedDays.map((d, idx) => ({
+        id: d.id,
+        label: d.label || formatDayDisplay(d.date, d.dayNumber || idx + 1),
+      })),
+    [hydratedDays]
+  );
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState<'overview' | 'itinerary' | 'budget'>('overview');
@@ -1343,64 +1538,74 @@ export default function TripPlannerPage() {
                 </div>
 
                 {/* Danh sách các ngày tuần tự liên tục (Continuous Days with Teal Bullets Timeline) */}
-                <div className="space-y-10">
-                  {hydratedDays.map((day, dayIndex) => (
-                    <TimelineDaySection
-                      key={day.id}
-                      day={day}
-                      dayIndex={dayIndex}
-                      isCollapsed={!!collapsedDays[day.id]}
-                      viewMode={viewMode}
-                      onToggleCollapse={() =>
-                        setCollapsedDays((prev) => ({
-                          ...prev,
-                          [day.id]: !prev[day.id],
-                        }))
-                      }
-                      onDeleteItem={handleDeleteItem}
-                      onRemovePlaceFromItem={(id) => void handleRemovePlaceFromItem(id)}
-                      votesByItemId={votesByItemId}
-                      currentUserRole={currentUserRole}
-                      onEditCost={(item) => setEditingCostItem(item)}
-                      onEditTime={(item) => {
-                        setEditingItemTarget({
-                          item,
-                          dayId: day.id,
-                          dayLabel: day.label || `Ngày ${day.dayNumber || dayIndex + 1}`,
-                          isLastDay: dayIndex === hydratedDays.length - 1,
-                        });
-                      }}
-                      onOpenAddItem={(dayId) => {
-                        setModalTargetDayId(dayId);
-                        setIsAddModalOpen(true);
-                      }}
-                      routeLegsByFromItemId={routeLegsByDayId[day.id]}
-                      routeVehicle={routeVehicle}
-                      selectedItemId={selectedItemId}
-                      onSelectItem={(itemId) => handleSelectItemFromTimeline(itemId, day.id)}
-                      commentsByItemId={commentsByItemId}
-                      onOpenItemComments={handleOpenItemComments}
-                      onAddQuickItem={(dayId, title, startTime, endTime, category) => {
-                        const catItem = category ? getCategoryById(category) : undefined;
-                        const categoryLabel = catItem ? catItem.name : category;
-                        handleAddItem(
-                          {
-                            title,
-                            startTime,
-                            endTime,
-                            note: categoryLabel ? `Danh mục: ${categoryLabel}` : '',
-                          },
-                          dayId,
-                          category
-                        );
-                      }}
-                      onAttachPlaceToItem={handleAttachPlaceToItem}
-                      destinationQuery={trip?.destination || 'Đà Nẵng'}
-                      latitude={effectiveLat}
-                      longitude={effectiveLon}
-                    />
-                  ))}
-                </div>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={(e) => void handleDragEnd(e)}
+                >
+                  <div className="space-y-10">
+                    {hydratedDays.map((day, dayIndex) => (
+                      <TimelineDaySection
+                        key={day.id}
+                        day={day}
+                        dayIndex={dayIndex}
+                        isCollapsed={!!collapsedDays[day.id]}
+                        viewMode={viewMode}
+                        onToggleCollapse={() =>
+                          setCollapsedDays((prev) => ({
+                            ...prev,
+                            [day.id]: !prev[day.id],
+                          }))
+                        }
+                        onDeleteItem={handleDeleteItem}
+                        onRemovePlaceFromItem={(id) => void handleRemovePlaceFromItem(id)}
+                        votesByItemId={votesByItemId}
+                        currentUserRole={currentUserRole}
+                        onEditCost={(item) => setEditingCostItem(item)}
+                        onEditTime={(item) => {
+                          setEditingItemTarget({
+                            item,
+                            dayId: day.id,
+                            dayLabel: day.label || `Ngày ${day.dayNumber || dayIndex + 1}`,
+                            isLastDay: dayIndex === hydratedDays.length - 1,
+                          });
+                        }}
+                        onOpenAddItem={(dayId) => {
+                          setModalTargetDayId(dayId);
+                          setIsAddModalOpen(true);
+                        }}
+                        routeLegsByFromItemId={routeLegsByDayId[day.id]}
+                        routeVehicle={routeVehicle}
+                        selectedItemId={selectedItemId}
+                        onSelectItem={(itemId) => handleSelectItemFromTimeline(itemId, day.id)}
+                        commentsByItemId={commentsByItemId}
+                        onOpenItemComments={handleOpenItemComments}
+                        availableDays={availableDaysForMove}
+                        onMoveItemToDay={(item, targetDayId) =>
+                          void handleMoveItemToDay(item, targetDayId)
+                        }
+                        onAddQuickItem={(dayId, title, startTime, endTime, category) => {
+                          const catItem = category ? getCategoryById(category) : undefined;
+                          const categoryLabel = catItem ? catItem.name : category;
+                          handleAddItem(
+                            {
+                              title,
+                              startTime,
+                              endTime,
+                              note: categoryLabel ? `Danh mục: ${categoryLabel}` : '',
+                            },
+                            dayId,
+                            category
+                          );
+                        }}
+                        onAttachPlaceToItem={handleAttachPlaceToItem}
+                        destinationQuery={trip?.destination || 'Đà Nẵng'}
+                        latitude={effectiveLat}
+                        longitude={effectiveLon}
+                      />
+                    ))}
+                  </div>
+                </DndContext>
 
                 {/* Divider between Itinerary and Budget */}
                 <div className="border-t border-slate-200/80 my-8" />

@@ -53,6 +53,7 @@ const GoogleCallbackPage = lazy(() =>
     default: module.GoogleCallbackPage,
   }))
 );
+const ProfilePage = lazy(() => import('@/features/auth/pages/ProfilePage'));
 const DesignSystemPreview = lazy(() => import('@/pages/DesignSystemPreview'));
 
 function AuthQueryModal() {
@@ -116,6 +117,7 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
             <Route path="/home" element={<DashboardPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/dashboard" element={<Navigate to="/home" replace />} />
           </Route>
           {/* Trip Planner 3-Column Master Workspace has its own specialized header */}
@@ -176,6 +178,7 @@ export const router = createBrowserRouter(
       <Route element={<ProtectedRoute />}>
         <Route element={<AppHeaderLayout />}>
           <Route path="/home" element={<DashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/dashboard" element={<Navigate to="/home" replace />} />
         </Route>
         {/* Trip Planner 3-Column Master Workspace */}
