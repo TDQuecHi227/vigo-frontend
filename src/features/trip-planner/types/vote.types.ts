@@ -106,7 +106,8 @@ export type TripEventType =
   | 'COMMENT_CREATED'
   | 'COMMENT_UPDATED'
   | 'COMMENT_DELETED'
-  | 'MEMBERSHIP_UPDATED';
+  | 'MEMBERSHIP_UPDATED'
+  | 'FINANCE_UPDATED';
 
 export interface TripEventPayload {
   eventId: string;
