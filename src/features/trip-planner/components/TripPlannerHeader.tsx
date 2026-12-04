@@ -78,10 +78,10 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
   };
 
   return (
-    <header className="h-14 bg-white border-b border-slate-200/80 px-4 flex items-center justify-between shrink-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none">
+    <header className="h-14 bg-white border-b border-border-warm px-4 flex items-center justify-between shrink-0 z-30 shadow-sm select-none">
       {/* Left Area: Logo + Trip Name + Edit + Date Badge */}
       <div className="flex items-center gap-3 min-w-0">
-        <div className="pr-3 border-r border-slate-200 shrink-0">
+        <div className="pr-3 border-r border-border-warm shrink-0">
           <BrandLogo to="/home" />
         </div>
 
@@ -101,13 +101,13 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
                   }
                 }}
                 autoFocus
-                className="text-sm font-bold text-slate-900 border border-orange-500 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:opacity-60"
+                className="text-sm font-bold text-ink border border-deep-teal rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 disabled:opacity-60"
               />
               <button
                 type="button"
                 disabled={isSavingName}
                 onClick={() => void handleSaveName()}
-                className="p-1 rounded-md text-orange-600 hover:bg-orange-50 transition-colors disabled:opacity-50"
+                className="p-1 rounded-md text-deep-teal hover:bg-aqua-mist transition-colors disabled:opacity-50"
                 title="Lưu"
               >
                 <Check className="h-4 w-4" />
@@ -207,7 +207,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
                 {members.slice(0, 3).map((m, idx) => {
                   const name = m.displayName || m.email?.split('@')[0] || 'Member';
                   const initial = name.charAt(0).toUpperCase();
-                  const colors = ['bg-slate-900', 'bg-[#FF6500]', 'bg-slate-700'];
+                  const colors = ['bg-deep-teal', 'bg-aqua-splash text-ink', 'bg-ink'];
                   return (
                     <div
                       key={m.id || idx}
@@ -245,7 +245,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
 
           <button
             onClick={() => setIsMembersModalOpen(true)}
-            className="flex items-center justify-center w-7 h-7 rounded-full border border-dashed border-slate-300 text-slate-500 hover:text-[#FF6500] hover:border-orange-500 hover:bg-orange-50/60 transition-colors shadow-sm shrink-0"
+            className="flex items-center justify-center w-7 h-7 rounded-full border border-dashed border-border-input text-coastal-slate hover:text-deep-teal hover:border-deep-teal hover:bg-aqua-foam transition-colors shadow-sm shrink-0"
             title="Thêm và quản lý thành viên"
           >
             <UserPlus className="h-3.5 w-3.5" />

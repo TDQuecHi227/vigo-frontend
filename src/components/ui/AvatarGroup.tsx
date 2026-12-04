@@ -44,7 +44,7 @@ export function AvatarGroup({
       {remaining > 0 && (
         <div
           className={cn(
-            'relative inline-flex items-center justify-center rounded-full bg-slate-100 font-bold text-slate-600 ring-2 ring-white select-none hover:z-10',
+            'relative inline-flex items-center justify-center rounded-full bg-aqua-foam font-bold text-coastal-slate ring-2 ring-white select-none hover:z-10',
             sizeStyles[size]
           )}
           title={`${remaining} thành viên khác`}

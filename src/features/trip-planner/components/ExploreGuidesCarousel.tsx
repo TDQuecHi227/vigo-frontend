@@ -61,7 +61,7 @@ export const ExploreGuidesCarousel: React.FC<ExploreGuidesCarouselProps> = ({
         <button
           type="button"
           onClick={onViewAll}
-          className="bg-[#FF6500] hover:bg-[#E55A00] text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
+          className="bg-deep-teal hover:bg-deep-teal-hover text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-sm cursor-pointer transition-all active:scale-95"
         >
           Xem tất cả
         </button>
@@ -104,7 +104,7 @@ export const ExploreGuidesCarousel: React.FC<ExploreGuidesCarouselProps> = ({
                         />
                       </div>
 
-                      <h3 className="text-[13px] font-bold text-slate-900 group-hover/card:text-[#FF6500] transition-colors leading-snug line-clamp-2">
+                      <h3 className="text-[13px] font-bold text-slate-900 group-hover/card:text-deep-teal transition-colors leading-snug line-clamp-2">
                         {guide.title}
                       </h3>
                       <p className="text-[11px] text-slate-500 line-clamp-1 leading-relaxed">
@@ -148,7 +148,7 @@ export const ExploreGuidesCarousel: React.FC<ExploreGuidesCarouselProps> = ({
                 <button
                   type="button"
                   onClick={onAddNewList}
-                  className="bg-[#FF6500] hover:bg-[#E55A00] text-white font-bold text-xs px-4 py-2 rounded-2xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
+                  className="bg-deep-teal hover:bg-deep-teal-hover text-white font-bold text-xs px-4 py-2 rounded-2xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Danh sách mới</span>

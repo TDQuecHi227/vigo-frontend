@@ -75,7 +75,7 @@ export default function TripInvitationPage() {
     return (
       <div className="min-h-screen grid place-items-center bg-[#F8FAFC]">
         <div className="flex flex-col items-center gap-3">
-          <Compass className="h-8 w-8 text-[#FF6500] animate-spin" />
+          <Compass className="h-8 w-8 text-deep-teal animate-spin" />
           <p className="text-sm font-medium text-slate-500">Đang kiểm tra lời mời...</p>
         </div>
       </div>
@@ -86,8 +86,8 @@ export default function TripInvitationPage() {
     return (
       <div className="min-h-screen grid place-items-center bg-[#F8FAFC] px-4 text-center">
         <div className="max-w-md bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-[#FF6500]">
-            <AlertTriangle className="h-7 w-7 text-[#FF6500]" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-aqua-mist text-deep-teal">
+            <AlertTriangle className="h-7 w-7 text-deep-teal" />
           </div>
           <h2 className="text-lg font-bold text-slate-900">Lời mời không hợp lệ hoặc không tồn tại</h2>
           <p className="text-xs text-slate-500">

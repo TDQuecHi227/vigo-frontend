@@ -176,17 +176,17 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
 
   return (
     <section
-      className={`w-full lg:w-[550px] shrink-0 bg-[#F8FAFC] flex flex-col h-full overflow-hidden relative border-t lg:border-t-0 select-none ${className}`}
+      className={`w-full lg:w-[550px] shrink-0 bg-aqua-foam flex flex-col h-full overflow-hidden relative border-t lg:border-t-0 select-none ${className}`}
     >
       {/* Top Header Bar with Segmented Control & Tools */}
-      <div className="h-14 px-3 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.02)] z-20">
+      <div className="h-14 px-3 bg-white border-b border-border-warm flex items-center justify-between shrink-0 shadow-sm z-20">
         {/* Segmented Control Pill */}
-        <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl w-full max-w-[270px]">
+        <div className="flex items-center gap-1 bg-aqua-mist p-1 rounded-xl w-full max-w-[270px]">
           <button
             onClick={() => setActiveTab('map')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] transition-all cursor-pointer ${activeTab === 'map'
-              ? 'bg-white text-slate-900 font-bold shadow-sm'
-              : 'text-slate-500 hover:text-slate-800 font-medium'
+              ? 'bg-white text-deep-teal font-bold shadow-sm'
+              : 'text-coastal-slate hover:text-ink font-medium'
               }`}
           >
             <span>Bản đồ</span>
@@ -195,8 +195,8 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
           <button
             onClick={() => setActiveTab('poll')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer ${activeTab === 'poll'
-              ? 'bg-white text-slate-900 shadow-sm'
-              : 'text-slate-500 hover:text-slate-800 font-medium'
+              ? 'bg-white text-deep-teal font-bold shadow-sm'
+              : 'text-coastal-slate hover:text-ink font-medium'
               }`}
           >
             <span>Thảo luận ({pendingCards.length})</span>
@@ -209,10 +209,10 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
             <button
               type="button"
               onClick={() => setIsLayerMenuOpen((prev) => !prev)}
-              className={`w-8 h-8 flex items-center justify-center rounded-full border shadow-xs transition-colors cursor-pointer ${
+              className={`w-8 h-8 flex items-center justify-center rounded-full border shadow-sm transition-colors cursor-pointer ${
                 isLayerMenuOpen
-                  ? 'text-[#FF6500] bg-orange-50 border-orange-300'
-                  : 'text-slate-500 hover:text-slate-800 bg-white border-slate-200 hover:bg-slate-50'
+                  ? 'text-deep-teal bg-aqua-mist border-aqua-splash'
+                  : 'text-coastal-slate hover:text-ink bg-white border-border-input hover:bg-sand'
               }`}
               title="Lớp bản đồ"
               aria-label="Lớp bản đồ"
@@ -222,8 +222,8 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
             </button>
 
             {isLayerMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-lg p-1.5 z-50">
-                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-border-warm shadow-lg p-1.5 z-50">
+                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-coastal-slate">
                   Màu &amp; lớp bản đồ
                 </div>
                 {MAP_STYLE_OPTIONS.map((option) => {
@@ -239,23 +239,23 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
                       }}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                         selected
-                          ? 'bg-orange-50 text-slate-900'
-                          : 'hover:bg-slate-50 text-slate-700'
+                          ? 'bg-aqua-mist text-ink'
+                          : 'hover:bg-aqua-foam text-coastal-slate hover:text-ink'
                       }`}
                     >
                       <span
-                        className="w-4 h-4 rounded-full border border-slate-300 shrink-0"
+                        className="w-4 h-4 rounded-full border border-border-input shrink-0"
                         style={{ backgroundColor: option.swatch }}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="text-[12px] font-semibold leading-tight">
                           {option.label}
                         </div>
-                        <div className="text-[10.5px] text-slate-500 truncate">
+                        <div className="text-[10.5px] text-coastal-slate truncate">
                           {option.description}
                         </div>
                       </div>
-                      {selected && <Check className="h-3.5 w-3.5 text-[#FF6500] shrink-0" />}
+                      {selected && <Check className="h-3.5 w-3.5 text-deep-teal shrink-0" />}
                     </button>
                   );
                 })}
@@ -272,15 +272,15 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
           {focusedStandaloneItem && (
             <div
               id="focused-item-comments"
-              className="bg-white border border-orange-200 rounded-2xl p-3.5 shadow-xs space-y-3"
+              className="bg-white border border-aqua-splash rounded-2xl p-3.5 shadow-sm space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#FF6500]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-deep-teal">
                     <MessageCircle className="h-3.5 w-3.5" />
                     <span>Bình luận hoạt động • {focusedStandaloneItem.dayLabel}</span>
                   </div>
-                  <h4 className="text-xs font-bold text-slate-900 truncate mt-0.5">
+                  <h4 className="text-xs font-bold text-ink truncate mt-0.5">
                     {focusedStandaloneItem.item.title}
                   </h4>
                 </div>
@@ -343,12 +343,12 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
                     value={focusedCommentText}
                     onChange={(e) => setFocusedCommentText(e.target.value)}
                     placeholder="Viết bình luận cho hoạt động này..."
-                    className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                    className="flex-1 text-xs px-3 py-2 rounded-xl border border-border-input bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal"
                   />
                   <button
                     type="submit"
                     disabled={isSendingFocusedComment || !focusedCommentText.trim()}
-                    className="p-2 rounded-xl bg-[#FF6500] hover:bg-[#E55A00] text-white disabled:opacity-50 cursor-pointer transition-colors"
+                    className="p-2 rounded-xl bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-50 cursor-pointer transition-colors"
                     title="Gửi bình luận"
                   >
                     {isSendingFocusedComment ? (
@@ -394,7 +394,7 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
           {/* Active Vote Cards Stream */}
           {isVotesLoading && voteCards.length === 0 ? (
             <div className="py-10 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
-              <Loader2 className="h-5 w-5 animate-spin text-[#FF6500]" />
+              <Loader2 className="h-5 w-5 animate-spin text-deep-teal" />
               <span>Đang tải danh sách bình chọn...</span>
             </div>
           ) : pendingCards.length === 0 ? (

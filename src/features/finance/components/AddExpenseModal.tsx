@@ -137,7 +137,7 @@ export function AddExpenseModal({
       maxWidth="md"
       title={
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#FF6500]">
+          <div className="w-9 h-9 rounded-xl bg-aqua-mist border border-orange-100 flex items-center justify-center text-deep-teal">
             <DollarSign className="h-5 w-5" />
           </div>
           <div>
@@ -164,7 +164,7 @@ export function AddExpenseModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Vd: Ăn tối hải sản Năm Đảnh"
-              className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+              className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal"
             />
           </div>
 
@@ -179,7 +179,7 @@ export function AddExpenseModal({
                 value={amountInput}
                 onChange={handleAmountChange}
                 placeholder="0"
-                className="w-full text-sm font-bold text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="w-full text-sm font-bold text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal"
               />
               <span className="absolute right-3.5 top-2.5 text-xs font-bold text-slate-400">
                 đ
@@ -202,7 +202,7 @@ export function AddExpenseModal({
                   onClick={() => setCategory(cat.key)}
                   className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-xs font-semibold transition-all ${
                     isSelected
-                      ? 'border-[#FF6500] bg-orange-50/60 text-[#FF6500] shadow-xs'
+                      ? 'border-deep-teal bg-aqua-foam text-deep-teal shadow-sm'
                       : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
@@ -220,7 +220,7 @@ export function AddExpenseModal({
           <select
             value={payerId}
             onChange={(e) => setPayerId(e.target.value)}
-            className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 font-medium text-slate-800"
+            className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-deep-teal/20 font-medium text-slate-800"
           >
             {members.map((m) => (
               <option key={m.userId} value={m.userId}>
@@ -234,13 +234,13 @@ export function AddExpenseModal({
         <div className="space-y-2 pt-1 border-t border-slate-100">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-[#FF6500]" />
+              <Users className="h-3.5 w-3.5 text-deep-teal" />
               Người cùng chia ({selectedUserIds.length}/{members.length})
             </span>
             <button
               type="button"
               onClick={selectAllMembers}
-              className="text-[11px] font-semibold text-orange-600 hover:underline"
+              className="text-[11px] font-semibold text-deep-teal hover:underline"
             >
               Chọn tất cả
             </button>
@@ -257,12 +257,12 @@ export function AddExpenseModal({
                   onClick={() => toggleMemberSelection(m.userId)}
                   className={`p-2 rounded-xl border text-left flex items-center justify-between gap-1.5 transition-all text-xs ${
                     isSelected
-                      ? 'border-orange-500 bg-orange-50/40 text-slate-900 font-bold'
+                      ? 'border-deep-teal bg-aqua-mist/40 text-slate-900 font-bold'
                       : 'border-slate-200 text-slate-500 hover:border-slate-300'
                   }`}
                 >
                   <span className="truncate">{name}</span>
-                  {isSelected && <Check className="h-3.5 w-3.5 text-[#FF6500] shrink-0" />}
+                  {isSelected && <Check className="h-3.5 w-3.5 text-deep-teal shrink-0" />}
                 </button>
               );
             })}
@@ -272,7 +272,7 @@ export function AddExpenseModal({
           {amountNumber > 0 && selectedUserIds.length > 0 && (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
               <span className="text-slate-600 font-medium">Mỗi người chịu phần:</span>
-              <span className="font-extrabold text-[#FF6500] text-sm">
+              <span className="font-extrabold text-deep-teal text-sm">
                 {formatVND(Math.round(amountNumber / selectedUserIds.length))}
               </span>
             </div>

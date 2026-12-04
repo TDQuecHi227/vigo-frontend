@@ -190,7 +190,7 @@ export function TripBudgetSection({
         <button
           type="button"
           onClick={() => setIsAddExpenseOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#FF6500] hover:bg-[#E55A00] text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-deep-teal hover:bg-deep-teal-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           <span>Thêm chi phí</span>
@@ -198,7 +198,7 @@ export function TripBudgetSection({
       </div>
 
       {/* 2. Main Budget Card */}
-      <div className="bg-[#F4F5F7] rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6 select-none">
+      <div className="bg-[#F4F5F7] rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 select-none">
         {/* Left Side: Big Amount + Action Pills */}
         <div className="space-y-4">
           <div className="text-3xl sm:text-[40px] font-black text-slate-900 tracking-tight">
@@ -209,7 +209,7 @@ export function TripBudgetSection({
             <button
               type="button"
               onClick={openEditBudgetModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-sm"
             >
               <Pencil className="h-3.5 w-3.5 text-slate-600" />
               <span>Đặt ngân sách</span>
@@ -218,7 +218,7 @@ export function TripBudgetSection({
             <button
               type="button"
               onClick={() => setIsSettlementOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-sm"
             >
               <Receipt className="h-3.5 w-3.5 text-slate-600" />
               <span>Số dư nhóm</span>
@@ -231,7 +231,7 @@ export function TripBudgetSection({
           <button
             type="button"
             onClick={() => setIsAnalyticsOpen(true)}
-            className="flex items-center gap-2 hover:text-orange-600 transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 hover:text-deep-teal transition-colors text-left cursor-pointer"
           >
             <FileText className="h-4 w-4 text-slate-500" />
             <span>Xem phân tích chi tiêu</span>
@@ -240,7 +240,7 @@ export function TripBudgetSection({
           <button
             type="button"
             onClick={onOpenMembersModal}
-            className="flex items-center gap-2 hover:text-orange-600 transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 hover:text-deep-teal transition-colors text-left cursor-pointer"
           >
             <UserPlus className="h-4 w-4 text-slate-500" />
             <span>Thêm bạn đồng hành</span>
@@ -249,7 +249,7 @@ export function TripBudgetSection({
           <button
             type="button"
             onClick={openEditBudgetModal}
-            className="flex items-center gap-2 hover:text-orange-600 transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 hover:text-deep-teal transition-colors text-left cursor-pointer"
           >
             <Settings className="h-4 w-4 text-slate-500" />
             <span>Cài đặt</span>
@@ -278,7 +278,7 @@ export function TripBudgetSection({
           <select
             value={sortOption}
             onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
-            className="font-bold text-slate-800 bg-transparent border-0 cursor-pointer focus:outline-none focus:ring-0 pr-2 hover:text-orange-600 transition-colors text-xs"
+            className="font-bold text-slate-800 bg-transparent border-0 cursor-pointer focus:outline-none focus:ring-0 pr-2 hover:text-deep-teal transition-colors text-xs"
           >
             <option value="DATE_DESC">Ngày (mới nhất trước)</option>
             <option value="DATE_ASC">Ngày (cũ nhất trước)</option>
@@ -308,7 +308,7 @@ export function TripBudgetSection({
               return (
                 <div
                   key={exp.id}
-                  className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 transition-all flex items-center justify-between gap-3 group/item shadow-2xs"
+                  className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 transition-all flex items-center justify-between gap-3 group/item shadow-sm"
                 >
                   {/* Left: Icon + Title + Date/Category */}
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -336,7 +336,7 @@ export function TripBudgetSection({
 
                     {/* Payer Avatar Tag */}
                     <div
-                      className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0 shadow-2xs"
+                      className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm"
                       title={`Thanh toán bởi: ${payerName}`}
                     >
                       {initial}
@@ -375,7 +375,7 @@ export function TripBudgetSection({
         maxWidth="lg"
         title={
           <div className="flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-[#FF6500]" />
+            <Receipt className="h-5 w-5 text-deep-teal" />
             <span className="text-lg font-bold text-slate-900">Số Dư Nhóm & Quyết Toán</span>
           </div>
         }
@@ -410,7 +410,7 @@ export function TripBudgetSection({
                   const raw = e.target.value.replace(/\D/g, '');
                   setNewBudgetInput(raw ? new Intl.NumberFormat('en-US').format(parseInt(raw, 10)) : '');
                 }}
-                className="w-full text-base font-bold text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                className="w-full text-base font-bold text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
               />
               <span className="absolute right-3.5 top-3 text-xs font-bold text-slate-400">
                 ₫
@@ -444,7 +444,7 @@ export function TripBudgetSection({
         maxWidth="md"
         title={
           <div className="flex items-center gap-2">
-            <PieChart className="h-5 w-5 text-[#FF6500]" />
+            <PieChart className="h-5 w-5 text-deep-teal" />
             <span className="text-lg font-bold text-slate-900">Phân Tích Chi Tiêu Nhóm</span>
           </div>
         }
@@ -472,7 +472,7 @@ export function TripBudgetSection({
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full bg-[#FF6500] rounded-full transition-all duration-300"
+                        className="h-full bg-deep-teal rounded-full transition-all duration-300"
                         style={{ width: `${item.percentage}%` }}
                       />
                     </div>

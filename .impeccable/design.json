@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T10:33:00+07:00",
+  "title": "Design System: ViGo — Aqua Splash",
+  "extensions": {
+    "colorMeta": {
+      "deep-teal": {
+        "role": "primary",
+        "displayName": "Deep Teal",
+        "canonical": "#16697A",
+        "tonalRamp": ["#072930", "#0C3E49", "#0F5463", "#16697A", "#2C8596", "#58A6B5", "#96CDD7", "#DCF0F4"]
+      },
+      "aqua-splash": {
+        "role": "primary",
+        "displayName": "Aqua Splash",
+        "canonical": "#85CED1",
+        "tonalRamp": ["#0D383A", "#19585B", "#2B7D81", "#47A6AA", "#85CED1", "#AEE0E2", "#DDF1F2", "#EEF8F8"]
+      },
+      "soft-coral": {
+        "role": "secondary",
+        "displayName": "Soft Coral",
+        "canonical": "#EE7B5E",
+        "tonalRamp": ["#4A180D", "#7A2B18", "#AB432A", "#D35B3E", "#EE7B5E", "#F08A6E", "#F8B9A8", "#FDE8E2"]
+      },
+      "sand": {
+        "role": "neutral",
+        "displayName": "Warm Sand",
+        "canonical": "#F7F4EE",
+        "tonalRamp": ["#2D2A24", "#4D483F", "#746D61", "#9D9587", "#C5BEB0", "#E6E0D4", "#F7F4EE", "#FCFBF8"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep Ink",
+        "canonical": "#12303A",
+        "tonalRamp": ["#0A1C22", "#12303A", "#234652", "#3A5E6A", "#4F646B", "#7C8B90", "#B5C0C4", "#E9EEEF"]
+      },
+      "consensus-emerald": {
+        "role": "semantic",
+        "displayName": "Consensus Emerald",
+        "canonical": "#0F764A",
+        "tonalRamp": ["#062B1B", "#09442B", "#0F764A", "#1A9962", "#45B986", "#83D3AF", "#A7DFC5", "#E6F6EF"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headlines on marketing landing pages." },
+      "headline": { "displayName": "Headline", "purpose": "Major section headers and trip banners." },
+      "title": { "displayName": "Title", "purpose": "Modal titles, panel headers, and card titles." },
+      "body": { "displayName": "Body", "purpose": "Standard interface copy, descriptions, and notes." },
+      "label": { "displayName": "Label", "purpose": "Category badges, status pills, timestamps, and tabular numbers." }
+    },
+    "shadows": [
+      { "name": "subtle-lift", "value": "0 1px 2px 0 rgba(18, 48, 58, 0.05)", "purpose": "CTAs, active tabs, and selected poll cards." },
+      { "name": "showcase-float", "value": "0 20px 25px -5px rgba(18, 48, 58, 0.05), 0 8px 10px -6px rgba(18, 48, 58, 0.04)", "purpose": "Interactive planner showcase and bottom CTA card." },
+      { "name": "modal-overlay", "value": "0 25px 50px -12px rgba(18, 48, 58, 0.25)", "purpose": "Centered modal dialogs over dimmed backdrop." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default transitions for buttons, tabs, and cards." },
+      { "name": "slot-enter", "value": "0.28s ease-out", "purpose": "Entrance animation when a poll item is committed to the timeline." },
+      { "name": "route-draw", "value": "0.7s ease-out", "purpose": "SVG route polyline drawing animation on the day map." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary CTA Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Soft Coral pill reserved exclusively for primary conversion CTAs with Deep Ink text (5.05:1 AA).",
+      "html": "<a href=\"#\" class=\"ds-btn-primary\">Bắt đầu lên lịch</a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px 32px; border-radius: 9999px; background: #EE7B5E; color: #12303A; font-family: 'Source Sans 3', sans-serif; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 1px 2px 0 rgba(18, 48, 58, 0.05); transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s; } .ds-btn-primary:hover { background: #F08A6E; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(18, 48, 58, 0.12); } .ds-btn-primary:focus-visible { outline: 2px solid #16697A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Aqua Mist Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Aqua Mist pill with Deep Teal label and Aqua Splash border for secondary exploration actions.",
+      "html": "<a href=\"#\" class=\"ds-btn-secondary\">Thử lịch mẫu bên dưới</a>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px 24px; border-radius: 9999px; background: #DDF1F2; color: #16697A; border: 1px solid #85CED1; font-family: 'Source Sans 3', sans-serif; font-size: 16px; font-weight: 700; text-decoration: none; transition: background-color 0.2s, transform 0.2s; } .ds-btn-secondary:hover { background: rgba(133, 206, 209, 0.45); } .ds-btn-secondary:focus-visible { outline: 2px solid #16697A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Action Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Crisp white secondary button with high-contrast #7C8B90 border for reversible actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-outline\">Gỡ khỏi lịch trình</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 14px; border-radius: 8px; background: #FFFFFF; color: #12303A; border: 1px solid #7C8B90; font-family: 'Source Sans 3', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color 0.2s; } .ds-btn-outline:hover { background: #F7F4EE; } .ds-btn-outline:focus-visible { outline: 2px solid #16697A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Active Poll & Consensus Chips",
+      "kind": "chip",
+      "description": "Distinguishes active group polls (Aqua Mist) from committed schedule items (Consensus Emerald).",
+      "html": "<div style=\"display:flex;gap:8px;align-items:center;\"><span class=\"ds-chip-poll\"><span class=\"ds-chip-dot\"></span>Đang bình chọn • 5</span><span class=\"ds-chip-committed\">Đã chốt</span></div>",
+      "css": ".ds-chip-poll { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 9999px; background: #DDF1F2; color: #0F5463; font-family: 'Source Sans 3', sans-serif; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-chip-dot { width: 6px; height: 6px; border-radius: 9999px; background: #16697A; } .ds-chip-committed { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; background: #E6F6EF; color: #0F764A; font-family: 'Source Sans 3', sans-serif; font-size: 11px; font-weight: 700; }"
+    },
+    {
+      "name": "Committed Timeline Card",
+      "kind": "card",
+      "refersTo": "card-container",
+      "description": "Itinerary slot committed from a group poll, using full-perimeter Consensus Emerald tint and border.",
+      "html": "<div class=\"ds-timeline-committed\"><span class=\"ds-slot-num\">4</span><div><div class=\"ds-slot-title\">Lẩu gà lá é Tao Ngộ <span class=\"ds-chip-committed\">Đã chốt</span></div><div class=\"ds-slot-meta\">18:30 · Đường 3/4 · 120.000đ/người</div></div></div>",
+      "css": ".ds-timeline-committed { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 12px; background: rgba(230, 246, 239, 0.65); border: 1px solid #A7DFC5; font-family: 'Source Sans 3', sans-serif; } .ds-slot-num { width: 24px; height: 24px; border-radius: 9999px; background: #0F764A; color: #FFFFFF; font-size: 12px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; } .ds-slot-title { font-size: 14px; font-weight: 700; color: #12303A; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .ds-slot-meta { font-size: 12px; color: #4F646B; margin-top: 4px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Segmented Mode Dock",
+      "kind": "nav",
+      "description": "Two-tab switcher between Poll and Map views inside the collaborative right panel.",
+      "html": "<div class=\"ds-dock\"><button type=\"button\" class=\"ds-dock-tab ds-dock-tab-active\">Bình chọn</button><button type=\"button\" class=\"ds-dock-tab\">Bản đồ</button></div>",
+      "css": ".ds-dock { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 8px; background: #DDF1F2; font-family: 'Source Sans 3', sans-serif; } .ds-dock-tab { min-height: 40px; border: none; border-radius: 6px; background: transparent; color: #4F646B; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color 0.15s, color 0.15s; } .ds-dock-tab:hover { color: #12303A; } .ds-dock-tab-active { background: #FFFFFF; color: #16697A; box-shadow: 0 1px 2px 0 rgba(18, 48, 58, 0.05); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Sunlit Coastal Canvas",
+    "overview": "ViGo là nền tảng lập lịch trình du lịch nhóm theo thời gian thực, kết hợp sự hào hứng của việc khám phá điểm đến với tính kỷ luật của một không gian làm việc cộng tác (Collaborative Travel Canvas). Toàn bộ giao diện sử dụng 100% Tiếng Việt trên hệ thống chữ Source Sans 3 sắc nét, dễ quét nhanh. Hệ thống thiết kế Aqua Splash loại bỏ cảm giác chói gắt của nền trắng công nghiệp bằng nền Cát ấm (#F7F4EE) kết hợp các lớp Aqua dịu mắt (#EEF8F8, #DDF1F2, #85CED1) và điểm neo Deep Teal (#16697A).",
+    "keyCharacteristics": [
+      "Phân lớp bề mặt bằng sắc độ (Tonal Layering): Cát ấm → Trắng tinh → Aqua Foam → Aqua Mist tạo chiều sâu tự nhiên thay cho đổ bóng nặng.",
+      "Tách bạch vai trò màu sắc: Soft Coral chỉ dành cho hành động chuyển đổi chính (CTA); Deep Teal neo giữ điều hướng và lộ trình; Consensus Emerald đánh dấu mục đã chốt.",
+      "Tương phản cao trên nền dịu mắt: Dùng chữ Ink đậm (#12303A) trên các nền sáng/ấm (#EE7B5E, #85CED1, #F7F4EE) để đạt 5.05:1 đến 13.91:1."
+    ],
+    "rules": [
+      { "name": "The Soft Coral CTA Rule", "body": "Soft Coral (#EE7B5E) chỉ dùng cho các nút chuyển đổi chính và chấm nhận diện logo; không dùng Soft Coral để đánh dấu trạng thái đã chốt hoặc trang trí thẻ.", "section": "colors" },
+      { "name": "The WCAG Ink-on-Pastel Rule", "body": "Mọi chữ đặt trên Soft Coral (#EE7B5E) hoặc Aqua Splash (#85CED1) bắt buộc dùng Deep Ink (#12303A), không dùng chữ trắng (#FFFFFF).", "section": "colors" },
+      { "name": "The Consensus Emerald Rule", "body": "Mọi mục được chốt từ bình chọn vào lịch trình (timeline card, số thứ tự, badge, pin bản đồ) phải dùng đồng bộ một ngôn ngữ màu Consensus Emerald (#0F764A / #E6F6EF).", "section": "colors" },
+      { "name": "The Tonal Surface Rule", "body": "Tạo phân cấp giữa các vùng bằng cặp màu nền (#F7F4EE → #FFFFFF → #EEF8F8) trước khi dùng box-shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do dùng #12303A (Ink) cho mọi văn bản đặt trên nền Soft Coral (#EE7B5E) hoặc Aqua Splash (#85CED1).",
+      "Do dành riêng Soft Coral (#EE7B5E) cho nút CTA chuyển đổi chính và dùng Consensus Emerald (#0F764A) cho mọi trạng thái đã chốt.",
+      "Do dùng tabular-nums cho toàn bộ giá tiền, mốc thời gian và bộ đếm phiếu bầu.",
+      "Do dùng viền #7C8B90 (--border-input) hoặc #85CED1 cho các nút phụ và ô nhập liệu nền trắng để đạt chuẩn tương phản biên ≥ 3:1."
+    ],
+    "donts": [
+      "Don't đặt chữ trắng (#FFFFFF) lên nền Soft Coral (#EE7B5E) vì tỷ lệ tương phản chỉ đạt 2.75:1 (trượt WCAG AA).",
+      "Don't dùng màu hổ phách (#FEF5E4 / #A16207) cho badge \"Đang bình chọn\" vì sẽ trùng thị giác với danh mục \"Ăn uống\".",
+      "Don't dùng thanh viền đơn cạnh (border-l-4) trên thẻ bo tròn; hãy dùng viền đủ 4 cạnh kết hợp màu nền tint nhẹ.",
+      "Don't dùng các class Tailwind v4 (shadow-xs, shadow-2xs, backdrop-blur-xs) khi dự án đang chạy Tailwind v3."
+    ]
+  }
+}
