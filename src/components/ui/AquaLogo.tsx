@@ -17,7 +17,7 @@ export function AquaLogo({ className }: { className?: string }) {
 
   if (imageFailed) {
     return (
-      <span className="inline-flex items-center font-black text-xl tracking-tight text-[#1F5E62]">
+      <span className="inline-flex items-center font-black text-xl tracking-tight text-deep-teal">
         ViGo
       </span>
     );
@@ -36,7 +36,7 @@ export function AquaLogo({ className }: { className?: string }) {
         role="img"
         aria-label="ViGo"
         className={cn(
-          'inline-block forced-colors:hidden bg-gradient-to-r from-[#2B7A7E] via-[#4FAEB3] to-[#85CED1]',
+          'inline-block forced-colors:hidden bg-gradient-to-r from-[#16697A] via-[#2C8596] to-[#85CED1]',
           className
         )}
         style={maskStyle}

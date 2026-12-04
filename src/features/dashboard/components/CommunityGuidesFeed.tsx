@@ -23,16 +23,16 @@ export function CommunityGuidesFeed() {
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-[#FF6500]" />
+          <h2 className="text-xl sm:text-2xl font-extrabold text-ink tracking-tight flex items-center gap-2">
+            <Sparkles className="h-6 w-6 text-deep-teal" />
             Điểm Đến Nổi Bật Được Đề Xuất
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-coastal-slate mt-1">
             Dữ liệu địa danh được đồng bộ trực tiếp từ hệ thống API định vị ViGo.
           </p>
         </div>
 
-        <Badge variant="orange">Khám phá thời gian thực</Badge>
+        <Badge variant="neutral">Khám phá thời gian thực</Badge>
       </div>
 
       {/* Loading State */}
@@ -41,7 +41,7 @@ export function CommunityGuidesFeed() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-64 rounded-[20px] bg-slate-100 animate-pulse border border-slate-200"
+              className="h-64 rounded-[20px] bg-aqua-foam animate-pulse border border-border-warm"
             />
           ))}
         </div>
@@ -60,27 +60,27 @@ export function CommunityGuidesFeed() {
           {destinations.slice(0, 6).map((dest, idx) => (
             <div
               key={dest.externalPlaceId || `${dest.name}-${idx}`}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] bg-white border border-[#E2E8F0] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 p-5 space-y-4"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] bg-white border border-border-warm shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 p-5 space-y-4"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="w-8 h-8 rounded-xl bg-orange-50 text-[#FF6500] font-bold text-sm flex items-center justify-center">
+                  <span className="w-8 h-8 rounded-xl bg-aqua-mist text-deep-teal font-bold text-sm flex items-center justify-center">
                     <Compass className="h-4 w-4" />
                   </span>
-                  <Badge variant="orange" size="sm">Điểm đến</Badge>
+                  <Badge variant="neutral" size="sm">Điểm đến</Badge>
                 </div>
 
-                <h3 className="text-base font-bold text-slate-900 group-hover:text-[#FF6500] transition-colors leading-snug">
+                <h3 className="text-base font-bold text-ink group-hover:text-deep-teal transition-colors leading-snug">
                   {dest.name}
                 </h3>
-                <p className="text-xs text-slate-500 line-clamp-2">
+                <p className="text-xs text-coastal-slate line-clamp-2">
                   {dest.address}
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <MapPin className="h-3.5 w-3.5 text-orange-500" />
+              <div className="pt-2 border-t border-border-warm flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs text-coastal-slate tabular-nums">
+                  <MapPin className="h-3.5 w-3.5 text-deep-teal" />
                   <span>
                     {dest.latitude?.toFixed(2)}, {dest.longitude?.toFixed(2)}
                   </span>

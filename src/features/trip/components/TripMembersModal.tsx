@@ -158,7 +158,7 @@ export function TripMembersModal({
     switch (role) {
       case 'ORGANIZER':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-[#FF6500] border border-orange-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-aqua-mist text-deep-teal border border-aqua-splash">
             <Crown className="h-3 w-3" />
             Trưởng nhóm
           </span>
@@ -187,7 +187,7 @@ export function TripMembersModal({
       maxWidth="lg"
       title={
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#FF6500]">
+          <div className="w-9 h-9 rounded-xl bg-aqua-mist border border-orange-100 flex items-center justify-center text-deep-teal">
             <Users className="h-5 w-5" />
           </div>
           <div>
@@ -209,7 +209,7 @@ export function TripMembersModal({
             onClick={() => setActiveTab('members')}
             className={`pb-2.5 px-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'members'
-                ? 'border-[#FF6500] text-[#FF6500]'
+                ? 'border-deep-teal text-deep-teal'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -221,7 +221,7 @@ export function TripMembersModal({
             onClick={() => setActiveTab('invite')}
             className={`pb-2.5 px-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'invite'
-                ? 'border-[#FF6500] text-[#FF6500]'
+                ? 'border-deep-teal text-deep-teal'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -235,7 +235,7 @@ export function TripMembersModal({
           <div className="space-y-4">
             {/* Quick Share Link Box (Organizer & Member only) */}
             {canInvite && (
-              <div className="p-3 bg-orange-50/50 border border-orange-200/60 rounded-2xl space-y-2.5">
+              <div className="p-3 bg-aqua-foam/70 border border-aqua-splash/60 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800">Liên kết tham gia nhanh</p>
@@ -249,7 +249,7 @@ export function TripMembersModal({
                       setLinkRole(e.target.value as 'MEMBER' | 'VIEWER');
                       setGeneratedInviteUrl(null);
                     }}
-                    className="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                    className="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
                   >
                     <option value="MEMBER">Thành viên</option>
                     <option value="VIEWER">Người xem</option>
@@ -295,7 +295,7 @@ export function TripMembersModal({
             {/* Members List Container */}
             {isLoading ? (
               <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-2">
-                <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
+                <Loader2 className="h-6 w-6 animate-spin text-deep-teal" />
                 <p className="text-xs">Đang tải danh sách thành viên...</p>
               </div>
             ) : members.length === 0 ? (
@@ -320,10 +320,10 @@ export function TripMembersModal({
                           <img
                             src={member.avatarUrl}
                             alt={displayName}
-                            className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-xs shrink-0"
+                            className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                          <div className="w-10 h-10 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                             {initial}
                           </div>
                         )}
@@ -355,7 +355,7 @@ export function TripMembersModal({
                               onChange={(e) =>
                                 handleRoleChange(member.userId, e.target.value as TripRole)
                               }
-                              className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                              className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
                             >
                               <option value="ORGANIZER">Trưởng nhóm</option>
                               <option value="MEMBER">Thành viên</option>
@@ -409,7 +409,7 @@ export function TripMembersModal({
           <form onSubmit={handleSendInvite} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Mail className="h-4 w-4 text-[#FF6500]" />
+                <Mail className="h-4 w-4 text-deep-teal" />
                 Địa chỉ email người nhận
               </label>
               <input
@@ -418,7 +418,7 @@ export function TripMembersModal({
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="vd: bạn_be@gmail.com"
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal transition-all"
               />
               <p className="text-[11px] text-slate-500">
                 Hệ thống sẽ gửi thư mời kèm đường dẫn tham gia trực tiếp vào chuyến đi.
@@ -433,13 +433,13 @@ export function TripMembersModal({
                 <label
                   className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                     inviteRole === 'MEMBER'
-                      ? 'border-orange-500 bg-orange-50/40 text-slate-900 shadow-xs'
+                      ? 'border-deep-teal bg-aqua-mist/40 text-slate-900 shadow-sm'
                       : 'border-slate-200 hover:border-slate-300 text-slate-600'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs flex items-center gap-1.5">
-                      <UserCheck className="h-4 w-4 text-[#FF6500]" />
+                      <UserCheck className="h-4 w-4 text-deep-teal" />
                       Thành viên
                     </span>
                     <input
@@ -459,7 +459,7 @@ export function TripMembersModal({
                 <label
                   className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                     inviteRole === 'VIEWER'
-                      ? 'border-orange-500 bg-orange-50/40 text-slate-900 shadow-xs'
+                      ? 'border-deep-teal bg-aqua-mist/40 text-slate-900 shadow-sm'
                       : 'border-slate-200 hover:border-slate-300 text-slate-600'
                   }`}
                 >

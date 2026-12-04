@@ -1525,7 +1525,7 @@ export default function TripPlannerPage() {
     return (
       <div className="h-screen w-full grid place-items-center bg-[#F8FAFC]">
         <div className="flex flex-col items-center gap-3 text-slate-500 text-sm">
-          <Loader2 className="h-8 w-8 text-[#FF6500] animate-spin" />
+          <Loader2 className="h-8 w-8 text-deep-teal animate-spin" />
           <p className="font-semibold">Đang tải lịch trình từ máy chủ ViGo...</p>
         </div>
       </div>
@@ -1533,7 +1533,7 @@ export default function TripPlannerPage() {
   }
 
   return (
-    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-[#F8FAFC] text-slate-800 antialiased overflow-hidden selection:bg-orange-100 selection:text-orange-900">
+    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-[#F8FAFC] text-slate-800 antialiased overflow-hidden selection:bg-aqua-mist selection:text-ink">
       {/* 1. Master Workspace Header */}
       <TripPlannerHeader
         tripId={tripId}
@@ -1618,14 +1618,14 @@ export default function TripPlannerPage() {
                     <button
                       type="button"
                       onClick={() => setIsDateRangeModalOpen(true)}
-                      className="flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-2xs transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm transition-colors cursor-pointer"
                       title="Nhấn để đổi khoảng ngày chuyến đi"
                     >
                       <Calendar className="h-3.5 w-3.5 text-slate-500" />
                       <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
                     </button>
                   ) : (
-                    <div className="flex items-center gap-1.5 bg-slate-100/90 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-2xs">
+                    <div className="flex items-center gap-1.5 bg-slate-100/90 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm">
                       <Calendar className="h-3.5 w-3.5 text-slate-500" />
                       <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
                     </div>
@@ -1785,7 +1785,7 @@ export default function TripPlannerPage() {
             });
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'itinerary' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'itinerary' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <Calendar className="h-4 w-4" />
@@ -1799,13 +1799,13 @@ export default function TripPlannerPage() {
             setRightPanelTab('poll');
           }}
           className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'poll' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'poll' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <div className="relative">
             <MessageSquare className="h-4 w-4" />
             {voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#FF6500] text-white text-[9px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-deep-teal text-white text-[9px] font-bold flex items-center justify-center">
                 {voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length}
               </span>
             )}
@@ -1820,7 +1820,7 @@ export default function TripPlannerPage() {
             setRightPanelTab('map');
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'map' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'map' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <MapPin className="h-4 w-4" />
@@ -1836,7 +1836,7 @@ export default function TripPlannerPage() {
             });
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'budget' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'budget' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <Wallet className="h-4 w-4" />

@@ -636,7 +636,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
                 onClick={() => setMapScope('day')}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                   mapScope === 'day'
-                    ? 'bg-[#FF6500] text-white'
+                    ? 'bg-deep-teal text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -647,7 +647,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
                 onClick={() => setMapScope('all')}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   mapScope === 'all'
-                    ? 'bg-[#FF6500] text-white'
+                    ? 'bg-deep-teal text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -783,7 +783,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6500] hover:text-[#E55A00] bg-orange-50 hover:bg-orange-100/80 border border-orange-200/80 px-2.5 py-1 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-deep-teal hover:text-[#E55A00] bg-aqua-mist hover:bg-aqua-mist/80 border border-aqua-splash/80 px-2.5 py-1 rounded-lg transition-colors"
                 title="Mở chỉ đường trên Google Maps"
               >
                 <span>Google Maps</span>

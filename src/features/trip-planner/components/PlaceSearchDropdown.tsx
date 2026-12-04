@@ -255,7 +255,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
     <div ref={containerRef} className="relative w-full select-none">
       {/* 1. Search input pill */}
       <div className="flex items-center gap-2">
-        <div className="flex-1 relative flex items-center bg-slate-100 hover:bg-slate-200/60 focus-within:bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl px-3.5 py-2 shadow-2xs transition-all focus-within:ring-2 focus-within:ring-orange-500/20 focus-within:border-orange-500">
+        <div className="flex-1 relative flex items-center bg-slate-100 hover:bg-slate-200/60 focus-within:bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl px-3.5 py-2 shadow-sm transition-all focus-within:ring-2 focus-within:ring-deep-teal/20 focus-within:border-deep-teal">
           <MapPin className="h-4 w-4 text-slate-400 mr-2 shrink-0" />
           <input
             type="text"
@@ -272,7 +272,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
           />
 
           {isLoading && (
-            <Loader2 className="h-3.5 w-3.5 text-orange-500 animate-spin mr-1.5 shrink-0" />
+            <Loader2 className="h-3.5 w-3.5 text-deep-teal animate-spin mr-1.5 shrink-0" />
           )}
 
           {query && (
@@ -306,7 +306,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
         <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-2 z-40 max-h-80 overflow-y-auto no-scrollbar space-y-1 animate-in fade-in duration-150">
           {isLoading && results.length === 0 ? (
             <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
-              <Loader2 className="h-5 w-5 animate-spin text-[#FF6500]" />
+              <Loader2 className="h-5 w-5 animate-spin text-deep-teal" />
               <span className="font-medium">Đang tìm kiếm từ máy chủ ViGo...</span>
             </div>
           ) : results.length === 0 ? (
@@ -327,7 +327,7 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
             <div className="space-y-1">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1 flex items-center justify-between">
                 <span>Địa điểm tại {destinationQuery} ({results.length})</span>
-                <span className="text-[10px] text-orange-600 font-medium lowercase">Bấm hoặc kéo vào dropzone để mở vote</span>
+                <span className="text-[10px] text-deep-teal font-medium lowercase">Bấm hoặc kéo vào dropzone để mở vote</span>
               </div>
 
               {results.map((item) => (
@@ -341,12 +341,12 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
                     }, 0);
                   }}
                   onClick={() => handleSelectDirect(item)}
-                  className="p-2.5 hover:bg-slate-50 active:bg-orange-50/60 rounded-xl transition-all flex items-center justify-between gap-3 group cursor-grab active:cursor-grabbing border border-transparent hover:border-slate-200"
+                  className="p-2.5 hover:bg-slate-50 active:bg-aqua-foam rounded-xl transition-all flex items-center justify-between gap-3 group cursor-grab active:cursor-grabbing border border-transparent hover:border-slate-200"
                   title="Bấm để đề xuất địa điểm vào bình chọn nhóm"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {item.iconType === 'dining' ? (
-                      <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#FF6500] shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-aqua-mist border border-orange-100 flex items-center justify-center text-deep-teal shrink-0">
                         <Utensils className="h-4 w-4" />
                       </div>
                     ) : item.iconType === 'landmark' ? (
@@ -354,14 +354,14 @@ export const PlaceSearchDropdown: React.FC<PlaceSearchDropdownProps> = ({
                         <Landmark className="h-4 w-4" />
                       </div>
                     ) : (
-                      <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/60 flex items-center justify-center text-slate-600 shrink-0 group-hover:bg-orange-50 group-hover:text-[#FF6500] transition-colors">
+                      <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/60 flex items-center justify-center text-slate-600 shrink-0 group-hover:bg-aqua-mist group-hover:text-deep-teal transition-colors">
                         <MapPin className="h-4 w-4" />
                       </div>
                     )}
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <h4 className="text-[13px] font-bold text-slate-900 group-hover:text-[#FF6500] transition-colors truncate">
+                        <h4 className="text-[13px] font-bold text-slate-900 group-hover:text-deep-teal transition-colors truncate">
                           {item.name}
                         </h4>
                         {item.rating && (

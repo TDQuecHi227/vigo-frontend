@@ -38,7 +38,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-[13px] font-semibold text-slate-800 select-none flex items-center justify-between"
+            className="text-[13px] font-semibold text-ink select-none flex items-center justify-between"
           >
             <span>{label}</span>
           </label>
@@ -46,7 +46,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         <div className="relative flex items-center w-full">
           {leadingIcon && (
-            <div className="absolute left-4 flex items-center justify-center text-slate-400 pointer-events-none">
+            <div className="absolute left-4 flex items-center justify-center text-coastal-slate pointer-events-none">
               {leadingIcon}
             </div>
           )}
@@ -59,10 +59,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={!!error}
             aria-describedby={[describedBy, (error || helperText) && messageId].filter(Boolean).join(' ') || undefined}
             className={cn(
-              // DESIGN.md standard: h-[52px], rounded-[12px], bg-[#F1F5F9], border #E2E8F0
-              'h-[52px] w-full rounded-[12px] bg-[#F1F5F9] px-4 text-[14px] text-slate-900 placeholder:text-slate-400',
-              'border border-[#E2E8F0] transition-all duration-150',
-              'focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6500] focus:border-transparent',
+              'h-[52px] w-full rounded-[12px] bg-white px-4 text-[14px] text-ink placeholder:text-coastal-slate',
+              'border border-border-input transition-all duration-150',
+              'focus:bg-white focus:outline-none focus:ring-2 focus:ring-deep-teal focus:border-deep-teal',
               'disabled:cursor-not-allowed disabled:opacity-60',
               leadingIcon && 'pl-11',
               (isPassword || error) && 'pr-11',
@@ -78,7 +77,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               disabled={disabled}
               aria-pressed={showPassword}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-1 flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-link disabled:opacity-50"
+              className="absolute right-1 flex h-11 w-11 items-center justify-center rounded-lg text-coastal-slate transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal disabled:opacity-50"
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             >
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -93,7 +92,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
 
         {!error && helperText && (
-          <p id={messageId} className="text-[12px] text-slate-500">{helperText}</p>
+          <p id={messageId} className="text-[12px] text-coastal-slate">{helperText}</p>
         )}
       </div>
     );

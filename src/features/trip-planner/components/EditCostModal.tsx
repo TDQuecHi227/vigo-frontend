@@ -79,7 +79,7 @@ const EditCostModalBody: React.FC<{
           </Button>
           <Button
             type="submit"
-            className="bg-[#FF6500] hover:bg-[#E55A00] text-white"
+            className="bg-deep-teal hover:bg-deep-teal-hover text-white"
             size="sm"
           >
             Lưu chi phí

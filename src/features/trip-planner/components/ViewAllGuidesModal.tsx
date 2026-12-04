@@ -65,7 +65,7 @@ export const ViewAllGuidesModal: React.FC<ViewAllGuidesModalProps> = ({
               onClick={() => setActiveTab('guides')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'guides'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
@@ -76,7 +76,7 @@ export const ViewAllGuidesModal: React.FC<ViewAllGuidesModalProps> = ({
               onClick={() => setActiveTab('destinations')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'destinations'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
@@ -92,7 +92,7 @@ export const ViewAllGuidesModal: React.FC<ViewAllGuidesModalProps> = ({
               {filteredGuides.map((guide) => (
                 <div
                   key={guide.id}
-                  className="group flex flex-col justify-between p-3 rounded-2xl border border-slate-200/80 hover:border-orange-300 hover:shadow-md transition-all bg-white"
+                  className="group flex flex-col justify-between p-3 rounded-2xl border border-slate-200/80 hover:border-aqua-splash hover:shadow-md transition-all bg-white"
                 >
                   <div className="space-y-2">
                     <img
@@ -100,7 +100,7 @@ export const ViewAllGuidesModal: React.FC<ViewAllGuidesModalProps> = ({
                       alt={guide.title}
                       className="w-full h-36 rounded-xl object-cover"
                     />
-                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#FF6500] transition-colors leading-snug line-clamp-2">
+                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-deep-teal transition-colors leading-snug line-clamp-2">
                       {guide.title}
                     </h4>
                     <p className="text-[11px] text-slate-500 line-clamp-2">
@@ -135,18 +135,18 @@ export const ViewAllGuidesModal: React.FC<ViewAllGuidesModalProps> = ({
                     onSelectDestination?.(dest);
                     onClose();
                   }}
-                  className="group flex flex-col justify-between p-3.5 rounded-2xl border border-slate-200/80 hover:border-orange-300 hover:shadow-md transition-all bg-white cursor-pointer"
+                  className="group flex flex-col justify-between p-3.5 rounded-2xl border border-slate-200/80 hover:border-aqua-splash hover:shadow-md transition-all bg-white cursor-pointer"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="w-6 h-6 rounded-lg bg-orange-50 text-[#FF6500] flex items-center justify-center font-bold text-xs">
+                      <span className="w-6 h-6 rounded-lg bg-aqua-mist text-deep-teal flex items-center justify-center font-bold text-xs">
                         <MapPin className="h-3.5 w-3.5" />
                       </span>
-                      <span className="text-[10px] font-semibold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-semibold text-deep-teal-hover bg-aqua-mist px-2 py-0.5 rounded-full">
                         Gợi ý máy chủ
                       </span>
                     </div>
-                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#FF6500] transition-colors line-clamp-1">
+                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-deep-teal transition-colors line-clamp-1">
                       {dest.name}
                     </h4>
                     <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
@@ -154,7 +154,7 @@ export const ViewAllGuidesModal: React.FC<ViewAllGuidesModalProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-orange-600 font-semibold mt-2">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-deep-teal font-semibold mt-2">
                     <span>Xem vị trí</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </div>

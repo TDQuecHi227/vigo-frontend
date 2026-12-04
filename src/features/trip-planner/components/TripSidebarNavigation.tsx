@@ -125,7 +125,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('explore-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'overview'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Khám phá"
@@ -203,7 +203,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('itinerary-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'itinerary'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Hành trình"
@@ -230,7 +230,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                         scrollToSection(`day-${day.id}`);
                       }}
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] transition-all cursor-pointer ${isSelected
-                        ? 'bg-slate-900 text-white font-bold shadow-xs'
+                        ? 'bg-slate-900 text-white font-bold shadow-sm'
                         : 'bg-slate-100 border border-slate-200/60 text-slate-700 hover:bg-slate-200 hover:text-slate-900 font-medium'
                         }`}
                       title={dayLabel}
@@ -253,7 +253,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('budget-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'budget'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Ngân sách"
@@ -407,7 +407,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                     <button
                       type="button"
                       onClick={onAddNewList}
-                      className="py-1 text-left text-[14px] font-semibold text-[#FF6500] hover:text-[#E55A00] flex items-center gap-1.5 cursor-pointer transition-colors pt-1 whitespace-nowrap"
+                      className="py-1 text-left text-[14px] font-semibold text-deep-teal hover:text-[#E55A00] flex items-center gap-1.5 cursor-pointer transition-colors pt-1 whitespace-nowrap"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Danh sách mới</span>
@@ -532,7 +532,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                       scrollToSection('budget-section');
                     }}
                     className={`py-1 text-left cursor-pointer transition-colors whitespace-nowrap block ${activeSubItem === 'budget-detail'
-                        ? 'font-bold text-[#FF6500]'
+                        ? 'font-bold text-deep-teal'
                         : 'font-normal text-slate-500 hover:text-slate-800'
                       }`}
                   >

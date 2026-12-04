@@ -150,7 +150,7 @@ export default function ProfilePage() {
         <div className="space-y-1">
           <Link
             to="/home"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#FF6500] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-deep-teal transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Quay lại Bảng điều khiển</span>
@@ -165,7 +165,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Card 1: Personal Info */}
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-6">
+      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
             <Avatar
@@ -197,13 +197,13 @@ export default function ProfilePage() {
 
         <form onSubmit={handleSaveProfile} className="space-y-4 pt-2 border-t border-slate-100">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <User className="h-4 w-4 text-[#FF6500]" />
+            <User className="h-4 w-4 text-deep-teal" />
             <span>Thông tin cơ bản</span>
           </div>
 
           {isProfileLoading ? (
             <div className="flex items-center gap-2 text-xs text-slate-500 py-2">
-              <Loader2 className="h-4 w-4 animate-spin text-[#FF6500]" />
+              <Loader2 className="h-4 w-4 animate-spin text-deep-teal" />
               <span>Đang tải hồ sơ...</span>
             </div>
           ) : (
@@ -240,9 +240,9 @@ export default function ProfilePage() {
       </section>
 
       {/* Card 2: Password & Security */}
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-5">
+      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
         <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
-          <Shield className="h-4 w-4 text-[#FF6500]" />
+          <Shield className="h-4 w-4 text-deep-teal" />
           <span>Đổi mật khẩu</span>
         </div>
 
@@ -301,11 +301,11 @@ export default function ProfilePage() {
       </section>
 
       {/* Card 3: Active Sessions */}
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-5">
+      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
-              <Laptop className="h-4 w-4 text-[#FF6500]" />
+              <Laptop className="h-4 w-4 text-deep-teal" />
               <span>Phiên đăng nhập đang hoạt động ({sessions.length})</span>
             </div>
             <p className="text-xs text-slate-500">
@@ -331,7 +331,7 @@ export default function ProfilePage() {
 
         {isSessionsLoading ? (
           <div className="flex items-center gap-2 text-xs text-slate-500 py-4">
-            <Loader2 className="h-4 w-4 animate-spin text-[#FF6500]" />
+            <Loader2 className="h-4 w-4 animate-spin text-deep-teal" />
             <span>Đang tải danh sách phiên đăng nhập...</span>
           </div>
         ) : sessions.length === 0 ? (
