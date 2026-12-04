@@ -20,9 +20,9 @@ export function TripCard({ trip, onDelete }: TripCardProps) {
   }));
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-[20px] bg-white border border-[#E2E8F0] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+    <div className="group relative flex flex-col overflow-hidden rounded-[20px] bg-white border border-border-warm shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
       {/* Cover Image & Badges */}
-      <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+      <div className="relative h-48 w-full overflow-hidden bg-aqua-mist">
         <img
           src={trip.coverUrl || 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop&q=80'}
           alt={trip.name}
@@ -33,7 +33,7 @@ export function TripCard({ trip, onDelete }: TripCardProps) {
 
         {/* Top Badges */}
         <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
-          <Badge variant="orange" className="backdrop-blur-xs font-semibold">
+          <Badge variant="neutral" className="backdrop-blur-sm font-semibold">
             {daysText || 'Chuyến đi'}
           </Badge>
 
@@ -47,7 +47,7 @@ export function TripCard({ trip, onDelete }: TripCardProps) {
                   onDelete(trip.id);
                 }
               }}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors backdrop-blur-xs shadow-xs"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-coastal-slate hover:bg-rose-50 hover:text-rose-700 transition-colors backdrop-blur-sm shadow-sm"
               title="Xóa chuyến đi"
               aria-label="Xóa chuyến đi"
             >
@@ -58,7 +58,7 @@ export function TripCard({ trip, onDelete }: TripCardProps) {
 
         {/* Destination Chip on image */}
         <div className="absolute bottom-3 left-3 flex items-center gap-1.5 text-white text-xs font-medium drop-shadow-sm">
-          <MapPin className="h-3.5 w-3.5 text-orange-400 shrink-0" />
+          <MapPin className="h-3.5 w-3.5 text-aqua-splash shrink-0" />
           <span className="truncate max-w-[260px]">{trip.destination}</span>
         </div>
       </div>
@@ -67,30 +67,30 @@ export function TripCard({ trip, onDelete }: TripCardProps) {
       <div className="flex flex-1 flex-col p-5 space-y-4">
         {/* Title */}
         <div className="space-y-1">
-          <h3 className="text-base font-bold text-slate-900 line-clamp-1 group-hover:text-[#FF6500] transition-colors">
+          <h3 className="text-base font-bold text-ink line-clamp-1 group-hover:text-deep-teal transition-colors">
             <Link to={`/trips/${trip.id}`} className="hover:underline">
               {trip.name}
             </Link>
           </h3>
-          <p className="text-xs text-slate-500 flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+          <p className="text-xs text-coastal-slate flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 text-coastal-slate shrink-0" />
             <span>{formatDateRange(trip.startDate, trip.endDate)}</span>
           </p>
         </div>
 
         {/* Budget info */}
-        <div className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-slate-50 border border-slate-100">
-          <span className="text-slate-500 flex items-center gap-1">
-            <Wallet className="h-3.5 w-3.5 text-[#FF6500]" />
+        <div className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-aqua-foam border border-aqua-splash/40">
+          <span className="text-coastal-slate flex items-center gap-1">
+            <Wallet className="h-3.5 w-3.5 text-deep-teal" />
             Ngân sách dự tính
           </span>
-          <span className="font-bold text-slate-900">
+          <span className="font-bold text-ink tabular-nums">
             {formatVND(trip.estimatedBudget)}
           </span>
         </div>
 
         {/* Footer: Member avatars & CTA */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-between mt-auto">
+        <div className="pt-2 border-t border-border-warm flex items-center justify-between mt-auto">
           <div>
             <AvatarGroup users={avatarUsers} max={3} size="sm" />
           </div>

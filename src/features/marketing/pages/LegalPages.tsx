@@ -7,14 +7,14 @@ function LegalShell({ title, updated, children }: { title: string; updated: stri
     <article className="max-w-3xl mx-auto px-4 py-10 sm:py-14 text-left">
       <Link
         to="/"
-        className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-bold text-[#1F5E62] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E62] focus-visible:ring-offset-2 rounded-md"
+        className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-bold text-deep-teal hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2 rounded-md"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Về trang chủ
       </Link>
-      <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 text-balance">{title}</h1>
-      <p className="mt-2 text-sm text-slate-600">Cập nhật lần cuối: {updated}</p>
-      <div className="mt-8 space-y-8 text-slate-700 leading-relaxed">{children}</div>
+      <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{title}</h1>
+      <p className="mt-2 text-sm text-coastal-slate">Cập nhật lần cuối: {updated}</p>
+      <div className="mt-8 space-y-8 text-ink/90 leading-relaxed">{children}</div>
     </article>
   );
 }
@@ -22,7 +22,7 @@ function LegalShell({ title, updated, children }: { title: string; updated: stri
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-xl font-bold text-slate-900">{title}</h2>
+      <h2 className="text-xl font-bold text-ink">{title}</h2>
       <div className="space-y-2 text-sm sm:text-base">{children}</div>
     </section>
   );

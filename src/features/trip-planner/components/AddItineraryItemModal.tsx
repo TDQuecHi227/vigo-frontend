@@ -102,7 +102,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal cursor-pointer"
           >
             <option value="">-- Tất cả danh mục / Không giới hạn --</option>
             {ACTIVITY_CATEGORIES.map((item) => (
@@ -127,7 +127,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal"
               />
             </div>
           </div>
@@ -142,7 +142,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal"
               />
             </div>
           </div>
@@ -157,7 +157,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             placeholder="Mô tả món ăn đặc trưng, vé vào cổng, lưu ý check-in..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 resize-none"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal resize-none"
           />
         </div>
 

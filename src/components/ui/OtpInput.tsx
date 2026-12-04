@@ -44,7 +44,7 @@ export function OtpInput({ value, onChange, error, disabled }: OtpInputProps) {
             inputMode="numeric"
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
             value={digit}
-            className={cn('h-12 min-w-0 flex-1 rounded-xl border border-border-subtle bg-surface-muted text-center text-xl font-bold caret-brand-link focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-link disabled:opacity-60', error && 'border-status-danger')}
+            className={cn('h-12 min-w-0 flex-1 rounded-xl border border-border-input bg-white text-center text-xl font-bold text-ink caret-link-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-link-blue disabled:opacity-60', error && 'border-status-danger')}
             onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => {
               if (event.target.value === '') clearDigit(index);

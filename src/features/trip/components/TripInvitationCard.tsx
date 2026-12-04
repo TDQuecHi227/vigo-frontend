@@ -79,7 +79,7 @@ export function TripInvitationCard({
         <div className="grid grid-cols-2 gap-3.5">
           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
             <div className="text-xs text-slate-500 flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5 text-[#FF6500]" />
+              <Calendar className="h-3.5 w-3.5 text-deep-teal" />
               Thời gian
             </div>
             <div className="text-sm font-bold text-slate-900 truncate">
@@ -89,7 +89,7 @@ export function TripInvitationCard({
 
           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
             <div className="text-xs text-slate-500 flex items-center gap-1">
-              <Wallet className="h-3.5 w-3.5 text-[#FF6500]" />
+              <Wallet className="h-3.5 w-3.5 text-deep-teal" />
               Ngân sách dự tính
             </div>
             <div className="text-sm font-bold text-slate-900 truncate">
@@ -102,7 +102,7 @@ export function TripInvitationCard({
         <div className="flex items-center justify-between border-t border-slate-100 pt-4">
           <div className="space-y-0.5">
             <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-[#FF6500]" />
+              <Users className="h-3.5 w-3.5 text-deep-teal" />
               Thành viên nhóm
             </div>
             <div className="text-xs text-slate-500">

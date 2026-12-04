@@ -21,9 +21,9 @@ export function AppHeaderLayout() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col text-slate-900">
+    <div className="min-h-screen bg-sand flex flex-col text-ink">
       {/* Sticky Frosted Header */}
-      <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-[#E2E8F0] shadow-xs">
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-border-warm shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Logo & Brand */}
           <div className="flex items-center gap-6">
@@ -36,13 +36,13 @@ export function AppHeaderLayout() {
             </Link>
 
             {/* Navigation links */}
-            <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-900">
+            <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-ink">
               <Link
                 to={isAuthenticated ? '/home' : '/login'}
-                className="relative py-1 text-sm font-semibold text-slate-900 group"
+                className="relative py-1 text-sm font-semibold text-ink group"
               >
                 <span>Trang chủ</span>
-                <span className="absolute -bottom-1 left-0 h-[2.5px] w-0 bg-[#FF6500] rounded-full transition-all duration-200 group-hover:w-full" />
+                <span className="absolute -bottom-1 left-0 h-[2.5px] w-0 bg-deep-teal rounded-full transition-all duration-200 group-hover:w-full" />
               </Link>
             </nav>
           </div>
@@ -56,44 +56,44 @@ export function AppHeaderLayout() {
                   <button
                     type="button"
                     onClick={() => setIsDropdownOpen((prev) => !prev)}
-                    className="flex items-center gap-2 p-1 pl-2 pr-2.5 rounded-full hover:bg-slate-100 transition-colors border border-slate-200/60"
+                    className="flex items-center gap-2 p-1 pl-2 pr-2.5 rounded-full hover:bg-aqua-foam transition-colors border border-border-warm"
                   >
                     <Avatar src={user.avatarUrl} name={user.displayName} size="sm" presence="online" />
-                    <span className="text-xs font-bold text-slate-800 hidden sm:inline max-w-[100px] truncate">
+                    <span className="text-xs font-bold text-ink hidden sm:inline max-w-[100px] truncate">
                       {user.displayName}
                     </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                    <ChevronDown className="h-3.5 w-3.5 text-coastal-slate" />
                   </button>
 
                   {/* Dropdown Menu */}
                   {isDropdownOpen && (
                     <div
-                      className="absolute right-0 mt-2 w-56 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 text-left z-50 animate-in fade-in zoom-in-95"
+                      className="absolute right-0 mt-2 w-56 rounded-2xl bg-white p-2 shadow-xl border border-border-warm text-left z-50 animate-in fade-in zoom-in-95"
                       onClick={() => setIsDropdownOpen(false)}
                     >
-                      <div className="px-3 py-2 border-b border-slate-100 space-y-0.5">
-                        <div className="text-sm font-bold text-slate-900">{user.displayName}</div>
-                        <div className="text-xs text-slate-500 truncate">{user.email}</div>
+                      <div className="px-3 py-2 border-b border-border-warm space-y-0.5">
+                        <div className="text-sm font-bold text-ink">{user.displayName}</div>
+                        <div className="text-xs text-coastal-slate truncate">{user.email}</div>
                       </div>
 
                       <div className="py-1">
                         <Link
                           to="/home"
-                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl"
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-ink hover:bg-aqua-foam rounded-xl"
                         >
-                          <User className="h-4 w-4 text-slate-400" />
+                          <User className="h-4 w-4 text-coastal-slate" />
                           Chuyến đi của tôi
                         </Link>
                         <Link
                           to="/profile"
-                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl"
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-ink hover:bg-aqua-foam rounded-xl"
                         >
-                          <Shield className="h-4 w-4 text-slate-400" />
+                          <Shield className="h-4 w-4 text-coastal-slate" />
                           Hồ sơ &amp; Bảo mật
                         </Link>
                       </div>
 
-                      <div className="pt-1 border-t border-slate-100">
+                      <div className="pt-1 border-t border-border-warm">
                         <button
                           type="button"
                           onClick={() => {
@@ -115,7 +115,7 @@ export function AppHeaderLayout() {
               <div className="flex items-center gap-2 sm:gap-3">
                 <Link
                   to="/login"
-                  className="text-xs sm:text-sm font-bold text-slate-900 hover:text-[#FF6500] transition-colors px-2.5 py-1.5 focus:outline-none"
+                  className="text-xs sm:text-sm font-bold text-ink hover:text-deep-teal transition-colors px-2.5 py-1.5 focus:outline-none"
                 >
                   Đăng nhập
                 </Link>
@@ -140,13 +140,13 @@ export function AppHeaderLayout() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#E2E8F0] bg-white py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-border-warm bg-white py-6 text-center text-xs text-coastal-slate">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-800">ViGo</span>
+            <span className="font-bold text-ink">ViGo</span>
             <span>• Nền tảng lập kế hoạch du lịch cộng tác</span>
           </div>
-          <div className="text-slate-400">
+          <div className="text-coastal-slate">
             © 2026 ViGo Inc. All rights reserved.
           </div>
         </div>

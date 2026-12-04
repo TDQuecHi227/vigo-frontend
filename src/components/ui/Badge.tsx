@@ -16,13 +16,13 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    orange: 'bg-[#FFF7ED] text-[#EA580C] border-[#FFEDD5]',
-    black: 'bg-slate-900 text-white border-slate-900',
-    coral: 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]',
-    success: 'bg-slate-900 text-white border-slate-900',
-    warning: 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]',
-    danger: 'bg-slate-100 text-slate-900 border-slate-300',
-    neutral: 'bg-[#F1F5F9] text-[#0F172A] border-[#E2E8F0]',
+    orange: 'bg-food-amber-bg text-food-amber-text border-[#FDE68A]',
+    black: 'bg-ink text-white border-ink',
+    coral: 'bg-soft-coral/15 text-ink border-soft-coral/45',
+    success: 'bg-consensus-mint text-consensus-emerald border-consensus-border',
+    warning: 'bg-food-amber-bg text-food-amber-text border-[#FDE68A]',
+    danger: 'bg-rose-50 text-rose-800 border-rose-200',
+    neutral: 'bg-aqua-mist text-deep-teal-hover border-aqua-splash',
   };
 
   const sizeStyles = {

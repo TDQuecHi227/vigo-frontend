@@ -16,38 +16,38 @@ export default function DesignSystemPreview() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-sand text-ink py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-10">
         {/* Header section */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold tracking-wide uppercase">
-            <Compass className="h-4 w-4 text-[#0D9488]" />
-            ViGo Architecture Foundation • Giai đoạn 0
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-aqua-mist border border-aqua-splash text-deep-teal-hover text-xs font-bold tracking-wide uppercase">
+            <Compass className="h-4 w-4 text-deep-teal" />
+            ViGo Aqua Splash • The Sunlit Coastal Canvas
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">
             Hệ Thống Thiết Kế & Nền Tảng ViGo
           </h1>
-          <p className="text-base text-slate-600 max-w-2xl mx-auto">
-            Khung kiến trúc React 19 + TypeScript + Vite + Tailwind CSS v4 đã được cấu hình chuẩn xác theo thông số <code className="text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded font-mono text-sm">DESIGN.md</code>.
+          <p className="text-base text-coastal-slate max-w-2xl mx-auto">
+            Khung kiến trúc React 19 + TypeScript + Vite + Tailwind CSS đã được cấu hình chuẩn xác theo thông số <code className="text-deep-teal bg-aqua-mist px-1.5 py-0.5 rounded font-mono text-sm">DESIGN.md</code>.
           </p>
         </div>
 
         {/* Design System Preview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Card 1: Buttons & Actions */}
-          <div className="bg-white rounded-[20px] p-6 border border-[#E2E8F0] shadow-xs space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#E5750E]" />
+          <div className="bg-white rounded-[20px] p-6 border border-border-warm shadow-sm space-y-5">
+            <div className="flex items-center justify-between border-b border-border-warm pb-3">
+              <h2 className="text-base font-bold text-ink flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-soft-coral" />
                 Chuẩn Nút Bấm (Buttons & CTAs)
               </h2>
-              <Badge variant="orange">DESIGN.md §6.A</Badge>
+              <Badge variant="neutral">Aqua Splash</Badge>
             </div>
 
             <div className="space-y-3">
               {/* Primary CTA Full-Pill */}
               <div>
-                <p className="text-xs font-semibold text-slate-500 mb-1.5">CTA Chính (Full-Pill Cam #E5750E)</p>
+                <p className="text-xs font-semibold text-coastal-slate mb-1.5">CTA Chính (Soft Coral #EE7B5E + Deep Ink #12303A)</p>
                 <Button
                   variant="cta"
                   className="w-full"
@@ -60,7 +60,7 @@ export default function DesignSystemPreview() {
 
               {/* Auth Submit Button */}
               <div>
-                <p className="text-xs font-semibold text-slate-500 mb-1.5">Nút Submit Xác Thực (Nền trắng, chữ xanh #1E6FD9)</p>
+                <p className="text-xs font-semibold text-coastal-slate mb-1.5">Nút Submit Xác Thực (Nền trắng, chữ xanh #1E6FD9)</p>
                 <Button
                   variant="auth"
                   className="w-full"
@@ -90,13 +90,13 @@ export default function DesignSystemPreview() {
           </div>
 
           {/* Card 2: Form Controls & Inputs */}
-          <div className="bg-white rounded-[20px] p-6 border border-[#E2E8F0] shadow-xs space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Lock className="h-4 w-4 text-[#0D9488]" />
+          <div className="bg-white rounded-[20px] p-6 border border-border-warm shadow-sm space-y-5">
+            <div className="flex items-center justify-between border-b border-border-warm pb-3">
+              <h2 className="text-base font-bold text-ink flex items-center gap-2">
+                <Lock className="h-4 w-4 text-deep-teal" />
                 Ô Nhập Liệu (Input Controls)
               </h2>
-              <Badge variant="orange">DESIGN.md §6.B</Badge>
+              <Badge variant="neutral">Border ≥ 3.2:1</Badge>
             </div>
 
             <div className="space-y-3.5">
@@ -122,10 +122,10 @@ export default function DesignSystemPreview() {
         </div>
 
         {/* Badges & Status Section */}
-        <div className="bg-white rounded-[20px] p-6 border border-[#E2E8F0] shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="bg-white rounded-[20px] p-6 border border-border-warm shadow-sm space-y-4">
+          <div className="flex items-center justify-between border-b border-border-warm pb-3">
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-consensus-emerald" />
               Huy Hiệu Trạng Thái & Đồng Thuận (Status & Badges)
             </h2>
             <Badge variant="neutral">Tokens</Badge>
@@ -154,7 +154,7 @@ export default function DesignSystemPreview() {
         </div>
 
         {/* Footer info */}
-        <div className="text-center text-xs text-slate-500 pt-2">
+        <div className="text-center text-xs text-coastal-slate pt-2">
           ViGo Frontend Engine • Sẵn sàng bước sang <strong>Giai đoạn 1 (Module Xác thực & Phiên làm việc)</strong>.
         </div>
       </div>
