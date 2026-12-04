@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { Avatar } from '@/components/ui/Avatar';
+import { AquaLogo } from '@/components/ui/AquaLogo';
 import { Button } from '@/components/ui/Button';
 import {
   LogOut,
@@ -27,12 +28,8 @@ export function AppHeaderLayout() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Logo & Brand */}
           <div className="flex items-center gap-6">
-            <Link to={isAuthenticated ? '/home' : '/login'} className="flex items-center gap-2 group">
-              <img
-                src="/images/vigo-logo.png"
-                alt="ViGo"
-                className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105"
-              />
+            <Link to={isAuthenticated ? '/home' : '/login'} className="flex items-center gap-2 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2">
+              <AquaLogo className="h-8 sm:h-9 aspect-[779/248] transition-transform group-hover:scale-105" />
             </Link>
 
             {/* Navigation links */}
