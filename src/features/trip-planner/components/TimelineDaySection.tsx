@@ -22,6 +22,7 @@ import {
   ArrowRightLeft,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
 import type {
   ItineraryDay,
   ItineraryItemResponse,
@@ -71,6 +72,7 @@ interface TimelineDaySectionProps {
     category?: string
   ) => void;
   onAttachPlaceToItem?: (itemId: string, place: SelectedPlaceData) => void;
+  onPreviewPlace?: (place: ResolvedPlaceResponse) => void;
   destinationQuery?: string;
   latitude?: number;
   longitude?: number;
@@ -222,6 +224,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   onMoveItemToDay,
   onAddQuickItem,
   onAttachPlaceToItem,
+  onPreviewPlace,
   destinationQuery,
   latitude,
   longitude,
@@ -915,6 +918,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         category={item.category}
                         latitude={latitude}
                         longitude={longitude}
+                        onPreviewPlace={onPreviewPlace}
                         placeholder={`Tìm & đề xuất địa điểm vào bình chọn cho "${item.title}"...`}
                         onSelectPlace={(place) => {
                           onAttachPlaceToItem?.(item.id, place);

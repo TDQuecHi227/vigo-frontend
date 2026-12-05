@@ -22,13 +22,10 @@ import type {
 } from '../types/vote.types';
 import { SmartDropzone } from './SmartDropzone';
 import { VotingCard } from './VotingCard';
-import {
-  InteractiveMapPreview,
-  MAP_STYLE_OPTIONS,
-  type MapStyleId,
-} from './InteractiveMapPreview';
+import { InteractiveMapPreview, type MapControlsProps } from './InteractiveMapPreview';
+import { MAP_STYLE_OPTIONS, type MapStyleId } from '../constants/mapStyles';
 
-interface CollaborationRightPanelProps {
+interface CollaborationRightPanelProps extends MapControlsProps {
   tripId?: string;
   currentDay?: ItineraryDay;
   allDays?: ItineraryDay[];
@@ -89,6 +86,7 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
   routeData,
   isRouteLoading,
   isRouteError,
+  routeError, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces,
   selectedItemId,
   onSelectItem,
   activeTab: controlledActiveTab,
@@ -498,6 +496,7 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
             routeData={routeData}
             isRouteLoading={isRouteLoading}
             isRouteError={isRouteError}
+            {...{ routeError, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces }}
             selectedItemId={selectedItemId}
             onSelectItem={onSelectItem}
           />

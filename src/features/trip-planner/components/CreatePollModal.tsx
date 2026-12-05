@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { MapPin, Search, Loader2, X, AlertCircle } from 'lucide-react';
-import { placeApi } from '@/features/place/api/placeApi';
+import { MapPin, X, AlertCircle } from 'lucide-react';
+import { PlaceSearch } from '@/features/place/components/PlaceSearch';
 import type { PlaceSearchResult } from '@/features/place/types/place.types';
 import type { TripRole } from '@/features/trip/types/trip.types';
-import { useDebounce } from '@/hooks/useDebounce';
 import type { ItineraryDay } from '../types/planner.types';
 import type { VoteResponse } from '../types/vote.types';
 import { formatCategoryLabel } from '../utils/placeHelpers';
@@ -45,7 +44,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
   currentUserRole,
   initialItemId,
   initialPlace = null,
-  destinationQuery = 'Đà Nẵng',
+  destinationQuery = '',
   latitude,
   longitude,
   onSubmit,
@@ -71,15 +70,11 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
   const [selectedPlace, setSelectedPlace] = useState<PlaceSearchResult | null>(
     initialPlace || null
   );
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<PlaceSearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [expiresAtLocal, setExpiresAtLocal] = useState(() => defaultDatetimeLocal(24));
   const [runoffMinutes, setRunoffMinutes] = useState(30);
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const debouncedQuery = useDebounce(searchQuery, 300);
 
   const selectedEntry = useMemo(
     () => allItems.find((x) => x.item.id === selectedItemId),
@@ -105,52 +100,6 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
 
   const isOrganizer = currentUserRole === 'ORGANIZER';
   const isBlockedReplacement = mode === 'REPLACEMENT' && !isOrganizer;
-
-  useEffect(() => {
-    if (selectedPlace) return;
-    const trimmedQuery = debouncedQuery.trim();
-    if (!trimmedQuery) {
-      return;
-    }
-
-    let active = true;
-
-    const params: {
-      q: string;
-      latitude?: number;
-      longitude?: number;
-      radiusMeters?: number;
-      limit: number;
-    } = {
-      q: trimmedQuery,
-      limit: 10,
-    };
-
-    if (latitude && longitude) {
-      params.latitude = latitude;
-      params.longitude = longitude;
-      params.radiusMeters = 20000;
-    }
-
-    void Promise.resolve()
-      .then(() => {
-        if (active) setIsSearching(true);
-        return placeApi.searchPlaces(params);
-      })
-      .then((res) => {
-        if (active) setSearchResults(res || []);
-      })
-      .catch(() => {
-        if (active) setSearchResults([]);
-      })
-      .finally(() => {
-        if (active) setIsSearching(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedPlace, debouncedQuery, latitude, longitude]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -274,45 +223,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
             </button>
           </div>
         ) : (
-          <div className="space-y-2">
-            <div className="relative flex items-center">
-              <Search className="absolute left-3 h-4 w-4 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                const next = e.target.value;
-                setSearchQuery(next);
-                if (!next.trim()) setSearchResults([]);
-              }}
-                placeholder={`Tìm địa điểm tại ${destinationQuery}...`}
-                className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-              />
-              {isSearching && (
-                <Loader2 className="absolute right-3 h-3.5 w-3.5 animate-spin text-[#FF6500]" />
-              )}
-            </div>
-
-            {searchResults.length > 0 && (
-              <div className="max-h-44 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white">
-                {searchResults.map((place) => (
-                  <button
-                    key={place.externalPlaceId}
-                    type="button"
-                    onClick={() => setSelectedPlace(place)}
-                    className="w-full text-left px-3 py-2 hover:bg-orange-50/60 transition-colors cursor-pointer"
-                  >
-                    <p className="text-xs font-bold text-slate-900 truncate">
-                      {place.name}
-                    </p>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      {formatCategoryLabel(place.categories)} • {place.address}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <PlaceSearch destination={destinationQuery} latitude={latitude} longitude={longitude} showCategories onSelect={setSelectedPlace} />
         )}
       </div>
 

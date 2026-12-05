@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   DndContext,
   KeyboardSensor,
@@ -21,7 +21,6 @@ import { commentApi } from '../api/commentApi';
 import { useTripEvents } from '../hooks/useTripEvents';
 import { placeApi } from '@/features/place/api/placeApi';
 import type {
-  DestinationResult,
   PlaceSearchResult,
   ResolvedPlaceResponse,
 } from '@/features/place/types/place.types';
@@ -32,7 +31,6 @@ import type {
   CreateItineraryItemRequest,
   UpdateItineraryItemRequest,
   RouteLegResponse,
-  RouteResponse,
 } from '../types/planner.types';
 import type {
   CommentResponse,
@@ -41,7 +39,13 @@ import type {
   VoteCardViewModel,
   VoteResponse,
 } from '../types/vote.types';
-import { getCategoryImage } from '../utils/placeHelpers';
+import { hasCoordinates } from '@/features/place/utils/placePresentation';
+import { PlaceExplorer } from '@/features/place/components/PlaceExplorer';
+import { PlaceSearch } from '@/features/place/components/PlaceSearch';
+import { Modal } from '@/components/ui/Modal';
+import { placeKeys, resolvedPlaceOptions } from '@/features/place/hooks/usePlaceSearch';
+import { dayRouteOptions } from '../hooks/useDayRoute';
+import { routeMatches } from '../utils/routeStops';
 import {
   FINANCE_KEYS,
   getFinanceErrorMessage,
@@ -187,10 +191,16 @@ export default function TripPlannerPage() {
   const [days, setDays] = useState<ItineraryDay[]>([]);
   const [selectedDayId, setSelectedDayId] = useState<string>('');
   const [modalTargetDayId, setModalTargetDayId] = useState<string>('');
-  const [destinations, setDestinations] = useState<DestinationResult[]>([]);
-
-  const effectiveLat = trip?.latitude || destinations[0]?.latitude;
-  const effectiveLon = trip?.longitude || destinations[0]?.longitude;
+  const { data: destinations = [] } = useQuery({
+    queryKey: placeKeys.destinations(trip?.destination?.trim() || ''),
+    queryFn: ({ signal }) => placeApi.getDestinations(trip!.destination.trim(), signal),
+    enabled: !!trip?.destination?.trim(), staleTime: 300_000, retry: false,
+  });
+  const center = hasCoordinates(trip) ? trip : destinations.find(hasCoordinates);
+  const effectiveLat = center?.latitude ?? undefined;
+  const effectiveLon = center?.longitude ?? undefined;
+  const [previewPlace, setPreviewPlace] = useState<ResolvedPlaceResponse | null>(null);
+  const [isExploreOpen, setIsExploreOpen] = useState(false);
 
   const currentUserRole: TripRole | undefined = useMemo(() => {
     const found = members.find((m) => m.userId === currentUser?.id);
@@ -215,7 +225,6 @@ export default function TripPlannerPage() {
   const [mobileTab, setMobileTab] = useState<'itinerary' | 'poll' | 'map' | 'budget'>('itinerary');
   const [rightPanelTab, setRightPanelTab] = useState<'poll' | 'map'>('map');
   const [focusedCommentItemId, setFocusedCommentItemId] = useState<string | null>(null);
-  const [routesByDayCache, setRoutesByDayCache] = useState<Record<string, RouteResponse>>({});
   const [editingCostItem, setEditingCostItem] = useState<ItineraryItemResponse | null>(null);
   const [editingItemTarget, setEditingItemTarget] = useState<{
     item: ItineraryItemResponse;
@@ -247,7 +256,7 @@ export default function TripPlannerPage() {
     if (uniqueMissing.length === 0) return;
 
     const settled = await Promise.allSettled(
-      uniqueMissing.map((id) => placeApi.getPlaceById(id))
+      uniqueMissing.map((id) => queryClient.fetchQuery({ queryKey: placeKeys.detail(id), queryFn: ({ signal }) => placeApi.getPlaceById(id, signal), staleTime: 300_000, retry: false }))
     );
 
     const fetched: Record<string, ResolvedPlaceResponse> = {};
@@ -264,7 +273,7 @@ export default function TripPlannerPage() {
         return next;
       });
     }
-  }, []);
+  }, [queryClient]);
 
   const refreshItemVotes = useCallback(
     async (itemId: string): Promise<VoteResponse[]> => {
@@ -466,6 +475,7 @@ export default function TripPlannerPage() {
         }
         void loadItinerary(false);
       } else if (event.type === 'ITINERARY_UPDATED') {
+        void queryClient.invalidateQueries({ queryKey: ['itinerary-route', tripId] });
         if (event.action === 'DATES_CHANGED') {
           void handleDateRangeUpdated();
           return;
@@ -510,31 +520,6 @@ export default function TripPlannerPage() {
 
   useTripEvents(tripId, handleTripEvent, handleSseAccessDenied);
 
-  // Fetch destinations from backend for the exploration section
-  useEffect(() => {
-    let active = true;
-    const rawDest = trip?.destination || '';
-    const cleanDest =
-      rawDest
-        .replace(/^(đi|chuyến đi|du lịch|khám phá|tour)\s+/i, '')
-        .trim() || rawDest || 'Vietnam';
-
-    placeApi
-      .getDestinations(cleanDest)
-      .then((res) => {
-        if (active && res) {
-          setDestinations(res);
-        }
-      })
-      .catch(() => {
-        // Handled silently
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [trip?.destination]);
-
   const hydratedDays: ItineraryDay[] = useMemo(() => {
     const costByItemId = new Map<string, number>();
     (tripExpenses ?? []).forEach((exp) => {
@@ -557,7 +542,7 @@ export default function TripPlannerPage() {
               ...item,
               placeName: resolved.name,
               address: resolved.address,
-              imageUrl: resolved.imageUrl || getCategoryImage(resolved.categories),
+              imageUrl: resolved.imageUrl || undefined,
               rating: resolved.rating ?? null,
               priceLevel: resolved.priceLevel ?? null,
               openingHours: resolved.openingHours,
@@ -667,69 +652,22 @@ export default function TripPlannerPage() {
   const activeTargetDay =
     hydratedDays.find((d) => d.id === (modalTargetDayId || selectedDayId)) || currentDay;
 
-  const currentDayStopKey = useMemo(() => {
-    if (!currentDay) return '';
-    return [...(currentDay.items || [])]
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-      .filter((it) => {
-        if (!it.placeId) return false;
-        const p = placesById[it.placeId];
-        return Boolean(p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
-      })
-      .map((it) => `${it.id}:${it.placeId}`)
-      .join('|');
-  }, [currentDay, placesById]);
-
-  const currentDayStopCount = currentDayStopKey ? currentDayStopKey.split('|').length : 0;
-
-  const {
-    data: currentDayRoute,
-    isLoading: isRouteLoading,
-    isError: isRouteError,
-  } = useQuery({
-    queryKey: ['itinerary-route', tripId, currentDay?.dayNumber, routeVehicle, currentDayStopKey],
-    queryFn: async () => {
-      const res = await itineraryApi.getDayRoute(tripId, currentDay!.dayNumber, routeVehicle);
-      if (currentDay?.id) {
-        const cacheKey = `${currentDay.id}:${routeVehicle}:${currentDayStopKey}`;
-        setRoutesByDayCache((prev) => ({ ...prev, [cacheKey]: res }));
-      }
-      return res;
-    },
-    enabled: Boolean(tripId && currentDay?.dayNumber && currentDayStopCount >= 2),
-    retry: false,
-    staleTime: 60_000,
-  });
-
-  const routeLegsByDayId = useMemo(() => {
-    const map: Record<string, Record<string, RouteLegResponse>> = {};
-    hydratedDays.forEach((day) => {
-      const stopKey = [...(day.items || [])]
-        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-        .filter((it) => {
-          if (!it.placeId) return false;
-          const p = placesById[it.placeId];
-          return Boolean(p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
-        })
-        .map((it) => `${it.id}:${it.placeId}`)
-        .join('|');
-      const cacheKey = `${day.id}:${routeVehicle}:${stopKey}`;
-      const route =
-        (day.id === currentDay?.id ? currentDayRoute : undefined) || routesByDayCache[cacheKey];
-      if (route?.legs) {
-        const legMap: Record<string, RouteLegResponse> = {};
-        route.legs.forEach((leg) => {
-          if (leg.fromItemId) {
-            legMap[leg.fromItemId] = leg;
-          }
-        });
-        map[day.id] = legMap;
-      }
-    });
-    return map;
-  }, [hydratedDays, placesById, routeVehicle, currentDay?.id, currentDayRoute, routesByDayCache]);
+  const routeQueries = useQueries({ queries: hydratedDays.map((day) => dayRouteOptions(tripId, day, routeVehicle, placesById, day.id === currentDay?.id)) });
+  const currentRouteQuery = routeQueries[hydratedDays.findIndex((day) => day.id === currentDay?.id)];
+  const currentDayRoute = currentRouteQuery?.data;
+  const isRouteLoading = currentRouteQuery?.isFetching || false;
+  const isRouteError = currentRouteQuery?.isError || false;
+  const routeLegsByDayId: Record<string, Record<string, RouteLegResponse>> = Object.fromEntries(hydratedDays.map((day, index) => {
+    const route = routeQueries[index]?.data;
+    return [day.id, Object.fromEntries((routeMatches(route, day, routeVehicle, placesById) ? route!.legs : []).map((leg) => [leg.fromItemId, leg]))];
+  }));
+  const handlePreviewPlace = (place: ResolvedPlaceResponse) => {
+    setPreviewPlace(place); setIsExploreOpen(false); setRightPanelTab('map');
+    if (window.innerWidth < 1024) setMobileTab('map');
+  };
 
   const handleSelectItemFromTimeline = useCallback((itemId: string, dayId: string) => {
+    setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
     setRightPanelTab('map');
@@ -739,6 +677,7 @@ export default function TripPlannerPage() {
   }, []);
 
   const handleSelectItemFromMap = useCallback((itemId: string, dayId: string) => {
+    setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
     setCollapsedDays((prev) => ({ ...prev, [dayId]: false }));
@@ -1066,7 +1005,8 @@ export default function TripPlannerPage() {
       }
 
       try {
-        const resolved = await placeApi.resolvePlace(placeInput.externalPlaceId);
+        const resolved = await queryClient.fetchQuery(resolvedPlaceOptions(placeInput.externalPlaceId));
+        queryClient.setQueryData(placeKeys.detail(resolved.id), resolved);
         setPlacesById((prev) => {
           const next = { ...prev, [resolved.id]: resolved };
           placesByIdRef.current = next;
@@ -1154,6 +1094,7 @@ export default function TripPlannerPage() {
       tripId,
       days,
       votesByItemId,
+      queryClient,
       currentUserRole,
       refreshItemVotes,
       refreshItemComments,
@@ -1602,6 +1543,7 @@ export default function TripPlannerPage() {
               className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-6"
             >
               {/* BẢNG Ý TƯỞNG */}
+              <PlaceExplorer destination={trip?.destination || ''} onOpen={() => setIsExploreOpen(true)} />
               <ExploreGuidesCarousel
                 onViewAll={() => setIsViewAllModalOpen(true)}
               />
@@ -1693,8 +1635,9 @@ export default function TripPlannerPage() {
                             category
                           );
                         }}
+                        onPreviewPlace={handlePreviewPlace}
                         onAttachPlaceToItem={handleAttachPlaceToItem}
-                        destinationQuery={trip?.destination || 'Đà Nẵng'}
+                        destinationQuery={trip?.destination || ''}
                         latitude={effectiveLat}
                         longitude={effectiveLon}
                       />
@@ -1738,6 +1681,12 @@ export default function TripPlannerPage() {
           routeData={currentDayRoute ?? null}
           isRouteLoading={isRouteLoading}
           isRouteError={isRouteError}
+          routeError={currentRouteQuery?.error}
+          onRetryRoute={() => void currentRouteQuery?.refetch()}
+          previewPlace={previewPlace}
+          onClearPreview={() => setPreviewPlace(null)}
+          onExplorePlaces={() => setIsExploreOpen(true)}
+          onReloadPlaces={() => void ensurePlacesLoaded(hydratedDays.flatMap((day) => day.items.map((item) => item.placeId).filter((id): id is string => !!id)))}
           selectedItemId={selectedItemId}
           onSelectItem={handleSelectItemFromMap}
           activeTab={rightPanelTab}
@@ -1871,7 +1820,7 @@ export default function TripPlannerPage() {
         currentUserRole={currentUserRole}
         initialItemId={pollInitialItemId}
         initialPlace={pollInitialPlace}
-        destinationQuery={trip?.destination || 'Đà Nẵng'}
+        destinationQuery={trip?.destination || ''}
         latitude={effectiveLat}
         longitude={effectiveLon}
         onSubmit={async ({
@@ -1890,6 +1839,11 @@ export default function TripPlannerPage() {
           });
         }}
       />
+
+      {isExploreOpen && <Modal title="Khám phá địa điểm" maxWidth="lg" onClose={() => setIsExploreOpen(false)}>
+        <PlaceSearch destination={trip?.destination || ''} latitude={effectiveLat} longitude={effectiveLon} showCategories canSelect={currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER'} onPreview={handlePreviewPlace}
+          onSelect={(place) => { setIsExploreOpen(false); setPollInitialPlace(place); setPollInitialItemId((currentDay?.items.find((item) => !item.placeId) || currentDay?.items[0])?.id || ''); setIsPollModalOpen(true); }} />
+      </Modal>}
 
       <ViewAllGuidesModal
         isOpen={isViewAllModalOpen}
