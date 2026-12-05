@@ -20,6 +20,7 @@ import { itineraryApi } from '../api/itineraryApi';
 import { voteApi, extractVoteErrorMessage } from '../api/voteApi';
 import { commentApi } from '../api/commentApi';
 import { useTripEvents } from '../hooks/useTripEvents';
+import { useActivityLogSync } from '@/features/activity-log/hooks/useActivityLogs';
 import { placeApi } from '@/features/place/api/placeApi';
 import type {
   DestinationResult,
@@ -171,6 +172,7 @@ export default function TripPlannerPage() {
   const { data: trip, isLoading: isTripLoading } = useTripById(tripId);
   const { data: members = [] } = useTripMembers(tripId);
   const currentUser = useAuthStore((state) => state.user);
+  const syncActivityLogs = useActivityLogSync(tripId);
   const { data: tripExpenses } = useTripExpenses(tripId);
   const createExpenseMutation = useCreateExpense(tripId);
   const updateExpenseMutation = useUpdateExpense(tripId);
@@ -447,6 +449,7 @@ export default function TripPlannerPage() {
   // Real-time SSE synchronization
   const handleTripEvent = useCallback(
     (event: TripEventPayload) => {
+      syncActivityLogs(event);
       if (event.type === 'VOTE_UPDATED' && event.itemId) {
         void refreshItemVotes(event.itemId);
       } else if (
@@ -504,6 +507,7 @@ export default function TripPlannerPage() {
       refreshItemComments,
       loadItinerary,
       handleDateRangeUpdated,
+      syncActivityLogs,
     ]
   );
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import { ActivityLogButton } from '@/features/activity-log/components/ActivityLogButton';
 import { useTripMembers } from '@/features/trip/hooks/useTrips';
 import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
 import type { TripRole } from '@/features/trip/types/trip.types';
@@ -163,6 +164,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
       {/* Right Area: View Mode + Multiplayer Avatars + Share CTA */}
       <div className="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
         <NotificationBell />
+        <ActivityLogButton tripId={tripId} tripName={tripName} members={members} />
         {/* View Mode Switcher */}
         <div className="hidden sm:inline-flex items-center bg-slate-100/80 border border-slate-200/80 rounded-xl p-0.5 shadow-sm">
           <button
