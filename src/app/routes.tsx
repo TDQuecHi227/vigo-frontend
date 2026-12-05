@@ -1,7 +1,5 @@
 import { lazy, Suspense } from 'react';
 import {
-  createBrowserRouter,
-  createRoutesFromElements,
   Navigate,
   Outlet,
   Route,
@@ -54,6 +52,8 @@ const GoogleCallbackPage = lazy(() =>
     default: module.GoogleCallbackPage,
   }))
 );
+const TemplateLibraryPage = lazy(() => import('@/features/templates/pages/TemplateLibraryPage'));
+const TemplateDetailPage = lazy(() => import('@/features/templates/pages/TemplateDetailPage'));
 const ProfilePage = lazy(() => import('@/features/auth/pages/ProfilePage'));
 const DesignSystemPreview = lazy(() => import('@/pages/DesignSystemPreview'));
 
@@ -117,6 +117,11 @@ export function AppRoutes() {
         {/* Google OAuth2 Callback */}
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
 
+        <Route element={<AppHeaderLayout />}>
+          <Route path="/templates" element={<TemplateLibraryPage />} />
+          <Route path="/templates/:templateId" element={<TemplateDetailPage />} />
+        </Route>
+
         {/* Protected App & Trip Routes (Requires Login) */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppHeaderLayout />}>
@@ -141,66 +146,3 @@ export function AppRoutes() {
     </Suspense>
   );
 }
-
-// Router object compatibility (createBrowserRouter)
-export const router = createBrowserRouter(
-  createRoutesFromElements(
-    <Route
-      element={
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Outlet />
-        </Suspense>
-      }
-    >
-      {/* Public Marketing & Auth Modal Routes */}
-      <Route element={<PublicLayout />}>
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/support" element={<SupportPage />} />
-        <Route path="/" element={<PublicMarketingView />}>
-          <Route index element={<AuthQueryModal />} />
-          <Route path="login" element={<LoginModal />} />
-          <Route path="register" element={<RegisterModal />} />
-          <Route
-            path="forgot-password"
-            element={<Navigate to="/forgot-password/step-1" replace />}
-          />
-          <Route path="forgot-password/step-1" element={<ForgotPasswordModal />} />
-          <Route path="forgot-password/step-2" element={<ResetPasswordModal />} />
-          <Route path="forgot-password/step-3" element={<PasswordResetSuccess />} />
-          <Route path="reset-password" element={<ResetPasswordModal />} />
-          <Route path="verify-email" element={<VerifyEmailModal />} />
-        </Route>
-      </Route>
-
-      {/* Dedicated Auth Welcome View */}
-      <Route path="/auth-welcome" element={<AuthWelcome />}>
-        <Route index element={<AuthQueryModal />} />
-      </Route>
-
-      {/* Google OAuth2 Callback */}
-      <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
-
-      {/* Protected App & Trip Routes */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppHeaderLayout />}>
-          <Route path="/home" element={<DashboardPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/dashboard" element={<Navigate to="/home" replace />} />
-        </Route>
-        {/* Trip Planner 3-Column Master Workspace */}
-        <Route path="/trips/:tripId" element={<TripPlannerPage />} />
-      </Route>
-
-      {/* Standalone Trip Invitation Landing Page */}
-      <Route path="/join-trip" element={<TripInvitationPage />} />
-      <Route path="/invitations/:invitationCode" element={<TripInvitationPage />} />
-
-      {/* Design System Preview */}
-      <Route path="/design-system" element={<DesignSystemPreview />} />
-
-      {/* 404 Catch All */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Route>
-  )
-);

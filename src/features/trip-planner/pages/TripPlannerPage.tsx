@@ -54,17 +54,15 @@ import type { CreateExpenseRequest, ExpenseCategory } from '@/features/finance/t
 import { AddExpenseModal } from '@/features/finance/components/AddExpenseModal';
 import { TripPlannerHeader } from '../components/TripPlannerHeader';
 import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
-import { ExploreGuidesCarousel } from '../components/ExploreGuidesCarousel';
+import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
 import { TimelineDaySection } from '../components/TimelineDaySection';
 import { CollaborationRightPanel } from '../components/CollaborationRightPanel';
 import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
 import { EditItineraryItemModal } from '../components/EditItineraryItemModal';
 import { EditTripDateRangeModal } from '../components/EditTripDateRangeModal';
 import { CreatePollModal } from '../components/CreatePollModal';
-import { ViewAllGuidesModal } from '../components/ViewAllGuidesModal';
 import { DeleteActivityModal } from '../components/DeleteActivityModal';
 import type { SelectedPlaceData } from '../components/PlaceSearchDropdown';
-import { DEFAULT_COMMUNITY_GUIDES } from '../data/exploreGuidesMock';
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
@@ -232,7 +230,6 @@ export default function TripPlannerPage() {
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
-  const [isViewAllModalOpen, setIsViewAllModalOpen] = useState(false);
   const [pollInitialItemId, setPollInitialItemId] = useState<string | undefined>(undefined);
   const [pollInitialPlace, setPollInitialPlace] = useState<PlaceSearchResult | null>(null);
 
@@ -1602,9 +1599,7 @@ export default function TripPlannerPage() {
               className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-6"
             >
               {/* BẢNG Ý TƯỞNG */}
-              <ExploreGuidesCarousel
-                onViewAll={() => setIsViewAllModalOpen(true)}
-              />
+              <div id="explore-section"><RecommendedTemplates compact destination={trip?.destination} days={days.length} budget={trip?.estimatedBudget} /></div>
 
               {/* LỊCH TRÌNH CHI TIẾT (ITINERARY TIMELINE) */}
               <div className="space-y-6 pt-2 scroll-mt-4" id="itinerary-section">
@@ -1887,18 +1882,6 @@ export default function TripPlannerPage() {
             expiresAt,
             runoffDurationSeconds,
             comment,
-          });
-        }}
-      />
-
-      <ViewAllGuidesModal
-        isOpen={isViewAllModalOpen}
-        onClose={() => setIsViewAllModalOpen(false)}
-        guides={DEFAULT_COMMUNITY_GUIDES}
-        destinations={destinations}
-        onSelectDestination={(dest) => {
-          toast.info(`Điểm đến: ${dest.name}`, {
-            description: dest.address,
           });
         }}
       />
