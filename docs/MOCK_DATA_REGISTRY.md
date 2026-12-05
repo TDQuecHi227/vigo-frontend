@@ -94,7 +94,7 @@
 |---|---|---|---|---|
 | **Dashboard** | `src/features/dashboard/data/communityGuides.ts` | `CommunityGuidesFeed.tsx` | 4 thẻ lịch trình mẫu do cộng đồng chia sẻ | `GET /api/community/guides` hoặc `GET /api/templates/public` |
 | **Auth Preview** | `src/config/env.ts` (`VITE_ENABLE_MOCK`) | Toàn bộ các Modal trong `src/features/auth/` | Cho phép chạy thử luồng đăng ký, quên mật khẩu, nhập OTP `123456` mà không cần gửi email thật | Backend Spring Boot `vigo_BE` (`POST /auth/register`, `POST /auth/forgot-password`, `POST /auth/reset-password`) |
-| **Trip Photos** | Sắp triển khai | `TripDetailPage.tsx` | Khung hiển thị bộ sưu tập ảnh chuyến đi | `GET /api/trips/{tripId}/photos` & `POST /api/trips/{tripId}/photos` |
+| **Trip Photos** | Không dùng dữ liệu mock | `features/photos/` và `TripPlannerPage.tsx` | Album theo hoạt động, tải lên/xem/tải xuống/xóa qua API thật; xem [luồng và kiểm thử](TRIP_PHOTOS.md) | `GET/POST /api/trips/{tripId}/itinerary/items/{itemId}/photos`, `DELETE .../photos/{photoId}` |
 | **Trip Finance** | Sắp triển khai | Sidebar Planner & Settlement Modal | Dữ liệu chia tiền, chi tiêu & quyết toán công nợ nhóm | `GET /api/trips/{tripId}/expenses` & `POST /api/trips/{tripId}/settlement` |
 
 ---

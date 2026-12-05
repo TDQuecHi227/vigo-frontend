@@ -20,6 +20,7 @@ import {
   MessageCircle,
   GripVertical,
   ArrowRightLeft,
+  Camera,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import type {
@@ -61,6 +62,7 @@ interface TimelineDaySectionProps {
   onSelectItem?: (itemId: string) => void;
   commentsByItemId?: Record<string, CommentResponse[]>;
   onOpenItemComments?: (itemId: string) => void;
+  onOpenPhotos?: (item: ItineraryItemResponse) => void;
   availableDays?: Array<{ id: string; label: string }>;
   onMoveItemToDay?: (item: ItineraryItemResponse, targetDayId: string) => void;
   onAddQuickItem?: (
@@ -218,6 +220,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   onSelectItem,
   commentsByItemId,
   onOpenItemComments,
+  onOpenPhotos,
   availableDays,
   onMoveItemToDay,
   onAddQuickItem,
@@ -568,7 +571,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
 
                         {/* Header: DragHandle + Time • Title ... More */}
                         <div className={`flex items-center justify-between ${isCompact ? 'mb-1.5' : 'mb-2'}`}>
-                          <div className="flex items-center gap-2 flex-wrap">
+                          <div className="flex min-w-0 flex-1 items-center gap-2 flex-wrap">
                             {canWritePlace && (
                               <button
                                 type="button"
@@ -595,7 +598,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         </span>
                       )}
                       <span className="text-slate-300">•</span>
-                      <span className="text-slate-700 font-medium text-sm">
+                      <span className="min-w-0 max-w-full break-words text-slate-700 font-medium text-sm">
                         {item.title}
                       </span>
                       {item.flexible && (
@@ -632,6 +635,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                           )}
                         </button>
                       )}
+                      {onOpenPhotos && <button type="button" onClick={() => onOpenPhotos(item)} aria-label={`Xem album ảnh của ${item.title}`} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-border-warm bg-white px-3 text-xs font-semibold text-deep-teal hover:bg-aqua-foam"><Camera size={14} />Ảnh</button>}
                     </div>
 
                     {canWritePlace && (
