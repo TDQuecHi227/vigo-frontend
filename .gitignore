@@ -29,6 +29,7 @@ pnpm-debug.log*
 /docs/*
 !/docs/TRIP_PHOTOS.md
 !/docs/NOTIFICATIONS.md
+!/docs/ACTIVITY_LOG.md
 
 # Agent / local AI tooling
 .agent/

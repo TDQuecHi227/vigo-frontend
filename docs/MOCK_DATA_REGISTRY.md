@@ -96,6 +96,7 @@
 | **Auth Preview** | `src/config/env.ts` (`VITE_ENABLE_MOCK`) | Toàn bộ các Modal trong `src/features/auth/` | Cho phép chạy thử luồng đăng ký, quên mật khẩu, nhập OTP `123456` mà không cần gửi email thật | Backend Spring Boot `vigo_BE` (`POST /auth/register`, `POST /auth/forgot-password`, `POST /auth/reset-password`) |
 | **Trip Photos** | Không dùng dữ liệu mock | `features/photos/` và `TripPlannerPage.tsx` | Album theo hoạt động, tải lên/xem/tải xuống/xóa qua API thật; xem [luồng và kiểm thử](TRIP_PHOTOS.md) | `GET/POST /api/trips/{tripId}/itinerary/items/{itemId}/photos`, `DELETE .../photos/{photoId}` |
 | **Notifications** | Không dùng dữ liệu mock | `features/notifications/`, header ứng dụng và planner | Hộp thư phân trang, số chưa đọc, đánh dấu từng thông báo/đọc tất cả; xem [luồng và kiểm thử](NOTIFICATIONS.md) | `GET /api/notifications`, `GET .../unread-count`, `PATCH .../{notificationId}/read`, `PATCH .../read-all` |
+| **Activity Log** | Không dùng dữ liệu mock | `features/activity-log/`, header và SSE của planner | Nhật ký chuyến đi chỉ đọc, chia theo ngày, phân trang, tự làm mới; xem [luồng và kiểm thử](ACTIVITY_LOG.md) | `GET /api/trips/{tripId}/activity-logs` |
 | **Trip Finance** | Sắp triển khai | Sidebar Planner & Settlement Modal | Dữ liệu chia tiền, chi tiêu & quyết toán công nợ nhóm | `GET /api/trips/{tripId}/expenses` & `POST /api/trips/{tripId}/settlement` |
 
 ---
