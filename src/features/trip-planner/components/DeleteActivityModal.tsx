@@ -155,7 +155,7 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
         {/* Loading Preview State */}
         {isLoadingPreview && (
           <div className="py-8 flex flex-col items-center justify-center gap-3 text-slate-500">
-            <Loader2 className="h-7 w-7 animate-spin text-[#FF6500]" />
+            <Loader2 className="h-7 w-7 animate-spin text-deep-teal" />
             <span className="text-xs font-medium">
               Đang kiểm tra dữ liệu hoạt động và bình chọn liên quan...
             </span>

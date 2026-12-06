@@ -10,16 +10,18 @@ export interface RecentTripsFeedProps {
 
 export function RecentTripsFeed({ onOpenCreateModal }: RecentTripsFeedProps) {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
+  const [nowTs] = useState(() => Date.now());
   const { data, isLoading, isError } = useTrips();
   const { mutate: deleteTrip } = useDeleteTrip();
 
   const allTrips = data?.content || [];
+  const upcomingCount = allTrips.filter((t) => new Date(t.endDate).getTime() >= nowTs).length;
+  const completedCount = allTrips.filter((t) => new Date(t.endDate).getTime() < nowTs).length;
 
   const filteredTrips = allTrips.filter((t) => {
-    const now = new Date().getTime();
     const end = new Date(t.endDate).getTime();
-    if (filter === 'upcoming') return end >= now;
-    if (filter === 'completed') return end < now;
+    if (filter === 'upcoming') return end >= nowTs;
+    if (filter === 'completed') return end < nowTs;
     return true;
   });
 
@@ -28,25 +30,25 @@ export function RecentTripsFeed({ onOpenCreateModal }: RecentTripsFeedProps) {
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <Compass className="h-6 w-6 text-[#FF6500]" />
+          <h2 className="text-xl sm:text-2xl font-extrabold text-ink tracking-tight flex items-center gap-2">
+            <Compass className="h-6 w-6 text-deep-teal" />
             Chuyến Đi Của Bạn
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-coastal-slate mt-1">
             Quản lý các chuyến đi nhóm đang chuẩn bị hoặc đã đồng hành cùng nhau.
           </p>
         </div>
 
         {/* Filter controls & Create button */}
         <div className="flex items-center gap-2.5">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+          <div className="inline-flex rounded-xl bg-aqua-mist p-1 border border-aqua-splash/60">
             <button
               type="button"
               onClick={() => setFilter('all')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                 filter === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-deep-teal shadow-sm'
+                  : 'text-coastal-slate hover:text-ink'
               }`}
             >
               Tất cả ({allTrips.length})
@@ -56,11 +58,22 @@ export function RecentTripsFeed({ onOpenCreateModal }: RecentTripsFeedProps) {
               onClick={() => setFilter('upcoming')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                 filter === 'upcoming'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-deep-teal shadow-sm'
+                  : 'text-coastal-slate hover:text-ink'
               }`}
             >
-              Sắp tới
+              Sắp tới ({upcomingCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter('completed')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                filter === 'completed'
+                  ? 'bg-white text-deep-teal shadow-sm'
+                  : 'text-coastal-slate hover:text-ink'
+              }`}
+            >
+              Đã hoàn thành ({completedCount})
             </button>
           </div>
 
@@ -82,7 +95,7 @@ export function RecentTripsFeed({ onOpenCreateModal }: RecentTripsFeedProps) {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-96 rounded-[20px] bg-slate-100 animate-pulse border border-slate-200"
+              className="h-96 rounded-[20px] bg-aqua-foam animate-pulse border border-border-warm"
             />
           ))}
         </div>

@@ -1,144 +1,177 @@
 /**
  * @file landingMockData.ts
- * @description Dữ liệu tĩnh/giả lập phục vụ hiển thị trên Landing Page (Marketing).
- * @reference Xem tài liệu lộ trình chuyển đổi API tại: `docs/MOCK_DATA_REGISTRY.md`
- * 
- * TODO (Khi Backend có API):
- * 1. Thay thế `landingStats` bằng API `GET /api/public/landing-metrics`
- * 2. Thay thế `pressMentions` bằng API `GET /api/public/press-mentions`
- * 3. Thay thế `userReviews` bằng API `GET /api/public/featured-testimonials`
+ * @description Dữ liệu tĩnh phục vụ hiển thị trên Landing Page (Marketing).
+ * Sản phẩm đang ở giai đoạn đầu: chỉ mô tả giá trị sản phẩm thực tế, không hiển thị số liệu hay đánh giá giả.
  */
 
-export interface MetricStat {
-  value: string;
-  label: string;
-  highlight?: boolean;
+export interface WorkflowStep {
+  step: string;
+  title: string;
+  description: string;
 }
 
-export interface PressMention {
+export interface BeforeAfterItem {
+  topic: string;
+  before: string;
+  after: string;
+}
+
+export interface SampleActivity {
+  time: string;
+  title: string;
+  note: string;
+}
+
+export interface DestinationSample {
+  id: string;
   name: string;
-  quote: string;
-  fontClass: string;
+  tagline: string;
+  budgetEstimate: string;
+  bestFor: string;
+  image: string;
+  imageSmall?: string;
+  days: SampleActivity[][];
 }
 
-export interface UserReview {
-  name: string;
-  role: string;
-  avatarInitials: string;
-  avatarBg: string;
-  avatarColor: string;
-  rating: number;
-  content: string;
-}
-
-/**
- * 3 Chỉ số thống kê ấn tượng từ màn hình Stitch
- * Tham chiếu: projects/12662406915025948622/screens/0a649af9a1664b4eb19574f6b5da5294
- */
-export const landingStats: MetricStat[] = [
+export const groupWorkflowSteps: WorkflowStep[] = [
   {
-    value: '8 triệu+',
-    label: 'Người dùng trên toàn cầu',
+    step: 'Bước 1',
+    title: 'Mở chuyến mới và gửi link rủ bạn',
+    description: 'Đặt tên chuyến đi, chọn ngày khởi hành rồi gửi link vào nhóm chat để mọi người cùng vào chung một trang.',
   },
   {
-    value: '33K+',
-    label: 'Đánh giá 5 sao từ du khách',
+    step: 'Bước 2',
+    title: 'Gom chỗ muốn đi và bỏ phiếu chốt lịch',
+    description: 'Ai thấy quán ngon hay góc chụp đẹp cứ thêm vào danh sách, cả nhóm bỏ phiếu trực tiếp để chọn nơi ưng nhất.',
   },
   {
-    value: '4.9',
-    label: 'Trên App Store & Google Play',
-    highlight: true,
+    step: 'Bước 3',
+    title: 'Đi theo lộ trình và ghi sổ chi tiêu chung',
+    description: 'Mở bản đồ xem thứ tự điểm dừng từng ngày, chi tới đâu ghi tới đó để cuối chuyến chia đều nhẹ nhàng.',
   },
 ];
 
-/**
- * Nhận định và trích dẫn từ các tạp chí công nghệ/du lịch uy tín
- */
-export const pressMentions: PressMention[] = [
+export const beforeAfterComparisons: BeforeAfterItem[] = [
   {
-    name: 'TechCrunch',
-    quote: 'Công cụ lập kế hoạch tốt nhất cho du lịch nhóm',
-    fontClass: 'font-serif font-black tracking-tighter text-slate-700',
+    topic: 'Lưu chỗ ăn chơi',
+    before: 'Gửi link quán ngon vào nhóm chat, hôm sau kéo lại tìm mỏi mắt không thấy.',
+    after: 'Lưu thẳng vào danh sách chung theo chuyến đi, ai mở ra cũng thấy ngay.',
   },
   {
-    name: 'lifehacker',
-    quote: 'Thay thế hoàn toàn bảng tính Excel truyền thống',
-    fontClass: 'font-mono font-bold tracking-tight text-slate-700',
+    topic: 'Chốt lịch từng ngày',
+    before: 'Mở file Excel rời rạc, người sửa bản này người xem bản kia dễ bị lệch.',
+    after: 'Cả nhóm cùng xếp lịch trên một trang, thay đổi xong là ai cũng thấy.',
   },
   {
-    name: 'TIME',
-    quote: 'Top 5 ứng dụng du lịch không thể thiếu',
-    fontClass: 'font-serif font-black tracking-widest text-slate-700',
+    topic: 'Sắp xếp đường đi',
+    before: 'Tự dò từng điểm trên nhiều tab bản đồ nên dễ chạy vòng vèo mất sức.',
+    after: 'Xem thứ tự các điểm theo từng ngày trên bản đồ để đi thuận đường nhất.',
   },
   {
-    name: 'Forbes',
-    quote: 'Trải nghiệm bản đồ cộng tác trực quan đỉnh cao',
-    fontClass: 'font-sans font-bold tracking-tight text-slate-700',
+    topic: 'Chia tiền cuối chuyến',
+    before: 'Ghi chú tay lộn xộn, về nhà phải ngồi cộng trừ từng khoản khá ngại.',
+    after: 'Ghi nhanh vào sổ chung, hệ thống tự tính xem ai gửi lại cho ai bao nhiêu.',
   },
 ];
 
-/**
- * Đánh giá chân thực từ cộng đồng du khách trải nghiệm ViGo
- */
-export const userReviews: UserReview[] = [
+export const sampleDestinations: DestinationSample[] = [
   {
-    name: 'Linh Đan',
-    role: 'Du lịch tự túc • Hà Nội',
-    avatarInitials: 'LĐ',
-    avatarBg: 'bg-orange-100',
-    avatarColor: 'text-[#FF6500]',
-    rating: 5,
-    content:
-      '"Trước đây mỗi chuyến đi nhóm 6 người là một cơn ác mộng file Excel và cãi nhau ở group chat. ViGo đã cứu cả nhóm, vừa ghim bản đồ vừa chia tiền tự động!"',
+    id: 'da-nang-hoi-an',
+    name: 'Đà Nẵng & Hội An',
+    tagline: '3N2Đ • Biển và phố cổ',
+    budgetEstimate: 'Khoảng 3.500.000đ/người',
+    bestFor: 'Nhóm bạn, gia đình',
+    image:
+      'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop&q=80',
+    days: [
+      [
+        { time: '08:00', title: 'Tắm biển Mỹ Khê', note: 'Bãi biển cát mịn, sóng nhẹ' },
+        { time: '12:00', title: 'Ăn mì Quảng Bà Mua', note: 'Quán lâu năm gần trung tâm' },
+        { time: '17:30', title: 'Ngắm hoàng hôn cầu Rồng', note: 'Cuối tuần có phun lửa, nước' },
+      ],
+      [
+        { time: '09:00', title: 'Dạo phố cổ Hội An', note: 'Nên đi sớm để tránh đông' },
+        { time: '14:00', title: 'Học làm đèn lồng', note: 'Hoạt động phù hợp cả nhóm' },
+        { time: '19:00', title: 'Thả đèn hoa đăng sông Hoài', note: 'Mua vé thuyền tại bến' },
+      ],
+      [
+        { time: '08:30', title: 'Bán đảo Sơn Trà', note: 'Chùa Linh Ứng và đường ven biển' },
+        { time: '11:30', title: 'Hải sản bãi Bụt', note: 'Chọn hải sản tươi, hỏi giá trước' },
+      ],
+    ],
   },
   {
-    name: 'Hoàng Bách',
-    role: 'Travel Blogger',
-    avatarInitials: 'HB',
-    avatarBg: 'bg-blue-100',
-    avatarColor: 'text-blue-700',
-    rating: 5,
-    content:
-      '"Tính năng tối ưu lộ trình trên bản đồ thực sự kỳ diệu. Chúng mình tiết kiệm gần 2 tiếng đi lòng vòng giữa các điểm check-in tại Tokyo."',
+    id: 'ha-long',
+    name: 'Vịnh Hạ Long',
+    tagline: '3N2Đ • Du thuyền và chèo kayak',
+    budgetEstimate: 'Khoảng 4.200.000đ/người',
+    bestFor: 'Nhóm bạn, gia đình',
+    image:
+      'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop&q=80',
+    days: [
+      [
+        { time: '09:30', title: 'Lên tàu tại cảng Tuần Châu', note: 'Nhận phòng và dùng bữa trưa trên vịnh' },
+        { time: '14:30', title: 'Chèo kayak hang Luồn', note: 'Nước êm, dễ chèo cho cả nhóm' },
+        { time: '17:30', title: 'Ngắm hoàng hôn trên boong tàu', note: 'Chụp ảnh cùng hội bạn' },
+      ],
+      [
+        { time: '08:00', title: 'Thăm hang Sửng Sốt', note: 'Đi giày thể thao để leo bậc đá' },
+        { time: '13:30', title: 'Tắm biển đảo Ti Tốp', note: 'Leo lên đỉnh ngắm toàn cảnh vịnh' },
+        { time: '19:00', title: 'Ăn tối hải sản khu Bãi Cháy', note: 'Chọn quán niêm yết giá rõ ràng' },
+      ],
+      [
+        { time: '08:30', title: 'Bảo tàng Quảng Ninh', note: 'Kiến trúc kính đen đặc trưng' },
+        { time: '11:30', title: 'Mua chả mực làm quà', note: 'Ghé chợ Hạ Long 1' },
+      ],
+    ],
   },
   {
-    name: 'Phương Thảo',
-    role: 'Chuyến đi gia đình 4 người',
-    avatarInitials: 'PT',
-    avatarBg: 'bg-purple-100',
-    avatarColor: 'text-purple-700',
-    rating: 5,
-    content:
-      '"Cả gia đình mình cùng mở một màn hình trên iPad, ai thích đi đâu thả ghim vào đó rồi vote. Giao diện cực kỳ thân thiện và mượt mà."',
+    id: 'phu-quoc',
+    name: 'Phú Quốc',
+    tagline: '3N2Đ • Biển đảo nghỉ dưỡng',
+    budgetEstimate: 'Khoảng 5.000.000đ/người',
+    bestFor: 'Gia đình, cặp đôi',
+    image:
+      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop&q=80',
+    days: [
+      [
+        { time: '10:00', title: 'Nhận phòng khu Dương Đông', note: 'Gần chợ đêm, dễ di chuyển' },
+        { time: '16:00', title: 'Bãi Sao', note: 'Nước trong, cát trắng mịn' },
+        { time: '19:30', title: 'Chợ đêm Phú Quốc', note: 'Hải sản nướng và đồ lưu niệm' },
+      ],
+      [
+        { time: '08:30', title: 'Tour 4 đảo phía Nam', note: 'Lặn ngắm san hô' },
+        { time: '17:30', title: 'Sunset Sanato', note: 'Điểm ngắm hoàng hôn nổi tiếng' },
+      ],
+      [
+        { time: '09:00', title: 'Vườn tiêu và nhà thùng nước mắm', note: 'Mua đặc sản làm quà' },
+        { time: '13:00', title: 'Ra sân bay', note: 'Chừa thời gian trả xe thuê' },
+      ],
+    ],
   },
   {
-    name: 'Quang Huy',
-    role: 'Kỹ sư phần mềm • TP.HCM',
-    avatarInitials: 'QH',
-    avatarBg: 'bg-emerald-100',
-    avatarColor: 'text-emerald-700',
-    rating: 5,
-    content:
-      '"Đồng bộ email vé máy bay và đặt phòng Agoda, Booking vào thẳng timeline chỉ với 1 thao tác forward. Không còn phải lục tìm xác nhận booking nữa!"',
-  },
-  {
-    name: 'Mai Chi',
-    role: 'Food Blogger',
-    avatarInitials: 'MC',
-    avatarBg: 'bg-rose-100',
-    avatarColor: 'text-rose-700',
-    rating: 5,
-    content:
-      '"Không thể tin được là phiên bản miễn phí đã quá đủ tính năng xịn sò thế này. Chế độ offline khi ra nước ngoài không có 4G cứu mạng cả team."',
-  },
-  {
-    name: 'Tuấn Dũng',
-    role: 'Phượt thủ chuyên nghiệp',
-    avatarInitials: 'TD',
-    avatarBg: 'bg-amber-100',
-    avatarColor: 'text-amber-700',
-    rating: 5,
-    content:
-      '"Giao diện chuẩn Collaborative Canvas nhưng tinh tế và hiện đại hơn. Rất tự hào khi có sản phẩm hỗ trợ ngôn ngữ Việt và gợi ý món ngon bản địa chuẩn xác như vậy."',
+    id: 'sa-pa',
+    name: 'Sa Pa',
+    tagline: '3N2Đ • Săn mây và bản làng',
+    budgetEstimate: 'Khoảng 3.200.000đ/người',
+    bestFor: 'Nhóm bạn thích thiên nhiên',
+    image: '/images/dest-sapa-800.jpg',
+    imageSmall: '/images/dest-sapa-400.jpg',
+    days: [
+      [
+        { time: '08:30', title: 'Dạo bản Cát Cát', note: 'Đi bộ nhẹ ngắm suối và thác' },
+        { time: '12:00', title: 'Lẩu cá tầm nóng', note: 'Rất hợp tiết trời se lạnh' },
+        { time: '16:00', title: 'Cà phê ngắm thung lũng Mường Hoa', note: 'Săn mây cuối chiều' },
+      ],
+      [
+        { time: '07:30', title: 'Cáp treo đỉnh Fansipan', note: 'Mang áo khoác gió giữ ấm' },
+        { time: '14:00', title: 'Bản Tả Van & cầu Mây', note: 'Ngắm ruộng bậc thang mùa lúa' },
+        { time: '19:00', title: 'Đồ nướng chợ đêm Sa Pa', note: 'Ăn tối quây quần cùng nhóm' },
+      ],
+      [
+        { time: '09:00', title: 'Nhà thờ đá trung tâm', note: 'Chụp ảnh lưu niệm cả nhóm' },
+        { time: '11:00', title: 'Mua đặc sản hạt dẻ, thịt trâu gác bếp', note: 'Chuẩn bị lên xe về' },
+      ],
+    ],
   },
 ];

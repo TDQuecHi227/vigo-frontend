@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripApi } from '../api/tripApi';
+import { getTripErrorMessage } from '../api/tripError';
 import type {
   CreateTripRequest,
   UpdateTripRequest,
@@ -47,7 +48,7 @@ export function useCreateTrip() {
     },
     onError: (error: Error) => {
       toast.error('Không thể tạo chuyến đi', {
-        description: error.message || 'Vui lòng kiểm tra lại thông tin và thử lại.',
+        description: getTripErrorMessage(error, 'Vui lòng kiểm tra lại thông tin và thử lại.'),
       });
     },
   });
@@ -183,6 +184,32 @@ export function useCreateTripInvitation() {
     },
     onError: (error: Error) => {
       toast.error('Không thể tạo lời mời', {
+        description: error.message,
+      });
+    },
+  });
+}
+
+export function usePreviewInvitation(token: string | null) {
+  return useQuery({
+    queryKey: ['trip-invitation-preview', token],
+    queryFn: () => tripApi.previewInvitation(token!),
+    enabled: Boolean(token),
+    retry: false,
+  });
+}
+
+export function useAcceptInvitation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (token: string) => tripApi.acceptInvitation(token),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: TRIP_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(res.tripId) });
+    },
+    onError: (error: Error) => {
+      toast.error('Không thể tham gia chuyến đi', {
         description: error.message,
       });
     },

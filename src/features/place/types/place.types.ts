@@ -9,6 +9,13 @@ export type PlaceCategory =
 
 export type PlaceProvider = 'GOONG' | 'VIGO_CURATED';
 
+export type MealSlot =
+  | 'BREAKFAST'
+  | 'LUNCH'
+  | 'AFTERNOON_SNACK'
+  | 'DINNER'
+  | 'LATE_NIGHT';
+
 export interface DestinationResult {
   externalPlaceId?: string;
   name: string;
@@ -26,6 +33,7 @@ export interface PlaceSearchResult {
   longitude?: number | null;
   mapUri?: string | null;
   categories?: string[];
+  attributions?: Array<{ provider: string; providerUri?: string }>;
   rating?: number;
   categoryLabel?: string;
   distanceFromPrevious?: string;
@@ -49,12 +57,17 @@ export interface ResolvedPlaceResponse {
   provider?: PlaceProvider;
   name: string;
   address?: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   categories: string[];
   priceLevel?: number | null;
   rating?: number | null;
   imageUrl?: string | null;
   openingHours?: unknown;
   updatedAt?: string;
+  description?: string | null;
+  destinationKey?: string | null;
+  mealSlots?: MealSlot[];
+  specialties?: string[];
+  isCuratedLocal?: boolean | null;
 }

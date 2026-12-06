@@ -333,7 +333,7 @@ const EditTripDateRangeModalBody: React.FC<EditTripDateRangeModalBodyProps> = ({
             variant="primary"
             size="sm"
             isLoading={isPreviewing}
-            className="rounded-xl bg-[#111827] hover:bg-black px-5 font-bold shadow-xs"
+            className="rounded-xl bg-[#111827] hover:bg-black px-5 font-bold shadow-sm"
           >
             Xem trước thay đổi
           </Button>
@@ -347,7 +347,7 @@ const EditTripDateRangeModalBody: React.FC<EditTripDateRangeModalBodyProps> = ({
               (preview.requiresDeletionConfirmation && !confirmDeletion)
             }
             onClick={() => void handleApply()}
-            className={`rounded-xl px-5 font-bold shadow-xs ${preview.requiresDeletionConfirmation
+            className={`rounded-xl px-5 font-bold shadow-sm ${preview.requiresDeletionConfirmation
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
                 : 'bg-[#111827] hover:bg-black text-white'
               }`}

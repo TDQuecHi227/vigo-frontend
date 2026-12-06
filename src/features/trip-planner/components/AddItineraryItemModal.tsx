@@ -7,6 +7,7 @@ import type { CreateItineraryItemRequest } from '../types/planner.types';
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
+  resolveActivityCategoryId,
 } from '../constants/activityCategories';
 
 interface AddItineraryItemModalProps {
@@ -33,6 +34,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
   const [startTime, setStartTime] = useState(defaultTime.start);
   const [endTime, setEndTime] = useState(defaultTime.end);
   const [note, setNote] = useState('');
+  const [flexible, setFlexible] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -63,6 +65,8 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
         startTime,
         endTime,
         note: finalNote,
+        flexible,
+        category: resolveActivityCategoryId(category),
       },
       category || undefined
     );
@@ -100,7 +104,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 cursor-pointer"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal cursor-pointer"
           >
             <option value="">-- Tất cả danh mục / Không giới hạn --</option>
             {ACTIVITY_CATEGORIES.map((item) => (
@@ -125,7 +129,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal"
               />
             </div>
           </div>
@@ -140,7 +144,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal"
               />
             </div>
           </div>
@@ -155,9 +159,26 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             placeholder="Mô tả món ăn đặc trưng, vé vào cổng, lưu ý check-in..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 resize-none"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal resize-none"
           />
         </div>
+
+        <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:border-slate-300 transition-colors">
+          <input
+            type="checkbox"
+            checked={flexible}
+            onChange={(e) => setFlexible(e.target.checked)}
+            className="mt-0.5 accent-[#FF6500]"
+          />
+          <div className="space-y-0.5">
+            <div className="text-xs font-bold text-slate-800">
+              Linh hoạt / Cho phép trùng giờ
+            </div>
+            <p className="text-[11px] text-slate-500 leading-snug">
+              Phù hợp cho lưu trú khách sạn, thuê xe hoặc nhóm tách đôi hoạt động song song.
+            </p>
+          </div>
+        </label>
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>

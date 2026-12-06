@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { env } from '@/config/env';
 import { authApi } from '../api/authApi';
@@ -9,6 +9,7 @@ import type { AuthSession } from '../types/auth.types';
 
 export function useCompleteLogin() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const setSession = useAuthStore((state) => state.setSession);
   return (session: AuthSession) => {
@@ -16,7 +17,15 @@ export function useCompleteLogin() {
     queryClient.clear();
     setSession(session);
     toast.success('Chào mừng bạn đến với ViGo!');
-    navigate('/home', { replace: true });
+    const redirectPath = sessionStorage.getItem('vigo_post_login_redirect');
+    sessionStorage.removeItem('vigo_post_login_redirect');
+    const templateId = searchParams.get('template');
+    const fallbackPath = templateId ? `/home?template=${encodeURIComponent(templateId)}` : '/home';
+    const safeRedirect =
+      redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//')
+        ? redirectPath
+        : fallbackPath;
+    navigate(safeRedirect, { replace: true });
   };
 }
 

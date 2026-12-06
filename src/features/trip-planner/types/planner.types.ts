@@ -1,3 +1,9 @@
+import type {
+  MealSlot,
+  PlaceCategory,
+  PlaceProvider,
+} from '@/features/place/types/place.types';
+
 export interface ItineraryItemResponse {
   id: string;
   title: string;
@@ -6,6 +12,7 @@ export interface ItineraryItemResponse {
   endTime?: string;
   note?: string;
   placeId?: string;
+  flexible?: boolean;
   version?: number;
   updatedAt?: string;
   // UI extended properties
@@ -13,6 +20,9 @@ export interface ItineraryItemResponse {
   address?: string;
   imageUrl?: string;
   category?: string;
+  rating?: number | null;
+  priceLevel?: number | null;
+  openingHours?: unknown;
   costVND?: number;
   voteConsensus?: string; // e.g. "75% Đồng ý (3/4 thành viên)"
   distanceText?: string;  // e.g. "Di chuyển 10 phút • 1.2 km"
@@ -38,6 +48,9 @@ export interface CreateItineraryItemRequest {
   startTime: string; // HH:mm
   endTime: string;   // HH:mm
   note?: string;
+  flexible?: boolean;
+  category?: PlaceCategory;
+  placeId?: string;
 }
 
 export interface UpdateItineraryItemRequest {
@@ -46,6 +59,9 @@ export interface UpdateItineraryItemRequest {
   startTime?: string; // HH:mm
   endTime?: string;   // HH:mm
   note?: string;
+  flexible?: boolean;
+  category?: PlaceCategory;
+  placeId?: string;
 }
 
 export interface ItemDeletionPreviewResponse {
@@ -128,5 +144,55 @@ export interface RouteResponse {
   totalDurationSeconds: number;
   legs: RouteLegResponse[];
   polyline: RouteCoordinate[];
+}
+
+export interface FoodSuggestionAnchor {
+  source: string;
+  itemId?: string | null;
+  name?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+export interface FoodSuggestionItem {
+  placeId?: string | null;
+  externalPlaceId?: string | null;
+  provider?: PlaceProvider | string | null;
+  name: string;
+  address?: string | null;
+  description?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  rating?: number | null;
+  priceLevel?: number | null;
+  imageUrl?: string | null;
+  categories?: string[];
+  mealSlots?: MealSlot[];
+  specialties?: string[];
+  isCuratedLocal: boolean;
+  distanceMeters?: number | null;
+  score: number;
+  matchReasons?: string[];
+}
+
+export interface FoodSuggestionsResponse {
+  tripId: string;
+  itemId: string;
+  itemTitle?: string | null;
+  startTime?: string | null;
+  mealSlot: MealSlot;
+  mealSlotLabel: string;
+  destinationKey?: string | null;
+  anchor?: FoodSuggestionAnchor | null;
+  goongFallbackUsed: boolean;
+  warning?: string | null;
+  suggestions: FoodSuggestionItem[];
+}
+
+export interface InspectedFoodSuggestion {
+  item: ItineraryItemResponse;
+  suggestion: FoodSuggestionItem;
+  mealSlotLabel?: string;
+  anchorName?: string | null;
 }
 

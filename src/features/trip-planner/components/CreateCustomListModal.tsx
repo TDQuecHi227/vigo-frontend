@@ -36,7 +36,7 @@ export const CreateCustomListModal: React.FC<CreateCustomListModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-700">
-            Tên danh sách <span className="text-orange-500">*</span>
+            Tên danh sách <span className="text-deep-teal">*</span>
           </label>
           <div className="relative">
             <FolderPlus className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
@@ -56,7 +56,7 @@ export const CreateCustomListModal: React.FC<CreateCustomListModalProps> = ({
           <Button type="button" variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" className="bg-[#FF6500] hover:bg-[#E55A00] text-white">
+          <Button type="submit" className="bg-deep-teal hover:bg-deep-teal-hover text-white">
             Tạo danh sách
           </Button>
         </div>

@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import {
   ChevronDown,
   ChevronRight,
@@ -6,14 +9,29 @@ import {
   Pencil,
   Trash2,
   Plus,
-  Route,
   Search,
   X,
   Check,
+  Star,
+  Clock,
+  MapPin,
+  Car,
+  Bike,
+  MessageCircle,
+  GripVertical,
+  ArrowRightLeft,
+  Camera,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
-import type { ItineraryDay, ItineraryItemResponse } from '../types/planner.types';
-import type { VoteResponse } from '../types/vote.types';
+import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
+import type {
+  FoodSuggestionItem,
+  InspectedFoodSuggestion,
+  ItineraryDay,
+  ItineraryItemResponse,
+  RouteLegResponse,
+} from '../types/planner.types';
+import type { CommentResponse, VoteResponse } from '../types/vote.types';
 import type { TripRole } from '@/features/trip/types/trip.types';
 import {
   formatDayDisplay,
@@ -23,9 +41,11 @@ import {
   PlaceSearchDropdown,
   type SelectedPlaceData,
 } from './PlaceSearchDropdown';
+import { FoodSuggestionsStrip } from './FoodSuggestionsStrip';
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
+  resolveActivityCategoryId,
 } from '../constants/activityCategories';
 
 interface TimelineDaySectionProps {
@@ -41,7 +61,15 @@ interface TimelineDaySectionProps {
   onEditCost?: (item: ItineraryItemResponse) => void;
   onEditTime?: (item: ItineraryItemResponse) => void;
   onOpenAddItem: (dayId: string) => void;
-  onOptimizeRoute?: (dayId: string) => void;
+  routeLegsByFromItemId?: Record<string, RouteLegResponse>;
+  routeVehicle?: 'car' | 'bike';
+  selectedItemId?: string | null;
+  onSelectItem?: (itemId: string) => void;
+  commentsByItemId?: Record<string, CommentResponse[]>;
+  onOpenItemComments?: (itemId: string) => void;
+  onOpenPhotos?: (item: ItineraryItemResponse) => void;
+  availableDays?: Array<{ id: string; label: string }>;
+  onMoveItemToDay?: (item: ItineraryItemResponse, targetDayId: string) => void;
   onAddQuickItem?: (
     dayId: string,
     title: string,
@@ -50,9 +78,17 @@ interface TimelineDaySectionProps {
     category?: string
   ) => void;
   onAttachPlaceToItem?: (itemId: string, place: SelectedPlaceData) => void;
+  onPreviewPlace?: (place: ResolvedPlaceResponse) => void;
   destinationQuery?: string;
   latitude?: number;
   longitude?: number;
+  tripId?: string;
+  attachingSuggestionKey?: string | null;
+  onQuickAddFoodSuggestion?: (
+    item: ItineraryItemResponse,
+    suggestion: FoodSuggestionItem
+  ) => void;
+  onInspectFoodSuggestion?: (payload: InspectedFoodSuggestion) => void;
 }
 
 // Hours and Minutes for flexible time selection
@@ -84,6 +120,100 @@ const normalizeTime = (val: string): string => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
+const formatPriceLevel = (level?: number | null): string | null => {
+  if (typeof level !== 'number' || level < 1 || level > 4) return null;
+  return '₫'.repeat(Math.round(level));
+};
+
+const formatOpeningHours = (openingHours: unknown): string | null => {
+  if (!openingHours) return null;
+  if (typeof openingHours === 'string') {
+    return openingHours.trim() || null;
+  }
+  if (Array.isArray(openingHours)) {
+    const first = openingHours.find((entry) => typeof entry === 'string' && entry.trim());
+    return typeof first === 'string' ? first.trim() : null;
+  }
+  if (typeof openingHours === 'object') {
+    const record = openingHours as Record<string, unknown>;
+    const openNow = record.openNow ?? record.open_now;
+    if (typeof openNow === 'boolean') {
+      return openNow ? 'Đang mở cửa' : 'Đang đóng cửa';
+    }
+    const weekdayText = record.weekdayText ?? record.weekday_text;
+    if (Array.isArray(weekdayText)) {
+      const first = weekdayText.find((entry) => typeof entry === 'string' && entry.trim());
+      if (typeof first === 'string') return first.trim();
+    }
+  }
+  return null;
+};
+
+const formatLegDistance = (meters: number): string => {
+  if (!Number.isFinite(meters) || meters <= 0) return '0 m';
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
+};
+
+const formatLegDuration = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '1 phút';
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (hours === 0) return `${mins} phút`;
+  if (mins === 0) return `${hours} giờ`;
+  return `${hours} giờ ${mins} phút`;
+};
+
+interface SortableTimelineItemProps {
+  id: string;
+  dayId: string;
+  item: ItineraryItemResponse;
+  disabled: boolean;
+  children: (args: {
+    dragHandleProps: React.HTMLAttributes<HTMLButtonElement>;
+    isDragging: boolean;
+  }) => React.ReactNode;
+}
+
+const SortableTimelineItem: React.FC<SortableTimelineItemProps> = ({
+  id,
+  dayId,
+  item,
+  disabled,
+  children,
+}) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id,
+    disabled,
+    data: { type: 'item', dayId, item },
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: 'relative',
+    zIndex: isDragging ? 30 : undefined,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      {children({
+        dragHandleProps: { ...attributes, ...listeners },
+        isDragging,
+      })}
+    </div>
+  );
+};
+
 export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   day,
   dayIndex,
@@ -97,22 +227,42 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   onEditCost,
   onEditTime,
   onOpenAddItem,
-  onOptimizeRoute,
+  routeLegsByFromItemId,
+  routeVehicle = 'car',
+  selectedItemId,
+  onSelectItem,
+  commentsByItemId,
+  onOpenItemComments,
+  onOpenPhotos,
+  availableDays,
+  onMoveItemToDay,
   onAddQuickItem,
   onAttachPlaceToItem,
+  onPreviewPlace,
   destinationQuery,
   latitude,
   longitude,
+  tripId,
+  attachingSuggestionKey,
+  onQuickAddFoodSuggestion,
+  onInspectFoodSuggestion,
 }) => {
   const [activeItemMenuId, setActiveItemMenuId] = useState<string | null>(null);
   const [isDayMenuOpen, setIsDayMenuOpen] = useState(false);
 
   // Sort items sequentially by startTime or order
   const sortedItems = [...(day.items || [])].sort((a, b) => {
+    const orderDiff = (a.order ?? 0) - (b.order ?? 0);
+    if (orderDiff !== 0) return orderDiff;
     if (a.startTime && b.startTime) {
       return a.startTime.localeCompare(b.startTime);
     }
-    return (a.order || 0) - (b.order || 0);
+    return 0;
+  });
+
+  const { setNodeRef: setDayDropRef, isOver: isDayDropOver } = useDroppable({
+    id: `day-drop-${day.id}`,
+    data: { type: 'day', dayId: day.id },
   });
 
   // Helper to calculate default end time (1.5h after start)
@@ -343,87 +493,121 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
             {day.label || formatDayDisplay(day.date, day.dayNumber || dayIndex + 1)}
           </h3>
 
-          <span className="text-[11px] font-bold text-[#ea580c] bg-[#fff1f0] border border-orange-100/80 px-2.5 py-0.5 rounded-full">
+          <span className="text-[11px] font-bold text-deep-teal-hover bg-aqua-mist border border-aqua-splash/70 px-2.5 py-0.5 rounded-full">
             {sortedItems.length} hoạt động
           </span>
         </button>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setIsDayMenuOpen(!isDayMenuOpen)}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-            title="Tùy chọn ngày"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
-
-          {isDayMenuOpen && (
-            <div
-              className="absolute right-0 top-7 z-30 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in zoom-in-95 duration-150"
-              onMouseLeave={() => setIsDayMenuOpen(false)}
+        {canWriteItinerary && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsDayMenuOpen(!isDayMenuOpen)}
+              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              title="Tùy chọn ngày"
             >
-              {canWriteItinerary && (
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+
+            {isDayMenuOpen && (
+              <div
+                className="absolute right-0 top-7 z-30 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in zoom-in-95 duration-150"
+                onMouseLeave={() => setIsDayMenuOpen(false)}
+              >
                 <button
                   type="button"
                   onClick={() => {
                     setIsDayMenuOpen(false);
                     onOpenAddItem(day.id);
                   }}
-                  className="w-full text-left px-3 py-2 hover:bg-orange-50 hover:text-[#FF6500] flex items-center gap-2 font-medium cursor-pointer"
+                  className="w-full text-left px-3 py-2 hover:bg-aqua-mist hover:text-deep-teal flex items-center gap-2 font-medium cursor-pointer"
                 >
-                  <Plus className="h-3.5 w-3.5 text-[#FF6500]" />
+                  <Plus className="h-3.5 w-3.5 text-deep-teal" />
                   <span>Thêm hoạt động chi tiết</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDayMenuOpen(false);
-                  onOptimizeRoute?.(day.id);
-                }}
-                className="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-              >
-                <Route className="h-3.5 w-3.5 text-slate-400" />
-                <span>Tối ưu lộ trình (PRO)</span>
-              </button>
-            </div>
-          )}
-        </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 2. Timeline Body (when not collapsed) */}
       {!isCollapsed && (
-        <div className="pt-1">
+        <div
+          ref={setDayDropRef}
+          className={`pt-1 rounded-2xl transition-colors ${
+            isDayDropOver ? 'bg-aqua-foam/70 ring-2 ring-aqua-splash ring-inset p-2 -mx-2' : ''
+          }`}
+        >
           {/* Continuous Timeline Rail with Teal/Cyan Bullets */}
           <div className={`relative pl-7 ${isCompact ? 'space-y-3' : 'space-y-5'}`}>
             {/* Vertical line rail */}
             <div className="absolute left-[13px] top-2 bottom-5 w-[2px] bg-slate-200" />
 
             {/* List of existing activities in this day */}
-            {sortedItems.map((item) => {
-              const hasPlace = Boolean(
-                item.placeId ||
-                (item.address && item.address.trim()) ||
-                (item.imageUrl && item.imageUrl.trim())
-              );
-              const itemVotes = votesByItemId?.[item.id] || [];
-              const pendingVote = itemVotes.find((v) => v.resolutionState === 'PENDING');
-              const isPendingClosed = pendingVote?.status === 'CLOSED';
-              const canWritePlace = canWriteItinerary;
+            <SortableContext
+              items={sortedItems.map((i) => i.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              {sortedItems.map((item, itemIdx) => {
+                const hasPlace = Boolean(
+                  item.placeId ||
+                  (item.address && item.address.trim()) ||
+                  (item.imageUrl && item.imageUrl.trim())
+                );
+                const previousPlaceId =
+                  sortedItems
+                    .slice(0, itemIdx)
+                    .reverse()
+                    .find((prev) => Boolean(prev.placeId))?.placeId || '';
+                const isFoodCategory = resolveActivityCategoryId(item.category) === 'FOOD';
+                const itemVotes = votesByItemId?.[item.id] || [];
+                const pendingVote = itemVotes.find((v) => v.resolutionState === 'PENDING');
+                const isPendingClosed = pendingVote?.status === 'CLOSED';
+                const canWritePlace = canWriteItinerary;
+                const isSelected = selectedItemId === item.id;
+                const leg = routeLegsByFromItemId?.[item.id];
+                const priceText = formatPriceLevel(item.priceLevel);
+                const hoursText = formatOpeningHours(item.openingHours);
+                const hasRating = typeof item.rating === 'number' && item.rating > 0;
+                const otherDays = (availableDays || []).filter((d) => d.id !== day.id);
 
-              return (
-                <div key={item.id} className="relative group/timeline-item">
-                  {/* Teal/Cyan bullet point centered on the line */}
-                  <div
-                    className="absolute -left-[21px] top-1 w-3.5 h-3.5 rounded-full bg-[#5bbdc3] ring-4 ring-white shrink-0 z-10 shadow-2xs"
-                    title={item.startTime || 'Mốc giờ'}
-                  />
+                return (
+                  <SortableTimelineItem
+                    key={item.id}
+                    id={item.id}
+                    dayId={day.id}
+                    item={item}
+                    disabled={!canWriteItinerary}
+                  >
+                    {({ dragHandleProps }) => (
+                      <div
+                        id={`timeline-item-${item.id}`}
+                        className="relative group/timeline-item"
+                      >
+                        {/* Teal/Cyan bullet point centered on the line */}
+                        <div
+                          className={`absolute -left-[21px] top-1 w-3.5 h-3.5 rounded-full ring-4 ring-white shrink-0 z-10 shadow-sm transition-colors ${
+                            isSelected ? 'bg-deep-teal' : 'bg-[#5bbdc3]'
+                          }`}
+                          title={item.startTime || 'Mốc giờ'}
+                        />
 
-                  {/* Header: Time • Title ... More */}
-                  <div className={`flex items-center justify-between ${isCompact ? 'mb-1.5' : 'mb-2'}`}>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {canWritePlace ? (
+                        {/* Header: DragHandle + Time • Title ... More */}
+                        <div className={`flex items-center justify-between ${isCompact ? 'mb-1.5' : 'mb-2'}`}>
+                          <div className="flex min-w-0 flex-1 items-center gap-2 flex-wrap">
+                            {canWritePlace && (
+                              <button
+                                type="button"
+                                {...dragHandleProps}
+                                className="p-0.5 -ml-1 text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing rounded transition-colors touch-none"
+                                title="Kéo để sắp xếp thứ tự hoặc chuyển sang ngày khác"
+                                aria-label="Kéo sắp xếp hoạt động"
+                              >
+                                <GripVertical className="h-4 w-4" />
+                              </button>
+                            )}
+                            {canWritePlace ? (
                         <button
                           type="button"
                           onClick={() => onEditTime?.(item)}
@@ -438,11 +622,19 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         </span>
                       )}
                       <span className="text-slate-300">•</span>
-                      <span className="text-slate-700 font-medium text-sm">
+                      <span className="min-w-0 max-w-full break-words text-slate-700 font-medium text-sm">
                         {item.title}
                       </span>
+                      {item.flexible && (
+                        <span
+                          className="text-[10.5px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-full"
+                          title="Hoạt động linh hoạt, cho phép trùng khung giờ"
+                        >
+                          Linh hoạt
+                        </span>
+                      )}
                       {pendingVote && (
-                        <span className="text-[11px] font-semibold text-[#EA580C] bg-orange-50 border border-orange-200/70 px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold text-deep-teal-hover bg-aqua-mist border border-aqua-splash px-2 py-0.5 rounded-full">
                           {hasPlace
                             ? 'Đang vote đổi địa điểm'
                             : isPendingClosed
@@ -450,6 +642,24 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                               : `Đang bình chọn • ${pendingVote.options.length} địa điểm • ${pendingVote.totalBallots} phiếu`}
                         </span>
                       )}
+                      {onOpenItemComments && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenItemComments(item.id)}
+                          className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                            (commentsByItemId?.[item.id]?.length || 0) > 0
+                              ? 'text-slate-700 bg-slate-100 hover:bg-aqua-mist hover:text-deep-teal border-slate-200/80'
+                              : 'text-slate-400 bg-white hover:bg-slate-50 hover:text-slate-700 border-slate-200/60'
+                          }`}
+                          title="Xem & gửi bình luận cho hoạt động này"
+                        >
+                          <MessageCircle className="h-3 w-3" />
+                          {(commentsByItemId?.[item.id]?.length || 0) > 0 && (
+                            <span>{commentsByItemId![item.id].length}</span>
+                          )}
+                        </button>
+                      )}
+                      {onOpenPhotos && <button type="button" onClick={() => onOpenPhotos(item)} aria-label={`Xem album ảnh của ${item.title}`} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-border-warm bg-white px-3 text-xs font-semibold text-deep-teal hover:bg-aqua-foam"><Camera size={14} />Ảnh</button>}
                     </div>
 
                     {canWritePlace && (
@@ -467,7 +677,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
 
                         {activeItemMenuId === item.id && (
                           <div
-                            className="absolute right-0 top-6 z-20 w-36 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in duration-100"
+                            className="absolute right-0 top-6 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in duration-100"
                             onMouseLeave={() => setActiveItemMenuId(null)}
                           >
                             <button
@@ -481,13 +691,36 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                               <Pencil className="h-3.5 w-3.5 text-slate-400" />
                               <span>Chỉnh sửa</span>
                             </button>
+                            {onMoveItemToDay && otherDays.length > 0 && (
+                              <div className="border-t border-slate-100 my-1 pt-1">
+                                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                                  <ArrowRightLeft className="h-3 w-3" />
+                                  <span>Chuyển sang ngày</span>
+                                </div>
+                                <div className="max-h-36 overflow-y-auto">
+                                  {otherDays.map((target) => (
+                                    <button
+                                      key={target.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveItemMenuId(null);
+                                        onMoveItemToDay(item, target.id);
+                                      }}
+                                      className="w-full text-left px-3 py-1.5 hover:bg-aqua-mist hover:text-deep-teal truncate cursor-pointer text-[11.5px]"
+                                    >
+                                      {target.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
                                 setActiveItemMenuId(null);
                                 onDeleteItem(item.id);
                               }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer"
+                              className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer border-t border-slate-100 mt-1 pt-1.5"
                             >
                               <Trash2 className="h-3.5 w-3.5 text-red-500" />
                               <span>Xóa hoạt động</span>
@@ -501,18 +734,101 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                   {/* If has confirmed place: Render Activity Card */}
                   {hasPlace ? (
                     isCompact ? (
-                      <div className="px-3.5 py-2.5 rounded-xl bg-[#F3F4F5] flex items-center justify-between gap-2">
+                      <div
+                        onClick={() => item.placeId && onSelectItem?.(item.id)}
+                        className={`px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all ${
+                          item.placeId ? 'cursor-pointer' : ''
+                        } ${
+                          isSelected
+                            ? 'bg-aqua-foam/80 ring-2 ring-deep-teal/60'
+                            : 'bg-[#F3F4F5] hover:bg-slate-200/70'
+                        }`}
+                      >
                         <h4 className="text-[14px] font-semibold text-slate-900 leading-snug truncate">
                           {item.placeName || item.title}
                         </h4>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {item.costVND && item.costVND > 0 ? (
+                            canWritePlace ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onEditCost?.(item);
+                                }}
+                                className="inline-flex items-center text-[11px] font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
+                                title="Bấm để sửa chi phí"
+                              >
+                                {formatCostVND(item.costVND)}
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center text-[11px] font-semibold text-blue-600">
+                                {formatCostVND(item.costVND)}
+                              </span>
+                            )
+                          ) : canWritePlace ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEditCost?.(item);
+                              }}
+                              className="inline-flex items-center text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-white/80 hover:bg-white border border-slate-200/80 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
+                            >
+                              + Thêm chi phí
+                            </button>
+                          ) : null}
+                          {hasRating && (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600">
+                              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                              {item.rating!.toFixed(1)}
+                            </span>
+                          )}
+                          {item.placeId && (
+                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                          )}
+                        </div>
                       </div>
                     ) : (
-                    <div className="bg-[#F3F4F5] rounded-2xl p-4 space-y-3">
+                    <div
+                      className={`rounded-2xl p-4 space-y-3 transition-all ${
+                        isSelected
+                          ? 'bg-aqua-foam/70 ring-2 ring-deep-teal/60'
+                          : 'bg-[#F3F4F5]'
+                      }`}
+                    >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <h4 className="text-[15px] font-bold text-slate-900 leading-snug hover:text-[#FF6500] cursor-pointer transition-colors">
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <h4
+                            onClick={() => item.placeId && onSelectItem?.(item.id)}
+                            className={`text-[15px] font-bold text-slate-900 leading-snug transition-colors ${
+                              item.placeId ? 'hover:text-deep-teal cursor-pointer' : ''
+                            }`}
+                          >
                             {item.placeName || item.title}
                           </h4>
+
+                          {(hasRating || priceText || hoursText) && (
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                              {hasRating && (
+                                <span className="inline-flex items-center gap-0.5 font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-1.5 py-0.5 rounded-md">
+                                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                  {item.rating!.toFixed(1)}
+                                </span>
+                              )}
+                              {priceText && (
+                                <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-md">
+                                  {priceText}
+                                </span>
+                              )}
+                              {hoursText && (
+                                <span className="inline-flex items-center gap-1 font-medium text-slate-600 bg-white/80 border border-slate-200/70 px-1.5 py-0.5 rounded-md truncate max-w-[200px]">
+                                  <Clock className="h-3 w-3 text-slate-400 shrink-0" />
+                                  <span className="truncate">{hoursText}</span>
+                                </span>
+                              )}
+                            </div>
+                          )}
 
                           {item.placeId && !item.address && !item.imageUrl ? (
                             <p className="text-xs text-slate-400 italic">
@@ -531,7 +847,12 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
 
                         {/* Thumbnail preview */}
                         {item.imageUrl ? (
-                          <div className="w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden shrink-0 border border-slate-100 bg-slate-100 shadow-2xs">
+                          <div
+                            onClick={() => item.placeId && onSelectItem?.(item.id)}
+                            className={`w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden shrink-0 border border-slate-100 bg-slate-100 shadow-sm ${
+                              item.placeId ? 'cursor-pointer' : ''
+                            }`}
+                          >
                             <img
                               src={item.imageUrl}
                               alt={item.title}
@@ -550,13 +871,13 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onEditCost?.(item)}
-                                className="inline-flex items-center text-xs font-semibold text-blue-600 bg-blue-50/80 hover:bg-blue-100/70 border border-blue-100 px-3 py-1 rounded-xl transition-colors cursor-pointer"
+                                className="inline-flex items-center text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
                                 title="Bấm để sửa chi phí"
                               >
                                 {formatCostVND(item.costVND)}
                               </button>
                             ) : (
-                              <span className="inline-flex items-center text-xs font-semibold text-blue-600 bg-blue-50/80 border border-blue-100 px-3 py-1 rounded-xl">
+                              <span className="inline-flex items-center text-xs font-semibold text-blue-600">
                                 {formatCostVND(item.costVND)}
                               </span>
                             )
@@ -572,6 +893,17 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         </div>
 
                         <div className="flex items-center gap-3">
+                          {item.placeId && onSelectItem && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectItem(item.id)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-deep-teal cursor-pointer transition-colors"
+                              title="Xem trên bản đồ"
+                            >
+                              <MapPin className="h-3.5 w-3.5" />
+                              <span>Bản đồ</span>
+                            </button>
+                          )}
                           {canWritePlace && (!item.placeId || !pendingVote) && (
                             <button
                               type="button"
@@ -611,28 +943,58 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         category={item.category}
                         latitude={latitude}
                         longitude={longitude}
+                        onPreviewPlace={onPreviewPlace}
                         placeholder={`Tìm & đề xuất địa điểm vào bình chọn cho "${item.title}"...`}
                         onSelectPlace={(place) => {
                           onAttachPlaceToItem?.(item.id, place);
                         }}
                         onDeleteSlot={() => onDeleteItem(item.id)}
                       />
+                      {tripId && isFoodCategory && onQuickAddFoodSuggestion && (
+                        <FoodSuggestionsStrip
+                          tripId={tripId}
+                          item={item}
+                          anchorSignature={previousPlaceId}
+                          attachingKey={attachingSuggestionKey}
+                          onQuickAdd={onQuickAddFoodSuggestion}
+                          onInspect={onInspectFoodSuggestion}
+                        />
+                      )}
                     </div>
                   ) : (
                     <div className="px-3 py-2.5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                       Chưa có địa điểm được chốt cho hoạt động này.
                     </div>
                   )}
-                </div>
-              );
-            })}
+
+                  {/* Travel leg badge to next stop */}
+                  {leg && (
+                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                      <span className="inline-flex items-center gap-1.5 bg-slate-100/90 border border-slate-200/80 px-2.5 py-1 rounded-full">
+                        {routeVehicle === 'bike' ? (
+                          <Bike className="h-3.5 w-3.5 text-slate-600" />
+                        ) : (
+                          <Car className="h-3.5 w-3.5 text-slate-600" />
+                        )}
+                        <span>
+                          {formatLegDuration(leg.durationSeconds)} • {formatLegDistance(leg.distanceMeters)}
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                      </div>
+                    )}
+                  </SortableTimelineItem>
+                );
+              })}
+            </SortableContext>
 
             {/* Inline Add Activity Section at the end of this day (Default: Add activity without location) */}
             {canWriteItinerary && (
               <div className="relative group/add-item pt-1">
                 {/* Timeline outline node on the vertical line */}
                 <div
-                  className="absolute -left-[21px] top-3.5 w-3.5 h-3.5 rounded-full border-2 border-[#5bbdc3] bg-white ring-4 ring-white shrink-0 z-10 flex items-center justify-center shadow-2xs"
+                  className="absolute -left-[21px] top-3.5 w-3.5 h-3.5 rounded-full border-2 border-[#5bbdc3] bg-white ring-4 ring-white shrink-0 z-10 flex items-center justify-center shadow-sm"
                   title="Thêm hoạt động mới vào ngày này"
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-[#5bbdc3]" />
@@ -644,7 +1006,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                   <button
                     type="button"
                     onClick={handleOpenTimeModal}
-                    className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2 shadow-2xs shrink-0 cursor-pointer text-xs font-bold text-slate-800 transition-colors hover:border-slate-300 active:scale-98"
+                    className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2 shadow-sm shrink-0 cursor-pointer text-xs font-bold text-slate-800 transition-colors hover:border-slate-300 active:scale-98"
                     title="Nhấn để chỉnh sửa thời gian"
                   >
                     <span>{formatTo24h(quickStart)}</span>
@@ -653,7 +1015,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                   </button>
 
                   {/* 2. Title input */}
-                  <div className="flex-1 flex items-center bg-white border border-slate-200/90 rounded-xl px-3 py-2 shadow-2xs focus-within:ring-2 focus-within:ring-orange-500/20 focus-within:border-orange-500 transition-all">
+                  <div className="flex-1 flex items-center bg-white border border-slate-200/90 rounded-xl px-3 py-2 shadow-sm focus-within:ring-2 focus-within:ring-deep-teal/20 focus-within:border-deep-teal transition-all">
                     <input
                       type="text"
                       placeholder="Thêm hoạt động (VD: Ăn sáng, Nghỉ trưa, Họp đoàn)..."
@@ -671,7 +1033,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                     <button
                       type="button"
                       onClick={handleOpenCategoryModal}
-                      className="flex items-center gap-1.5 bg-orange-50 hover:bg-orange-100/80 border border-orange-200/90 rounded-xl px-3 py-2 shadow-2xs shrink-0 cursor-pointer text-xs font-bold text-[#ea580c] transition-colors active:scale-98 group/cat"
+                      className="flex items-center gap-1.5 bg-aqua-mist hover:bg-aqua-mist/80 border border-aqua-splash/90 rounded-xl px-3 py-2 shadow-sm shrink-0 cursor-pointer text-xs font-bold text-deep-teal-hover transition-colors active:scale-98 group/cat"
                       title={`Danh mục: ${selectedCategoryItem.name}. Nhấn để đổi.`}
                     >
                       <span>{selectedCategoryItem.name}</span>
@@ -682,7 +1044,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                           e.stopPropagation();
                           setSelectedCategoryId(null);
                         }}
-                        className="p-0.5 rounded-full hover:bg-orange-200 text-orange-400 hover:text-orange-700 transition-colors ml-0.5"
+                        className="p-0.5 rounded-full hover:bg-aqua-splash/50 text-orange-400 hover:text-deep-teal-hover transition-colors ml-0.5"
                         title="Bỏ chọn danh mục"
                       >
                         <X className="h-3 w-3" />
@@ -692,7 +1054,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                     <button
                       type="button"
                       onClick={handleOpenCategoryModal}
-                      className="flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2 shadow-2xs shrink-0 cursor-pointer text-xs font-semibold text-slate-700 hover:border-slate-300 transition-colors active:scale-98"
+                      className="flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2 shadow-sm shrink-0 cursor-pointer text-xs font-semibold text-slate-700 hover:border-slate-300 transition-colors active:scale-98"
                       title="Chọn danh mục hoạt động"
                     >
                       <span>Danh mục</span>
@@ -704,7 +1066,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                     type="button"
                     onClick={handleQuickAddTitle}
                     disabled={!quickTitle.trim()}
-                    className="bg-[#FF6500] hover:bg-[#E55A00] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 shrink-0"
+                    className="bg-deep-teal hover:bg-deep-teal-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 shrink-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Thêm</span>
@@ -931,7 +1293,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveTime}
-                    className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
+                    className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer"
                   >
                     Lưu thời gian
                   </button>
@@ -964,7 +1326,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                     value={categorySearchQuery}
                     onChange={(e) => setCategorySearchQuery(e.target.value)}
                     placeholder="Tìm danh mục (VD: ăn uống, tham quan, lưu trú, mua sắm, di chuyển...)..."
-                    className="w-full text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                    className="w-full text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal transition-all"
                   />
                   {categorySearchQuery && (
                     <button
@@ -992,14 +1354,14 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                               setTempSelectedCategoryId((prev) => (prev === cat.id ? null : cat.id));
                             }}
                             className={`group/item text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 relative ${isSelected
-                              ? 'border-[#FF6500] bg-orange-50/70 shadow-2xs ring-1 ring-[#FF6500]/30'
-                              : 'border-slate-200/90 bg-white hover:border-orange-200 hover:bg-slate-50/70'
+                              ? 'border-deep-teal bg-aqua-foam/80 shadow-sm ring-1 ring-deep-teal/30'
+                              : 'border-slate-200/90 bg-white hover:border-aqua-splash hover:bg-slate-50/70'
                               }`}
                           >
                             <div
                               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isSelected
-                                ? 'bg-[#FF6500] text-white shadow-2xs'
-                                : 'bg-slate-100 text-slate-600 group-hover/item:bg-orange-100/60 group-hover/item:text-[#FF6500]'
+                                ? 'bg-deep-teal text-white shadow-sm'
+                                : 'bg-slate-100 text-slate-600 group-hover/item:bg-aqua-mist/60 group-hover/item:text-deep-teal'
                                 }`}
                             >
                               <IconComponent className="h-4.5 w-4.5" />
@@ -1018,7 +1380,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                             </div>
 
                             {isSelected && (
-                              <div className="absolute right-2.5 top-2.5 w-4 h-4 rounded-full bg-[#FF6500] text-white flex items-center justify-center shadow-2xs">
+                              <div className="absolute right-2.5 top-2.5 w-4 h-4 rounded-full bg-deep-teal text-white flex items-center justify-center shadow-sm">
                                 <Check className="h-2.5 w-2.5 stroke-3" />
                               </div>
                             )}
@@ -1069,7 +1431,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                     <button
                       type="button"
                       onClick={handleSaveCategory}
-                      className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
+                      className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer"
                     >
                       Xác nhận
                     </button>

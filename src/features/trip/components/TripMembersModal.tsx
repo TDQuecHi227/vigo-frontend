@@ -52,19 +52,45 @@ export function TripMembersModal({
   // Invitation Form States
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<TripRole>('MEMBER');
+  const [linkRole, setLinkRole] = useState<'MEMBER' | 'VIEWER'>('MEMBER');
+  const [generatedInviteUrl, setGeneratedInviteUrl] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<'members' | 'invite'>('members');
 
   // Determine current user's role in this trip
   const currentMember = members.find((m) => m.userId === currentUser?.id);
   const isOrganizer = currentMember?.role === 'ORGANIZER';
+  const canInvite = currentMember?.role === 'ORGANIZER' || currentMember?.role === 'MEMBER';
 
-  const handleCopyLink = () => {
-    const inviteLink = `${window.location.origin}/invitations/VIGO-${tripId}`;
-    navigator.clipboard?.writeText(inviteLink);
-    setIsCopied(true);
-    toast.success('Đã sao chép liên kết mời!');
-    setTimeout(() => setIsCopied(false), 2000);
+  const handleCreateAndCopyLink = () => {
+    if (generatedInviteUrl) {
+      navigator.clipboard?.writeText(generatedInviteUrl);
+      setIsCopied(true);
+      toast.success('Đã sao chép liên kết mời!');
+      setTimeout(() => setIsCopied(false), 2000);
+      return;
+    }
+
+    createInvitation(
+      {
+        tripId,
+        data: {
+          type: 'LINK',
+          role: linkRole,
+        },
+      },
+      {
+        onSuccess: (res) => {
+          if (res.invitationUrl) {
+            setGeneratedInviteUrl(res.invitationUrl);
+            navigator.clipboard?.writeText(res.invitationUrl);
+            setIsCopied(true);
+            toast.success('Đã tạo và sao chép liên kết mời!');
+            setTimeout(() => setIsCopied(false), 2000);
+          }
+        },
+      }
+    );
   };
 
   const handleSendInvite = (e: React.FormEvent) => {
@@ -132,7 +158,7 @@ export function TripMembersModal({
     switch (role) {
       case 'ORGANIZER':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-[#FF6500] border border-orange-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-aqua-mist text-deep-teal border border-aqua-splash">
             <Crown className="h-3 w-3" />
             Trưởng nhóm
           </span>
@@ -161,7 +187,7 @@ export function TripMembersModal({
       maxWidth="lg"
       title={
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#FF6500]">
+          <div className="w-9 h-9 rounded-xl bg-aqua-mist border border-orange-100 flex items-center justify-center text-deep-teal">
             <Users className="h-5 w-5" />
           </div>
           <div>
@@ -183,7 +209,7 @@ export function TripMembersModal({
             onClick={() => setActiveTab('members')}
             className={`pb-2.5 px-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'members'
-                ? 'border-[#FF6500] text-[#FF6500]'
+                ? 'border-deep-teal text-deep-teal'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -195,7 +221,7 @@ export function TripMembersModal({
             onClick={() => setActiveTab('invite')}
             className={`pb-2.5 px-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'invite'
-                ? 'border-[#FF6500] text-[#FF6500]'
+                ? 'border-deep-teal text-deep-teal'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -207,29 +233,69 @@ export function TripMembersModal({
         {/* Tab 1: Member List */}
         {activeTab === 'members' && (
           <div className="space-y-4">
-            {/* Quick Share Link Box */}
-            <div className="flex items-center justify-between gap-3 p-3 bg-orange-50/50 border border-orange-200/60 rounded-2xl">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800">Liên kết tham gia nhanh</p>
-                <p className="text-[11px] text-slate-500 truncate">
-                  {window.location.origin}/invitations/VIGO-{tripId}
-                </p>
+            {/* Quick Share Link Box (Organizer & Member only) */}
+            {canInvite && (
+              <div className="p-3 bg-aqua-foam/70 border border-aqua-splash/60 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-800">Liên kết tham gia nhanh</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {generatedInviteUrl || 'Tạo liên kết mời có hiệu lực 7 ngày cho nhóm bạn'}
+                    </p>
+                  </div>
+                  <select
+                    value={linkRole}
+                    onChange={(e) => {
+                      setLinkRole(e.target.value as 'MEMBER' | 'VIEWER');
+                      setGeneratedInviteUrl(null);
+                    }}
+                    className="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
+                  >
+                    <option value="MEMBER">Thành viên</option>
+                    <option value="VIEWER">Người xem</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  {generatedInviteUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setGeneratedInviteUrl(null)}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 px-2 py-1"
+                    >
+                      Tạo link mới
+                    </button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={handleCreateAndCopyLink}
+                    disabled={isInviting}
+                    leftIcon={
+                      isInviting ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : isCopied ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )
+                    }
+                    className="shrink-0 rounded-xl text-xs py-1.5 px-3"
+                  >
+                    {isCopied
+                      ? 'Đã sao chép'
+                      : generatedInviteUrl
+                        ? 'Sao chép link'
+                        : 'Tạo & sao chép link'}
+                  </Button>
+                </div>
               </div>
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={handleCopyLink}
-                leftIcon={isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                className="shrink-0 rounded-xl text-xs py-1.5 px-3"
-              >
-                {isCopied ? 'Đã sao chép' : 'Sao chép link'}
-              </Button>
-            </div>
+            )}
 
             {/* Members List Container */}
             {isLoading ? (
               <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-2">
-                <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
+                <Loader2 className="h-6 w-6 animate-spin text-deep-teal" />
                 <p className="text-xs">Đang tải danh sách thành viên...</p>
               </div>
             ) : members.length === 0 ? (
@@ -254,10 +320,10 @@ export function TripMembersModal({
                           <img
                             src={member.avatarUrl}
                             alt={displayName}
-                            className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-xs shrink-0"
+                            className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                          <div className="w-10 h-10 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                             {initial}
                           </div>
                         )}
@@ -289,7 +355,7 @@ export function TripMembersModal({
                               onChange={(e) =>
                                 handleRoleChange(member.userId, e.target.value as TripRole)
                               }
-                              className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                              className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
                             >
                               <option value="ORGANIZER">Trưởng nhóm</option>
                               <option value="MEMBER">Thành viên</option>
@@ -343,7 +409,7 @@ export function TripMembersModal({
           <form onSubmit={handleSendInvite} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Mail className="h-4 w-4 text-[#FF6500]" />
+                <Mail className="h-4 w-4 text-deep-teal" />
                 Địa chỉ email người nhận
               </label>
               <input
@@ -352,7 +418,7 @@ export function TripMembersModal({
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="vd: bạn_be@gmail.com"
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal transition-all"
               />
               <p className="text-[11px] text-slate-500">
                 Hệ thống sẽ gửi thư mời kèm đường dẫn tham gia trực tiếp vào chuyến đi.
@@ -367,13 +433,13 @@ export function TripMembersModal({
                 <label
                   className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                     inviteRole === 'MEMBER'
-                      ? 'border-orange-500 bg-orange-50/40 text-slate-900 shadow-xs'
+                      ? 'border-deep-teal bg-aqua-mist/40 text-slate-900 shadow-sm'
                       : 'border-slate-200 hover:border-slate-300 text-slate-600'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs flex items-center gap-1.5">
-                      <UserCheck className="h-4 w-4 text-[#FF6500]" />
+                      <UserCheck className="h-4 w-4 text-deep-teal" />
                       Thành viên
                     </span>
                     <input
@@ -393,7 +459,7 @@ export function TripMembersModal({
                 <label
                   className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                     inviteRole === 'VIEWER'
-                      ? 'border-orange-500 bg-orange-50/40 text-slate-900 shadow-xs'
+                      ? 'border-deep-teal bg-aqua-mist/40 text-slate-900 shadow-sm'
                       : 'border-slate-200 hover:border-slate-300 text-slate-600'
                   }`}
                 >
