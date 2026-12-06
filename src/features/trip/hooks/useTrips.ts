@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripApi } from '../api/tripApi';
+import { getTripErrorMessage } from '../api/tripError';
 import type {
   CreateTripRequest,
   UpdateTripRequest,
@@ -47,7 +48,7 @@ export function useCreateTrip() {
     },
     onError: (error: Error) => {
       toast.error('Không thể tạo chuyến đi', {
-        description: error.message || 'Vui lòng kiểm tra lại thông tin và thử lại.',
+        description: getTripErrorMessage(error, 'Vui lòng kiểm tra lại thông tin và thử lại.'),
       });
     },
   });

@@ -10,9 +10,10 @@ import type {
 
 export const placeApi = {
   // GET /places/destinations?q={query}
-  async getDestinations(query = 'Vietnam'): Promise<DestinationResult[]> {
+  async getDestinations(query = 'Vietnam', signal?: AbortSignal): Promise<DestinationResult[]> {
     const response = await axiosClient.get<PlaceDestinationsResponse>('/places/destinations', {
       params: { q: query },
+      signal,
     });
     return response.data?.results || [];
   },
@@ -25,9 +26,10 @@ export const placeApi = {
     longitude?: number;
     radiusMeters?: number;
     limit?: number;
-  }): Promise<PlaceSearchResult[]> {
+  }, signal?: AbortSignal): Promise<PlaceSearchResult[]> {
     const response = await axiosClient.get<PlaceSearchResponse>('/places/search', {
       params,
+      signal,
     });
     return response.data?.results || [];
   },
@@ -39,8 +41,8 @@ export const placeApi = {
   },
 
   // GET /places/{placeId}
-  async getPlaceById(placeId: string): Promise<ResolvedPlaceResponse> {
-    const response = await axiosClient.get<ResolvedPlaceResponse>(`/places/${placeId}`);
+  async getPlaceById(placeId: string, signal?: AbortSignal): Promise<ResolvedPlaceResponse> {
+    const response = await axiosClient.get<ResolvedPlaceResponse>(`/places/${placeId}`, { signal });
     return response.data;
   },
 };

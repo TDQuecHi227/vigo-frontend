@@ -1,167 +1,34 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
-import { useQuery } from '@tanstack/react-query';
+import { useDayRoute } from '../hooks/useDayRoute';
+import { routeMatches } from '../utils/routeStops';
+import { hasCoordinates, placeMapUrl, type Coordinates } from '@/features/place/utils/placePresentation';
+import { MAP_STYLE_CONFIGS, DAY_PIN_COLORS, type MapStyleId, type TileLayerSpec } from '../constants/mapStyles';
+import { MapRouteSummary } from './MapRouteSummary';
+import { MapStopList } from './MapStopList';
 import {
-  MapPin,
+  Loader2,
   Navigation,
+  ExternalLink,
+  MapPin,
   ZoomIn,
   ZoomOut,
   LocateFixed,
   Car,
   Bike,
-  Loader2,
-  ExternalLink,
   CalendarDays,
+  Search,
+  X,
 } from 'lucide-react';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
-import { itineraryApi } from '../api/itineraryApi';
 import type { ItineraryDay, ItineraryItemResponse, RouteResponse } from '../types/planner.types';
 
-export type MapStyleId = 'google-standard' | 'light' | 'dark' | 'satellite' | 'terrain';
-
-export const MAP_STYLE_OPTIONS: ReadonlyArray<{
-  id: MapStyleId;
-  label: string;
-  description: string;
-  swatch: string;
-}> = [
-  {
-    id: 'google-standard',
-    label: 'Tiêu chuẩn',
-    description: 'Google Maps sáng, rõ tên đường',
-    swatch: '#60A5FA',
-  },
-  {
-    id: 'light',
-    label: 'Tối giản sáng',
-    description: 'Nền sáng nhẹ, nổi bật lộ trình cam',
-    swatch: '#E2E8F0',
-  },
-  {
-    id: 'dark',
-    label: 'Tông tối',
-    description: 'Nền tối sang trọng, dịu mắt',
-    swatch: '#1E293B',
-  },
-  {
-    id: 'satellite',
-    label: 'Vệ tinh',
-    description: 'Ảnh vệ tinh kèm tên địa điểm',
-    swatch: '#15803D',
-  },
-  {
-    id: 'terrain',
-    label: 'Địa hình',
-    description: 'Hiển thị đồi núi và độ cao',
-    swatch: '#84CC16',
-  },
-];
-
-const DAY_PIN_COLORS = [
-  '#2563EB', // blue
-  '#EA580C', // orange
-  '#059669', // emerald
-  '#7C3AED', // violet
-  '#DB2777', // pink
-  '#0891B2', // cyan
-  '#CA8A04', // amber
-] as const;
-
-interface TileLayerSpec {
-  url: string;
-  attribution: string;
-  maxZoom: number;
-  maxNativeZoom?: number;
-  subdomains?: string[];
+export interface MapControlsProps {
+  routeError?: unknown; onRetryRoute?: () => void;
+  previewPlace?: ResolvedPlaceResponse | null; onClearPreview?: () => void;
+  onExplorePlaces?: () => void; onReloadPlaces?: () => void;
 }
-
-interface MapStyleConfig {
-  primary: TileLayerSpec;
-  overlay?: TileLayerSpec;
-  fallback: TileLayerSpec;
-}
-
-const MAP_STYLE_CONFIGS: Record<MapStyleId, MapStyleConfig> = {
-  'google-standard': {
-    primary: {
-      url: 'https://mt{s}.google.com/vt/lyrs=m&hl=vi&x={x}&y={y}&z={z}',
-      attribution: '&copy; Google Maps',
-      maxZoom: 20,
-      subdomains: ['0', '1', '2', '3'],
-    },
-    fallback: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-    },
-  },
-  light: {
-    primary: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-      maxNativeZoom: 16,
-    },
-    overlay: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-      maxNativeZoom: 16,
-    },
-    fallback: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-    },
-  },
-  dark: {
-    primary: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-      maxNativeZoom: 16,
-    },
-    overlay: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-      maxNativeZoom: 16,
-    },
-    fallback: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-    },
-  },
-  satellite: {
-    primary: {
-      url: 'https://mt{s}.google.com/vt/lyrs=y&hl=vi&x={x}&y={y}&z={z}',
-      attribution: '&copy; Google Maps',
-      maxZoom: 20,
-      subdomains: ['0', '1', '2', '3'],
-    },
-    fallback: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-    },
-  },
-  terrain: {
-    primary: {
-      url: 'https://mt{s}.google.com/vt/lyrs=p&hl=vi&x={x}&y={y}&z={z}',
-      attribution: '&copy; Google Maps',
-      maxZoom: 20,
-      subdomains: ['0', '1', '2', '3'],
-    },
-    fallback: {
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19,
-    },
-  },
-};
-
-interface InteractiveMapPreviewProps {
+interface InteractiveMapPreviewProps extends MapControlsProps {
   tripId?: string;
   currentDay?: ItineraryDay;
   allDays?: ItineraryDay[];
@@ -177,14 +44,14 @@ interface InteractiveMapPreviewProps {
   onSelectItem?: (itemId: string, dayId: string) => void;
 }
 
-interface MapStop {
+export interface MapStop {
   orderNumber: number;
   dayId: string;
   dayNumber: number;
   dayLabel: string;
   color: string;
   item: ItineraryItemResponse;
-  place: ResolvedPlaceResponse;
+  place: ResolvedPlaceResponse & Coordinates;
 }
 
 const VIETNAM_DEFAULT_CENTER: [number, number] = [16.0544, 108.2022];
@@ -214,6 +81,30 @@ function formatDuration(seconds: number): string {
   if (hours === 0) return `${mins} phút`;
   if (mins === 0) return `${hours} giờ`;
   return `${hours} giờ ${mins} phút`;
+}
+
+function buildGoogleMapsUrl(stops: MapStop[]): string | null {
+  if (stops.length === 0) return null;
+  if (stops.length === 1) {
+    const { latitude, longitude } = stops[0].place;
+    return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+  }
+  const first = stops[0].place;
+  const last = stops[stops.length - 1].place;
+  const middle = stops.slice(1, -1).slice(0, 9);
+  const params = new URLSearchParams({
+    api: '1',
+    origin: `${first.latitude},${first.longitude}`,
+    destination: `${last.latitude},${last.longitude}`,
+    travelmode: 'driving',
+  });
+  if (middle.length > 0) {
+    params.set(
+      'waypoints',
+      middle.map((s) => `${s.place.latitude},${s.place.longitude}`).join('|')
+    );
+  }
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 function buildMarkerIcon(stop: MapStop, isSelected: boolean): L.DivIcon {
@@ -267,30 +158,6 @@ function createPopupElement(stop: MapStop, showDayBadge: boolean): HTMLElement {
   return wrapper;
 }
 
-function buildGoogleMapsUrl(stops: MapStop[]): string | null {
-  if (stops.length === 0) return null;
-  if (stops.length === 1) {
-    const { latitude, longitude } = stops[0].place;
-    return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
-  }
-  const first = stops[0].place;
-  const last = stops[stops.length - 1].place;
-  const middle = stops.slice(1, -1).slice(0, 9);
-  const params = new URLSearchParams({
-    api: '1',
-    origin: `${first.latitude},${first.longitude}`,
-    destination: `${last.latitude},${last.longitude}`,
-    travelmode: 'driving',
-  });
-  if (middle.length > 0) {
-    params.set(
-      'waypoints',
-      middle.map((s) => `${s.place.latitude},${s.place.longitude}`).join('|')
-    );
-  }
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
-}
-
 function extractDayStops(
   day: ItineraryDay,
   dayIndex: number,
@@ -302,12 +169,12 @@ function extractDayStops(
   const dayNum = day.dayNumber || dayIndex + 1;
   const dayLabel = day.label || `Ngày ${dayNum}`;
 
-  items.forEach((item) => {
+  items.forEach((item, index) => {
     if (!item.placeId) return;
     const place = placesById[item.placeId];
-    if (place && isValidCoord(place.latitude, place.longitude)) {
+    if (place && hasCoordinates(place)) {
       resolvedStops.push({
-        orderNumber: resolvedStops.length + 1,
+        orderNumber: index + 1,
         dayId: day.id,
         dayNumber: dayNum,
         dayLabel,
@@ -335,6 +202,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   isRouteError: externalRouteError,
   selectedItemId = null,
   onSelectItem,
+  routeError: externalRouteErrorDetail, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -346,6 +214,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
 
   const [internalVehicle, setInternalVehicle] = useState<'car' | 'bike'>('car');
   const [mapScope, setMapScope] = useState<'day' | 'all'>('day');
+  const [tileStatus, setTileStatus] = useState<'ready' | 'fallback' | 'error'>('ready');
 
   useEffect(() => {
     selectedItemIdRef.current = selectedItemId;
@@ -385,36 +254,19 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     return dayStops;
   }, [mapScope, allDaysStopsGrouped, dayStops]);
 
-  const stopKey = useMemo(
-    () => dayStops.map((s) => `${s.item.id}:${s.place.id}`).join('|'),
-    [dayStops]
-  );
-
-  const shouldUseInternalQuery = externalRouteData === undefined && externalRouteLoading === undefined;
-
-  const {
-    data: internalRouteData,
-    isLoading: internalRouteLoading,
-    isError: internalRouteError,
-  } = useQuery({
-    queryKey: ['itinerary-route', tripId, currentDay?.dayNumber, vehicle, stopKey],
-    queryFn: () => itineraryApi.getDayRoute(tripId!, currentDay!.dayNumber, vehicle),
-    enabled:
-      shouldUseInternalQuery &&
-      mapScope === 'day' &&
-      Boolean(tripId && currentDay?.dayNumber && dayStops.length >= 2),
-    retry: false,
-    staleTime: 60_000,
-  });
-
-  const routeData = shouldUseInternalQuery ? internalRouteData : externalRouteData;
-  const isRouteLoading = shouldUseInternalQuery ? internalRouteLoading : Boolean(externalRouteLoading);
-  const isRouteError = shouldUseInternalQuery ? internalRouteError : Boolean(externalRouteError);
-
   const googleMapsUrl = useMemo(
     () => buildGoogleMapsUrl(mapScope === 'day' ? dayStops : activeStops),
     [mapScope, dayStops, activeStops]
   );
+
+  const shouldUseInternalQuery = externalRouteData === undefined && externalRouteLoading === undefined;
+  const routeQuery = useDayRoute(tripId, currentDay, vehicle, placesById, shouldUseInternalQuery && mapScope === 'day');
+  const candidateRoute = shouldUseInternalQuery ? routeQuery.data : externalRouteData;
+  const routeData = routeMatches(candidateRoute, currentDay, vehicle, placesById) ? candidateRoute : undefined;
+  const isRouteLoading = shouldUseInternalQuery ? routeQuery.isFetching : Boolean(externalRouteLoading);
+  const isRouteError = shouldUseInternalQuery ? routeQuery.isError : Boolean(externalRouteError);
+  const routeError = shouldUseInternalQuery ? routeQuery.error : externalRouteErrorDetail;
+  const retryRoute = shouldUseInternalQuery ? () => void routeQuery.refetch() : onRetryRoute;
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -478,13 +330,18 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     const primaryLayer = createTileLayer(config.primary);
     primaryLayer.on('tileload', () => {
       errorCount = 0;
+      setTileStatus('ready');
     });
     primaryLayer.on('tileerror', () => {
       errorCount += 1;
       if (!switchedToFallback && errorCount >= 3) {
         switchedToFallback = true;
         tileGroup.clearLayers();
-        createTileLayer(config.fallback).addTo(tileGroup);
+        setTileStatus('fallback');
+        const fallback = createTileLayer(config.fallback);
+        fallback.on('tileerror', () => setTileStatus('error'));
+        fallback.on('tileload', () => setTileStatus('fallback'));
+        fallback.addTo(tileGroup);
       }
     });
 
@@ -492,11 +349,16 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     if (config.overlay) {
       createTileLayer(config.overlay).addTo(tileGroup);
     }
+    return () => { tileGroup.clearLayers(); };
   }, [mapStyle]);
 
   const fitMapToContent = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
+    if (previewPlace && hasCoordinates(previewPlace)) {
+      map.setView([previewPlace.latitude, previewPlace.longitude], 14);
+      return;
+    }
 
     const routeCoords: [number, number][] =
       mapScope === 'day'
@@ -526,7 +388,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     } else {
       map.setView(VIETNAM_DEFAULT_CENTER, 6);
     }
-  }, [mapScope, routeData?.polyline, activeStops, defaultCenter]);
+  }, [mapScope, routeData?.polyline, activeStops, defaultCenter, previewPlace]);
 
   // Sync markers and route polyline
   useEffect(() => {
@@ -580,6 +442,8 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     activeStops.forEach((stop) => {
       const isSelected = selectedItemIdRef.current === stop.item.id;
       const marker = L.marker([stop.place.latitude, stop.place.longitude], {
+        title: `${stop.orderNumber}. ${stop.place.name || stop.item.title}`,
+        alt: stop.place.name || stop.item.title,
         icon: buildMarkerIcon(stop, isSelected),
         zIndexOffset: isSelected ? 500 : 0,
       });
@@ -610,16 +474,34 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     });
   }, [selectedItemId]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !previewPlace || !hasCoordinates(previewPlace)) return;
+    const label = document.createElement('div');
+    label.textContent = `${previewPlace.name} · Xem trước, chưa thêm vào lịch trình`;
+    const marker = L.marker([previewPlace.latitude, previewPlace.longitude], {
+      title: previewPlace.name,
+      alt: `Xem trước ${previewPlace.name}`,
+      icon: L.divIcon({ className: 'vigo-preview-marker', html: '<span style="display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#FF6500;color:white;border:3px solid white;font-weight:bold;box-shadow:0 0 0 4px #FF650040">?</span>', iconSize: [36, 36], iconAnchor: [18, 18] }),
+      zIndexOffset: 1000,
+    }).addTo(map).bindPopup(label).openPopup();
+    map.setView([previewPlace.latitude, previewPlace.longitude], 14);
+    return () => { marker.remove(); };
+  }, [previewPlace]);
+
   const activeDaysWithStops = allDaysStopsGrouped.filter((g) => g.stops.length > 0);
 
   return (
-    <div className="flex-1 p-3 flex flex-col h-full bg-slate-50 relative overflow-hidden select-none">
-      <div className="flex-1 rounded-2xl border border-slate-200 relative overflow-hidden shadow-inner bg-slate-100">
+    <div className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-3 bg-slate-50 relative">
+      {tileStatus !== 'ready' && <p role="status" className="shrink-0 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-600">{tileStatus === 'fallback' ? 'Đang dùng nền bản đồ dự phòng. Điểm dừng và tuyến đường vẫn theo dữ liệu chuyến đi.' : 'Chưa tải được nền bản đồ. Bạn vẫn có thể xem các điểm dừng, thông tin tuyến và liên kết bản đồ bên dưới.'}</p>}
+      {previewPlace && <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs"><div className="min-w-0 flex-1"><p className="break-words font-bold text-slate-800">{previewPlace.name}</p><p className="mt-1 leading-5 text-slate-600">Ghim xem trước · Chưa thêm vào lịch trình</p>{hasCoordinates(previewPlace) && <a className="mt-1 inline-block min-h-8 py-2 font-semibold text-orange-800" href={placeMapUrl(previewPlace)} target="_blank" rel="noreferrer">Mở Google Maps</a>}</div><button type="button" aria-label="Đóng ghim xem trước" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-orange-100" onClick={onClearPreview}><X size={16} /></button></div>}
+      <div className="min-h-80 flex-1 shrink-0 rounded-2xl border border-slate-200 relative overflow-hidden shadow-inner bg-slate-100">
         {/* Leaflet Map Container */}
-        <div ref={mapContainerRef} className="w-full h-full min-h-[340px] z-0" />
+        <div ref={mapContainerRef} className="w-full h-full min-h-80 z-0" aria-label="Bản đồ địa điểm của chuyến đi" />
 
         {/* Top Info, Scope Toggle & Vehicle Toggle */}
         <div className="absolute left-3 top-3 right-14 flex flex-wrap items-center gap-2 z-[400] pointer-events-none">
+          {onExplorePlaces && <button type="button" onClick={onExplorePlaces} className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-semibold text-slate-700 shadow-sm"><Search size={14} />Tìm địa điểm</button>}
           <div className="bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-sm text-[12px] font-bold text-slate-800 flex items-center gap-1.5 border border-slate-200/80 pointer-events-auto">
             <MapPin className="h-4 w-4 text-slate-700 shrink-0" />
             <span>
@@ -634,6 +516,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => setMapScope('day')}
+                aria-pressed={mapScope === 'day'}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                   mapScope === 'day'
                     ? 'bg-deep-teal text-white'
@@ -645,6 +528,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => setMapScope('all')}
+                aria-pressed={mapScope === 'all'}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   mapScope === 'all'
                     ? 'bg-deep-teal text-white'
@@ -662,6 +546,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => setVehicle('car')}
+                aria-pressed={vehicle === 'car'}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   vehicle === 'car'
                     ? 'bg-slate-900 text-white'
@@ -675,6 +560,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => setVehicle('bike')}
+                aria-pressed={vehicle === 'bike'}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   vehicle === 'bike'
                     ? 'bg-slate-900 text-white'
@@ -793,6 +679,8 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
           </div>
         </div>
       </div>
+      <MapRouteSummary scope={mapScope} stops={activeStops} route={routeData} loading={isRouteLoading} error={isRouteError ? routeError || new Error('Chưa tính được tuyến đường. Vui lòng thử lại.') : undefined} vehicle={vehicle} onRetry={retryRoute} />
+      <MapStopList stops={activeStops} selectedItemId={selectedItemId} onSelect={onSelectItem} currentDay={currentDay} allDays={allDays} scope={mapScope} onReload={onReloadPlaces} />
     </div>
   );
 };

@@ -26,6 +26,7 @@ export interface PlaceSearchResult {
   longitude?: number | null;
   mapUri?: string | null;
   categories?: string[];
+  attributions?: Array<{ provider: string; providerUri?: string }>;
   rating?: number;
   categoryLabel?: string;
   distanceFromPrevious?: string;
@@ -49,8 +50,8 @@ export interface ResolvedPlaceResponse {
   provider?: PlaceProvider;
   name: string;
   address?: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   categories: string[];
   priceLevel?: number | null;
   rating?: number | null;

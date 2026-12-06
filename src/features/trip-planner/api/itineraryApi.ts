@@ -96,11 +96,12 @@ export const itineraryApi = {
   async getDayRoute(
     tripId: string,
     dayNumber: number,
-    vehicle: RouteVehicle = 'car'
+    vehicle: RouteVehicle = 'car',
+    signal?: AbortSignal
   ): Promise<RouteResponse> {
     const response = await axiosClient.get<RouteResponse>(
       `/trips/${tripId}/itinerary/days/${dayNumber}/route`,
-      { params: { vehicle } }
+      { params: { vehicle }, signal }
     );
     return response.data;
   },
