@@ -106,7 +106,7 @@ export function SettlementBoard({
             onClick={() => setHistoryFilter('ME')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               historyFilter === 'ME'
-                ? 'bg-white text-[#212529] font-bold shadow-2xs'
+                ? 'bg-white text-[#212529] font-bold shadow-sm'
                 : 'text-[#495057] font-medium hover:text-[#212529]'
             }`}
           >
@@ -117,7 +117,7 @@ export function SettlementBoard({
             onClick={() => setHistoryFilter('GROUP')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               historyFilter === 'GROUP'
-                ? 'bg-white text-[#212529] font-bold shadow-2xs'
+                ? 'bg-white text-[#212529] font-bold shadow-sm'
                 : 'text-[#495057] font-medium hover:text-[#212529]'
             }`}
           >
@@ -191,14 +191,14 @@ export function SettlementBoard({
   return (
     <div className="space-y-4">
       {/* Div 1: Tab Số dư của bạn / Số dư của nhóm */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
         <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F1F3F5]">
           <button
             type="button"
             onClick={() => setActiveTab('MY_BALANCE')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               activeTab === 'MY_BALANCE'
-                ? 'bg-white text-[#212529] font-bold shadow-2xs'
+                ? 'bg-white text-[#212529] font-bold shadow-sm'
                 : 'text-[#495057] font-medium hover:text-[#212529]'
             }`}
           >
@@ -209,7 +209,7 @@ export function SettlementBoard({
             onClick={() => setActiveTab('GROUP_BALANCE')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               activeTab === 'GROUP_BALANCE'
-                ? 'bg-white text-[#212529] font-bold shadow-2xs'
+                ? 'bg-white text-[#212529] font-bold shadow-sm'
                 : 'text-[#495057] font-medium hover:text-[#212529]'
             }`}
           >
@@ -352,7 +352,7 @@ export function SettlementBoard({
       </div>
 
       {/* Div 2: Chi tiết giao dịch */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
         <h3 className="text-base font-bold text-[#212529] text-left">Chi tiết giao dịch</h3>
 
         {!hasAnyTransactionRow ? (
@@ -396,7 +396,7 @@ export function SettlementBoard({
                               ? onSelectPayingTransfer(t)
                               : onCreateSettlement(t)
                           }
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FF6500] hover:bg-[#E55A00] text-white disabled:opacity-60 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-60 cursor-pointer"
                         >
                           Thanh toán
                         </button>
@@ -436,7 +436,7 @@ export function SettlementBoard({
                               onConfirmSettlement(pending.id);
                             }
                           }}
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FF6500] hover:bg-[#E55A00] text-white disabled:opacity-60 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-60 cursor-pointer"
                         >
                           Xác nhận
                         </button>
@@ -484,7 +484,7 @@ export function SettlementBoard({
                     type="button"
                     disabled={isBusy}
                     onClick={() => onConfirmSettlement(s.id)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FF6500] hover:bg-[#E55A00] text-white disabled:opacity-60 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-60 cursor-pointer"
                   >
                     Xác nhận
                   </button>
@@ -572,7 +572,7 @@ export function SettlementBoard({
                   setPartialConfirmTarget(null);
                   onConfirmSettlement(id);
                 }}
-                className="rounded-xl px-5 py-2 font-bold bg-[#FF6500] hover:bg-[#E55A00] text-white"
+                className="rounded-xl px-5 py-2 font-bold bg-deep-teal hover:bg-deep-teal-hover text-white"
               >
                 Xác nhận
               </Button>
@@ -622,7 +622,7 @@ function PaymentOptionView({
             name="paymentMode"
             checked={mode === 'FULL'}
             onChange={() => setMode('FULL')}
-            className="h-4 w-4 accent-[#3B5BDB] cursor-pointer"
+            className="h-4 w-4 accent-deep-teal cursor-pointer"
           />
           <span>
             Bạn đã trả <span className="font-bold">{transfer.toUserName}</span>{' '}
@@ -637,7 +637,7 @@ function PaymentOptionView({
               name="paymentMode"
               checked={mode === 'PARTIAL'}
               onChange={() => setMode('PARTIAL')}
-              className="h-4 w-4 accent-[#3B5BDB] cursor-pointer"
+              className="h-4 w-4 accent-deep-teal cursor-pointer"
             />
             <span>Nhập số tiền tùy chỉnh...</span>
           </label>
@@ -670,7 +670,7 @@ function PaymentOptionView({
         <button
           type="submit"
           disabled={isBusy || chosenAmount <= 0 || chosenAmount > transfer.amount}
-          className="px-6 py-2.5 rounded-full text-sm font-bold bg-[#FF6500] hover:bg-[#E55A00] text-white disabled:opacity-50 cursor-pointer shadow-xs"
+          className="px-6 py-2.5 rounded-full text-sm font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-50 cursor-pointer shadow-sm"
         >
           {isBusy ? 'Đang xử lý...' : 'Xác nhận'}
         </button>

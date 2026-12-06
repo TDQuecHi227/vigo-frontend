@@ -26,7 +26,10 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
-/docs/
+/docs/*
+!/docs/TRIP_PHOTOS.md
+!/docs/NOTIFICATIONS.md
+!/docs/ACTIVITY_LOG.md
 
 # Agent / local AI tooling
 .agent/

@@ -475,7 +475,7 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
           variant="primary"
           size="sm"
           isLoading={isSubmitting}
-          className="rounded-xl bg-[#111827] hover:bg-black px-5 font-bold shadow-xs"
+          className="rounded-xl bg-[#111827] hover:bg-black px-5 font-bold shadow-sm"
         >
           Lưu
         </Button>

@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Modal } from '@/components/ui/Modal';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
@@ -19,6 +20,7 @@ import { itineraryApi } from '../api/itineraryApi';
 import { voteApi, extractVoteErrorMessage } from '../api/voteApi';
 import { commentApi } from '../api/commentApi';
 import { useTripEvents } from '../hooks/useTripEvents';
+import { useActivityLogSync } from '@/features/activity-log/hooks/useActivityLogs';
 import { placeApi } from '@/features/place/api/placeApi';
 import type {
   PlaceSearchResult,
@@ -58,17 +60,15 @@ import type { CreateExpenseRequest, ExpenseCategory } from '@/features/finance/t
 import { AddExpenseModal } from '@/features/finance/components/AddExpenseModal';
 import { TripPlannerHeader } from '../components/TripPlannerHeader';
 import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
-import { ExploreGuidesCarousel } from '../components/ExploreGuidesCarousel';
+import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
 import { TimelineDaySection } from '../components/TimelineDaySection';
 import { CollaborationRightPanel } from '../components/CollaborationRightPanel';
 import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
 import { EditItineraryItemModal } from '../components/EditItineraryItemModal';
 import { EditTripDateRangeModal } from '../components/EditTripDateRangeModal';
 import { CreatePollModal } from '../components/CreatePollModal';
-import { ViewAllGuidesModal } from '../components/ViewAllGuidesModal';
 import { DeleteActivityModal } from '../components/DeleteActivityModal';
 import type { SelectedPlaceData } from '../components/PlaceSearchDropdown';
-import { DEFAULT_COMMUNITY_GUIDES } from '../data/exploreGuidesMock';
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
@@ -82,6 +82,8 @@ import {
   MessageSquare,
   Wallet,
 } from 'lucide-react';
+
+const ActivityPhotosModal = lazy(() => import('@/features/photos/components/ActivityPhotosModal'));
 
 const isValidHhMm = (val?: string): val is string =>
   Boolean(val && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(val));
@@ -172,6 +174,7 @@ export default function TripPlannerPage() {
   const { data: trip, isLoading: isTripLoading } = useTripById(tripId);
   const { data: members = [] } = useTripMembers(tripId);
   const currentUser = useAuthStore((state) => state.user);
+  const syncActivityLogs = useActivityLogSync(tripId);
   const { data: tripExpenses } = useTripExpenses(tripId);
   const createExpenseMutation = useCreateExpense(tripId);
   const updateExpenseMutation = useUpdateExpense(tripId);
@@ -225,6 +228,8 @@ export default function TripPlannerPage() {
   const [mobileTab, setMobileTab] = useState<'itinerary' | 'poll' | 'map' | 'budget'>('itinerary');
   const [rightPanelTab, setRightPanelTab] = useState<'poll' | 'map'>('map');
   const [focusedCommentItemId, setFocusedCommentItemId] = useState<string | null>(null);
+  const [photoTarget, setPhotoTarget] = useState<{ tripId: string; itemId: string } | null>(null);
+  const [routesByDayCache, setRoutesByDayCache] = useState<Record<string, RouteResponse>>({});
   const [editingCostItem, setEditingCostItem] = useState<ItineraryItemResponse | null>(null);
   const [editingItemTarget, setEditingItemTarget] = useState<{
     item: ItineraryItemResponse;
@@ -241,7 +246,6 @@ export default function TripPlannerPage() {
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
-  const [isViewAllModalOpen, setIsViewAllModalOpen] = useState(false);
   const [pollInitialItemId, setPollInitialItemId] = useState<string | undefined>(undefined);
   const [pollInitialPlace, setPollInitialPlace] = useState<PlaceSearchResult | null>(null);
 
@@ -452,6 +456,7 @@ export default function TripPlannerPage() {
   // Real-time SSE synchronization
   const handleTripEvent = useCallback(
     (event: TripEventPayload) => {
+      syncActivityLogs(event);
       if (event.type === 'VOTE_UPDATED' && event.itemId) {
         void refreshItemVotes(event.itemId);
       } else if (
@@ -510,6 +515,7 @@ export default function TripPlannerPage() {
       refreshItemComments,
       loadItinerary,
       handleDateRangeUpdated,
+      syncActivityLogs,
     ]
   );
 
@@ -649,6 +655,8 @@ export default function TripPlannerPage() {
   }, [hydratedDays, votesByItemId]);
 
   const currentDay = hydratedDays.find((d) => d.id === selectedDayId) || hydratedDays[0];
+  const photoDay = photoTarget?.tripId === tripId ? hydratedDays.find((day) => day.items.some((item) => item.id === photoTarget.itemId)) : undefined;
+  const photoActivity = photoDay?.items.find((item) => item.id === photoTarget?.itemId);
   const activeTargetDay =
     hydratedDays.find((d) => d.id === (modalTargetDayId || selectedDayId)) || currentDay;
 
@@ -1466,7 +1474,7 @@ export default function TripPlannerPage() {
     return (
       <div className="h-screen w-full grid place-items-center bg-[#F8FAFC]">
         <div className="flex flex-col items-center gap-3 text-slate-500 text-sm">
-          <Loader2 className="h-8 w-8 text-[#FF6500] animate-spin" />
+          <Loader2 className="h-8 w-8 text-deep-teal animate-spin" />
           <p className="font-semibold">Đang tải lịch trình từ máy chủ ViGo...</p>
         </div>
       </div>
@@ -1474,7 +1482,7 @@ export default function TripPlannerPage() {
   }
 
   return (
-    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-[#F8FAFC] text-slate-800 antialiased overflow-hidden selection:bg-orange-100 selection:text-orange-900">
+    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-[#F8FAFC] text-slate-800 antialiased overflow-hidden selection:bg-aqua-mist selection:text-ink">
       {/* 1. Master Workspace Header */}
       <TripPlannerHeader
         tripId={tripId}
@@ -1560,14 +1568,14 @@ export default function TripPlannerPage() {
                     <button
                       type="button"
                       onClick={() => setIsDateRangeModalOpen(true)}
-                      className="flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-2xs transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm transition-colors cursor-pointer"
                       title="Nhấn để đổi khoảng ngày chuyến đi"
                     >
                       <Calendar className="h-3.5 w-3.5 text-slate-500" />
                       <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
                     </button>
                   ) : (
-                    <div className="flex items-center gap-1.5 bg-slate-100/90 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-2xs">
+                    <div className="flex items-center gap-1.5 bg-slate-100/90 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm">
                       <Calendar className="h-3.5 w-3.5 text-slate-500" />
                       <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
                     </div>
@@ -1617,6 +1625,7 @@ export default function TripPlannerPage() {
                         onSelectItem={(itemId) => handleSelectItemFromTimeline(itemId, day.id)}
                         commentsByItemId={commentsByItemId}
                         onOpenItemComments={handleOpenItemComments}
+                        onOpenPhotos={(item) => setPhotoTarget({ tripId, itemId: item.id })}
                         availableDays={availableDaysForMove}
                         onMoveItemToDay={(item, targetDayId) =>
                           void handleMoveItemToDay(item, targetDayId)
@@ -1734,7 +1743,7 @@ export default function TripPlannerPage() {
             });
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'itinerary' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'itinerary' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <Calendar className="h-4 w-4" />
@@ -1748,13 +1757,13 @@ export default function TripPlannerPage() {
             setRightPanelTab('poll');
           }}
           className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'poll' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'poll' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <div className="relative">
             <MessageSquare className="h-4 w-4" />
             {voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#FF6500] text-white text-[9px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-deep-teal text-white text-[9px] font-bold flex items-center justify-center">
                 {voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length}
               </span>
             )}
@@ -1769,7 +1778,7 @@ export default function TripPlannerPage() {
             setRightPanelTab('map');
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'map' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'map' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <MapPin className="h-4 w-4" />
@@ -1785,7 +1794,7 @@ export default function TripPlannerPage() {
             });
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            mobileTab === 'budget' ? 'text-[#FF6500]' : 'text-slate-500'
+            mobileTab === 'budget' ? 'text-deep-teal' : 'text-slate-500'
           }`}
         >
           <Wallet className="h-4 w-4" />
@@ -1811,6 +1820,10 @@ export default function TripPlannerPage() {
         isLastDay={editingItemTarget?.isLastDay}
         onSubmit={handleUpdateItem}
       />
+
+      {photoActivity && <Suspense fallback={<Modal title="Ảnh của hoạt động" onClose={() => setPhotoTarget(null)}><p role="status" className="text-sm text-coastal-slate">Đang mở album ảnh…</p></Modal>}>
+        <ActivityPhotosModal key={`${tripId}:${photoActivity.id}:${currentUser?.id}`} tripId={tripId} itemId={photoActivity.id} activityTitle={photoActivity.title} dayLabel={photoDay?.label} role={currentUserRole} members={members} onClose={() => setPhotoTarget(null)} />
+      </Suspense>}
 
       <CreatePollModal
         isOpen={isPollModalOpen}

@@ -85,51 +85,51 @@ function getStatusBadge(vote: VoteResponse): {
   if (vote.resolutionState === 'CONFIRMED') {
     return {
       label: 'Đã chốt',
-      className: 'text-emerald-600',
+      className: 'text-consensus-emerald',
     };
   }
   if (vote.resolutionState === 'CANCELLED') {
     return {
       label: 'Đã hủy',
-      className: 'text-slate-500',
+      className: 'text-coastal-slate',
     };
   }
   switch (vote.nextAction) {
     case 'VOTING':
       return {
         label: vote.roundNumber > 1 ? `Vòng ${vote.roundNumber} • Đang bình chọn` : 'Đang bình chọn',
-        className: 'text-amber-500',
+        className: 'text-deep-teal-hover',
       };
     case 'AWAITING_RESOLUTION':
       return {
         label: 'Chờ tổng kết',
-        className: 'text-blue-600',
+        className: 'text-link-blue',
       };
     case 'CONFIRM_TOP_OPTION':
       return {
         label: 'Chờ chốt địa điểm',
-        className: 'text-emerald-600',
+        className: 'text-consensus-emerald',
       };
     case 'ORGANIZER_CHOOSE_TIED_OPTION':
       return {
         label: 'Hòa phiếu • Chờ chốt',
-        className: 'text-orange-600',
+        className: 'text-deep-teal',
       };
     case 'ORGANIZER_CHOOSE_OPTION':
     case 'ORGANIZER_CHOOSE_OR_CANCEL':
       return {
         label: '0 phiếu • Chờ quyết định',
-        className: 'text-orange-600',
+        className: 'text-deep-teal',
       };
     case 'REOPEN_ONCE':
       return {
         label: '0 phiếu • Có thể mở lại',
-        className: 'text-slate-600',
+        className: 'text-coastal-slate',
       };
     default:
       return {
         label: 'Đang xử lý',
-        className: 'text-slate-500',
+        className: 'text-coastal-slate',
       };
   }
 }
@@ -363,9 +363,9 @@ export const VotingCard: React.FC<VotingCardProps> = ({
               <span
                 aria-hidden="true"
                 className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 transition-all ${isSelectedWinning || isChosenForConfirm
-                  ? 'bg-emerald-500 border-emerald-500 text-white shadow-2xs'
+                  ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
                   : isMyVote
-                    ? 'bg-blue-600 border-blue-600 text-white shadow-2xs'
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                     : canClickOption
                       ? 'bg-white border-slate-300 group-hover:border-blue-500'
                       : 'bg-slate-100 border-slate-300/80'

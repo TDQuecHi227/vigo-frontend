@@ -471,7 +471,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
                 aria-pressed={mapScope === 'day'}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                   mapScope === 'day'
-                    ? 'bg-[#FF6500] text-white'
+                    ? 'bg-deep-teal text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -483,7 +483,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
                 aria-pressed={mapScope === 'all'}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   mapScope === 'all'
-                    ? 'bg-[#FF6500] text-white'
+                    ? 'bg-deep-teal text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -558,6 +558,78 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
           </button>
         </div>
 
+        {/* Bottom Distance & Duration Summary Bar */}
+        <div className="absolute left-3 right-3 bottom-3 bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl shadow-md text-[12px] text-slate-700 flex flex-wrap items-center justify-between gap-2 border border-slate-200/80 z-[400]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {mapScope === 'day' && isRouteLoading ? (
+              <Loader2 className="h-4 w-4 text-slate-700 animate-spin shrink-0" />
+            ) : (
+              <Navigation className="h-4 w-4 text-slate-700 shrink-0" />
+            )}
+
+            {mapScope === 'all' ? (
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {activeDaysWithStops.length === 0 ? (
+                  <span className="font-semibold text-slate-800">
+                    Chưa có địa điểm có tọa độ trong chuyến đi
+                  </span>
+                ) : (
+                  activeDaysWithStops.map((g, idx) => (
+                    <span
+                      key={g.day.id}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 shrink-0"
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: g.color }}
+                      />
+                      <span>
+                        N{g.day.dayNumber || idx + 1} ({g.stops.length})
+                      </span>
+                    </span>
+                  ))
+                )}
+              </div>
+            ) : (
+              <span className="font-semibold text-slate-800 truncate">
+                {dayStops.length === 0
+                  ? 'Chưa có địa điểm có tọa độ trong ngày này'
+                  : dayStops.length === 1
+                    ? 'Thêm ít nhất 2 địa điểm để tính tuyến đường'
+                    : isRouteLoading
+                      ? 'Đang tính toán lộ trình Goong...'
+                      : routeData && routeData.legs.length > 0
+                        ? `${routeData.legs.length} chặng • ${formatDistance(
+                            routeData.totalDistanceMeters
+                          )} • ${formatDuration(routeData.totalDurationSeconds)}`
+                        : isRouteError
+                          ? 'Đang hiển thị đường nối trực tiếp'
+                          : `${dayStops.length} điểm dừng sẵn sàng`}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {mapScope === 'day' && routeData && routeData.legs.length > 0 && (
+              <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                {vehicle === 'bike' ? 'Xe máy' : 'Ô tô'}
+              </span>
+            )}
+
+            {googleMapsUrl && (
+              <a
+                href={googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-deep-teal hover:text-[#E55A00] bg-aqua-mist hover:bg-aqua-mist/80 border border-aqua-splash/80 px-2.5 py-1 rounded-lg transition-colors"
+                title="Mở chỉ đường trên Google Maps"
+              >
+                <span>Google Maps</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
+        </div>
       </div>
       <MapRouteSummary scope={mapScope} stops={activeStops} route={routeData} loading={isRouteLoading} error={isRouteError ? routeError || new Error('Chưa tính được tuyến đường. Vui lòng thử lại.') : undefined} vehicle={vehicle} onRetry={retryRoute} />
       <MapStopList stops={activeStops} selectedItemId={selectedItemId} onSelect={onSelectItem} currentDay={currentDay} allDays={allDays} scope={mapScope} onReload={onReloadPlaces} />

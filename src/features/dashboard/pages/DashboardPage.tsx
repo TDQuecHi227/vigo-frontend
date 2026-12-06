@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { HeroBanner } from '../components/HeroBanner';
 import { WorldPassportMap } from '../components/WorldPassportMap';
 import { RecentTripsFeed } from '../components/RecentTripsFeed';
-import { CommunityGuidesFeed } from '../components/CommunityGuidesFeed';
+import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
 import { CreateTripModal } from '@/features/trip/components/CreateTripModal';
 import { useTrips } from '@/features/trip/hooks/useTrips';
 import { sampleDestinations } from '@/features/marketing/data/landingMockData';
@@ -43,7 +43,7 @@ export default function DashboardPage() {
       <RecentTripsFeed onOpenCreateModal={() => setIsCreateOpen(true)} />
 
       {/* 4. Community Guides & Templates */}
-      <CommunityGuidesFeed />
+      <RecommendedTemplates />
 
       {/* Create Trip Modal */}
       <CreateTripModal

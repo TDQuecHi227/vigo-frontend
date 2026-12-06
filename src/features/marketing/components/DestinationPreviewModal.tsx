@@ -74,10 +74,10 @@ export function DestinationPreviewModal({
                 aria-pressed={active}
                 onClick={() => selectDestination(dest)}
                 className={cn(
-                  'min-h-[44px] shrink-0 px-3.5 rounded-full text-xs sm:text-sm font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E62] focus-visible:ring-offset-2',
+                  'min-h-[44px] shrink-0 px-3.5 rounded-full text-xs sm:text-sm font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2',
                   active
-                    ? 'bg-marketing-cta border-marketing-cta-border text-white'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-deep-teal border-deep-teal text-white'
+                    : 'bg-white border-border-input text-ink hover:bg-sand'
                 )}
               >
                 {dest.name}
@@ -86,15 +86,15 @@ export function DestinationPreviewModal({
           })}
         </div>
 
-        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2">
-          <p className="text-sm font-bold text-slate-900">{destination.tagline}</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-slate-700">
+        <div className="rounded-2xl bg-aqua-foam border border-aqua-splash/60 p-4 space-y-2">
+          <p className="text-sm font-bold text-ink">{destination.tagline}</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-coastal-slate">
             <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Wallet className="h-4 w-4 text-[#2B7A7E]" aria-hidden="true" />
+              <Wallet className="h-4 w-4 text-deep-teal" aria-hidden="true" />
               {destination.budgetEstimate}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-[#2B7A7E]" aria-hidden="true" />
+              <Users className="h-4 w-4 text-deep-teal" aria-hidden="true" />
               Phù hợp: {destination.bestFor}
             </span>
           </div>
@@ -102,7 +102,7 @@ export function DestinationPreviewModal({
 
         <div className="space-y-3">
           <div
-            className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1"
+            className="inline-flex flex-wrap gap-1 rounded-xl bg-aqua-mist p-1"
             role="tablist"
             aria-label="Chọn ngày"
             onKeyDown={handleTabKeyDown}
@@ -121,10 +121,10 @@ export function DestinationPreviewModal({
                 aria-controls="dest-tabpanel"
                 onClick={() => setDayIndex(idx)}
                 className={cn(
-                  'min-h-[44px] px-4 rounded-lg text-sm font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marketing-accent focus-visible:ring-offset-1',
+                  'min-h-[44px] px-4 rounded-lg text-sm font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-1',
                   safeDayIndex === idx
-                    ? 'bg-white text-marketing-accent shadow-xs'
-                    : 'text-slate-700 hover:text-slate-900'
+                    ? 'bg-white text-deep-teal shadow-sm'
+                    : 'text-coastal-slate hover:text-ink'
                 )}
               >
                 Ngày {idx + 1}
@@ -139,15 +139,15 @@ export function DestinationPreviewModal({
           >
             <ol className="space-y-2">
               {activities.map((item, idx) => (
-                <li key={`${item.time}-${item.title}`} className="flex flex-wrap sm:flex-nowrap items-start gap-3 rounded-xl border border-slate-200 p-3">
-                  <span className="h-7 w-7 rounded-full bg-[#2B7A7E] text-white text-xs font-bold tabular-nums grid place-items-center shrink-0">
+                <li key={`${item.time}-${item.title}`} className="flex flex-wrap sm:flex-nowrap items-start gap-3 rounded-xl border border-border-warm p-3">
+                  <span className="h-7 w-7 rounded-full bg-deep-teal text-white text-xs font-bold tabular-nums grid place-items-center shrink-0">
                     {idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900 leading-snug">{item.title}</p>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed text-pretty mt-0.5">{item.note}</p>
+                    <p className="text-sm font-bold text-ink leading-snug">{item.title}</p>
+                    <p className="text-xs sm:text-sm text-coastal-slate leading-relaxed text-pretty mt-0.5">{item.note}</p>
                   </div>
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-700 tabular-nums shrink-0">
+                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-coastal-slate tabular-nums shrink-0">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {item.time}
                   </span>
@@ -157,7 +157,7 @@ export function DestinationPreviewModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 -mx-5 sm:-mx-8 -mb-6 sm:-mb-8 px-5 sm:px-8 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 bg-white/95 backdrop-blur-xs border-t border-slate-100 flex sm:justify-end gap-2.5">
+        <div className="sticky bottom-0 -mx-5 sm:-mx-8 -mb-6 sm:-mb-8 px-5 sm:px-8 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 bg-white/95 backdrop-blur-sm border-t border-border-warm flex sm:justify-end gap-2.5">
           <Button
             type="button"
             variant="secondary"
@@ -169,15 +169,15 @@ export function DestinationPreviewModal({
           <Link
             to={
               isAuthenticated
-                ? `/home?template=${encodeURIComponent(destination.id)}`
+                ? `/templates?destination=${encodeURIComponent(destination.name)}`
                 : `/register?template=${encodeURIComponent(destination.id)}`
             }
             state={isAuthenticated ? undefined : { returnTo: '/' }}
             onClick={onClose}
             className={cn(marketingCtaLinkClass, 'w-full sm:w-auto h-12 px-6 text-sm')}
           >
-            <span>{isAuthenticated ? 'Tạo chuyến đi từ gợi ý này' : 'Đăng ký để tự lên lịch'}</span>
-            <ArrowRight className="h-4 w-4 text-white" aria-hidden="true" />
+            <span>{isAuthenticated ? 'Xem lịch trình mẫu phù hợp' : 'Đăng ký để tự lên lịch'}</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
       </div>

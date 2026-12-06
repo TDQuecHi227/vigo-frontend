@@ -72,19 +72,19 @@ export function LandingAmbientBackdrop() {
             <path
               d="M-20 80 C 60 20, 140 130, 220 70 C 270 35, 300 90, 340 60"
               fill="none"
-              stroke="#2B7A7E"
+              stroke="#16697A"
               strokeWidth="1.2"
             />
             <path
               d="M-20 170 C 80 120, 160 220, 260 150 C 300 125, 320 170, 340 160"
               fill="none"
-              stroke="#2B7A7E"
+              stroke="#16697A"
               strokeWidth="1"
             />
             <path
               d="M-20 265 C 70 230, 170 300, 250 245 C 295 215, 315 260, 340 250"
               fill="none"
-              stroke="#1F5E62"
+              stroke="#0F5463"
               strokeWidth="0.9"
             />
             <circle cx="96" cy="94" r="24" fill="none" stroke="#2B7A7E" strokeWidth="0.8" strokeDasharray="3 4" />
@@ -108,13 +108,13 @@ export function LandingAmbientBackdrop() {
           />
 
           <circle cx={p1.x} cy={p1.y} r="5.5" fill="#85CED1" fillOpacity="0.75" />
-          <circle cx={p2.x} cy={p2.y} r="5.5" fill="#2B7A7E" fillOpacity="0.35" />
+          <circle cx={p2.x} cy={p2.y} r="5.5" fill="#16697A" fillOpacity="0.35" />
           <circle cx={p3.x} cy={p3.y} r="5.5" fill="#85CED1" fillOpacity="0.75" />
-          <circle cx={p4.x} cy={p4.y} r="5.5" fill="#2B7A7E" fillOpacity="0.35" />
+          <circle cx={p4.x} cy={p4.y} r="5.5" fill="#16697A" fillOpacity="0.35" />
 
           {!prefersReducedMotion && (
             <>
-              <circle r="6.5" fill="#2B7A7E" fillOpacity="0.45">
+              <circle r="6.5" fill="#16697A" fillOpacity="0.45">
                 <animateMotion dur="22s" repeatCount="indefinite" path={routePath} />
               </circle>
               <circle r="14" fill="#85CED1" fillOpacity="0.22">

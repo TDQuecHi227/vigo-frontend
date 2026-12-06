@@ -90,7 +90,7 @@ export function Modal({
         onCloseRef.current();
       }}
       className={cn(
-        'auth-dialog relative m-0 mt-auto w-full max-w-none max-h-[90dvh] rounded-t-3xl rounded-b-none sm:m-auto sm:w-[calc(100%-2rem)] sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl bg-white text-slate-900 border border-slate-200/80 shadow-2xl backdrop:bg-slate-900/65 backdrop:backdrop-blur-xs focus:outline-none',
+        'auth-dialog relative m-0 mt-auto w-full max-w-none max-h-[90dvh] rounded-t-3xl rounded-b-none sm:m-auto sm:w-[calc(100%-2rem)] sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl bg-white text-ink border border-border-warm shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm focus:outline-none',
         maxWidthStyles[maxWidth],
         title ? 'p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8' : 'p-0',
         className
@@ -101,7 +101,7 @@ export function Modal({
           type="button"
           onClick={onClose}
           aria-label="Đóng cửa sổ"
-          className="auth-close absolute right-3.5 top-3.5 z-10 grid size-11 place-items-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E62]"
+          className="auth-close absolute right-3.5 top-3.5 z-10 grid size-11 place-items-center rounded-full text-coastal-slate hover:bg-aqua-foam hover:text-ink transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal"
         >
           <X size={19} aria-hidden="true" />
         </button>
@@ -112,13 +112,13 @@ export function Modal({
           {title && (
             <h2
               id={labelledBy ? undefined : autoTitleId}
-              className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900"
+              className="text-xl sm:text-2xl font-bold tracking-tight text-ink"
             >
               {title}
             </h2>
           )}
           {description && (
-            <p id={describedBy ? undefined : autoDescId} className="text-sm text-slate-500">
+            <p id={describedBy ? undefined : autoDescId} className="text-sm text-coastal-slate">
               {description}
             </p>
           )}

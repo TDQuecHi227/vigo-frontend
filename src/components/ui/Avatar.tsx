@@ -31,9 +31,9 @@ export function Avatar({
   };
 
   const presenceColors = {
-    online: 'bg-[#FF6500]',
+    online: 'bg-consensus-emerald',
     idle: 'bg-amber-500',
-    offline: 'bg-slate-300',
+    offline: 'bg-border-input',
   };
 
   const initials = name
@@ -48,7 +48,7 @@ export function Avatar({
   return (
     <div
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-slate-200 font-bold text-slate-700 ring-2 ring-white select-none overflow-visible',
+        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-aqua-mist font-bold text-deep-teal ring-2 ring-white select-none overflow-visible',
         sizeStyles[size],
         className
       )}
