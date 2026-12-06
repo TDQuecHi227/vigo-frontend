@@ -6,6 +6,7 @@ import { hasCoordinates, placeMapUrl, type Coordinates } from '@/features/place/
 import { MAP_STYLE_CONFIGS, DAY_PIN_COLORS, type MapStyleId, type TileLayerSpec } from '../constants/mapStyles';
 import { MapRouteSummary } from './MapRouteSummary';
 import { MapStopList } from './MapStopList';
+import { PlaceDetailDrawer } from './PlaceDetailDrawer';
 import {
   Loader2,
   Navigation,
@@ -21,12 +22,32 @@ import {
   X,
 } from 'lucide-react';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
-import type { ItineraryDay, ItineraryItemResponse, RouteResponse } from '../types/planner.types';
+import type {
+  FoodSuggestionItem,
+  InspectedFoodSuggestion,
+  ItineraryDay,
+  ItineraryItemResponse,
+  RouteResponse,
+} from '../types/planner.types';
 
 export interface MapControlsProps {
   routeError?: unknown; onRetryRoute?: () => void;
   previewPlace?: ResolvedPlaceResponse | null; onClearPreview?: () => void;
   onExplorePlaces?: () => void; onReloadPlaces?: () => void;
+  inspectedFoodSuggestion?: InspectedFoodSuggestion | null;
+  onCloseInspectedFoodSuggestion?: () => void;
+  onQuickAddFoodSuggestion?: (
+    item: ItineraryItemResponse,
+    suggestion: FoodSuggestionItem
+  ) => void;
+  onProposeFoodSuggestionToVote?: (
+    item: ItineraryItemResponse,
+    suggestion: FoodSuggestionItem
+  ) => void;
+  attachingSuggestionKey?: string | null;
+  canWriteItinerary?: boolean;
+  onClearSelectedItem?: () => void;
+  onOpenItemComments?: (itemId: string) => void;
 }
 interface InteractiveMapPreviewProps extends MapControlsProps {
   tripId?: string;
@@ -203,6 +224,14 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   selectedItemId = null,
   onSelectItem,
   routeError: externalRouteErrorDetail, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces,
+  inspectedFoodSuggestion = null,
+  onCloseInspectedFoodSuggestion,
+  onQuickAddFoodSuggestion,
+  onProposeFoodSuggestionToVote,
+  attachingSuggestionKey = null,
+  canWriteItinerary = false,
+  onClearSelectedItem,
+  onOpenItemComments,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -490,11 +519,20 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   }, [previewPlace]);
 
   const activeDaysWithStops = allDaysStopsGrouped.filter((g) => g.stops.length > 0);
+  const selectedStop = useMemo(
+    () => (selectedItemId ? activeStops.find((s) => s.item.id === selectedItemId) ?? null : null),
+    [activeStops, selectedItemId]
+  );
+  const incomingLeg = useMemo(
+    () => (selectedItemId ? routeData?.legs.find((l) => l.toItemId === selectedItemId) : undefined),
+    [routeData?.legs, selectedItemId]
+  );
+  const hasDetailDrawer = Boolean(inspectedFoodSuggestion || selectedStop);
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-3 bg-slate-50 relative">
       {tileStatus !== 'ready' && <p role="status" className="shrink-0 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-600">{tileStatus === 'fallback' ? 'Đang dùng nền bản đồ dự phòng. Điểm dừng và tuyến đường vẫn theo dữ liệu chuyến đi.' : 'Chưa tải được nền bản đồ. Bạn vẫn có thể xem các điểm dừng, thông tin tuyến và liên kết bản đồ bên dưới.'}</p>}
-      {previewPlace && <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs"><div className="min-w-0 flex-1"><p className="break-words font-bold text-slate-800">{previewPlace.name}</p><p className="mt-1 leading-5 text-slate-600">Ghim xem trước · Chưa thêm vào lịch trình</p>{hasCoordinates(previewPlace) && <a className="mt-1 inline-block min-h-8 py-2 font-semibold text-orange-800" href={placeMapUrl(previewPlace)} target="_blank" rel="noreferrer">Mở Google Maps</a>}</div><button type="button" aria-label="Đóng ghim xem trước" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-orange-100" onClick={onClearPreview}><X size={16} /></button></div>}
+      {previewPlace && !inspectedFoodSuggestion && <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs"><div className="min-w-0 flex-1"><p className="break-words font-bold text-slate-800">{previewPlace.name}</p><p className="mt-1 leading-5 text-slate-600">Ghim xem trước · Chưa thêm vào lịch trình</p>{hasCoordinates(previewPlace) && <a className="mt-1 inline-block min-h-8 py-2 font-semibold text-orange-800" href={placeMapUrl(previewPlace)} target="_blank" rel="noreferrer">Mở Google Maps</a>}</div><button type="button" aria-label="Đóng ghim xem trước" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-orange-100" onClick={onClearPreview}><X size={16} /></button></div>}
       <div className="min-h-80 flex-1 shrink-0 rounded-2xl border border-slate-200 relative overflow-hidden shadow-inner bg-slate-100">
         {/* Leaflet Map Container */}
         <div ref={mapContainerRef} className="w-full h-full min-h-80 z-0" aria-label="Bản đồ địa điểm của chuyến đi" />
@@ -607,6 +645,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
         </div>
 
         {/* Bottom Distance & Duration Summary Bar */}
+        {!hasDetailDrawer && (
         <div className="absolute left-3 right-3 bottom-3 bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl shadow-md text-[12px] text-slate-700 flex flex-wrap items-center justify-between gap-2 border border-slate-200/80 z-[400]">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             {mapScope === 'day' && isRouteLoading ? (
@@ -678,6 +717,26 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
             )}
           </div>
         </div>
+        )}
+
+        <PlaceDetailDrawer
+          inspectedSuggestion={inspectedFoodSuggestion}
+          selectedStop={selectedStop}
+          incomingLeg={incomingLeg}
+          canWrite={canWriteItinerary}
+          attachingSuggestionKey={attachingSuggestionKey}
+          onClose={() => {
+            if (inspectedFoodSuggestion) {
+              onCloseInspectedFoodSuggestion?.();
+              onClearPreview?.();
+            } else {
+              onClearSelectedItem?.();
+            }
+          }}
+          onQuickAddSuggestion={onQuickAddFoodSuggestion}
+          onProposeSuggestionToVote={onProposeFoodSuggestionToVote}
+          onOpenComments={onOpenItemComments}
+        />
       </div>
       <MapRouteSummary scope={mapScope} stops={activeStops} route={routeData} loading={isRouteLoading} error={isRouteError ? routeError || new Error('Chưa tính được tuyến đường. Vui lòng thử lại.') : undefined} vehicle={vehicle} onRetry={retryRoute} />
       <MapStopList stops={activeStops} selectedItemId={selectedItemId} onSelect={onSelectItem} currentDay={currentDay} allDays={allDays} scope={mapScope} onReload={onReloadPlaces} />

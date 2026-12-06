@@ -1,3 +1,9 @@
+import type {
+  MealSlot,
+  PlaceCategory,
+  PlaceProvider,
+} from '@/features/place/types/place.types';
+
 export interface ItineraryItemResponse {
   id: string;
   title: string;
@@ -43,6 +49,8 @@ export interface CreateItineraryItemRequest {
   endTime: string;   // HH:mm
   note?: string;
   flexible?: boolean;
+  category?: PlaceCategory;
+  placeId?: string;
 }
 
 export interface UpdateItineraryItemRequest {
@@ -52,6 +60,8 @@ export interface UpdateItineraryItemRequest {
   endTime?: string;   // HH:mm
   note?: string;
   flexible?: boolean;
+  category?: PlaceCategory;
+  placeId?: string;
 }
 
 export interface ItemDeletionPreviewResponse {
@@ -134,5 +144,55 @@ export interface RouteResponse {
   totalDurationSeconds: number;
   legs: RouteLegResponse[];
   polyline: RouteCoordinate[];
+}
+
+export interface FoodSuggestionAnchor {
+  source: string;
+  itemId?: string | null;
+  name?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+export interface FoodSuggestionItem {
+  placeId?: string | null;
+  externalPlaceId?: string | null;
+  provider?: PlaceProvider | string | null;
+  name: string;
+  address?: string | null;
+  description?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  rating?: number | null;
+  priceLevel?: number | null;
+  imageUrl?: string | null;
+  categories?: string[];
+  mealSlots?: MealSlot[];
+  specialties?: string[];
+  isCuratedLocal: boolean;
+  distanceMeters?: number | null;
+  score: number;
+  matchReasons?: string[];
+}
+
+export interface FoodSuggestionsResponse {
+  tripId: string;
+  itemId: string;
+  itemTitle?: string | null;
+  startTime?: string | null;
+  mealSlot: MealSlot;
+  mealSlotLabel: string;
+  destinationKey?: string | null;
+  anchor?: FoodSuggestionAnchor | null;
+  goongFallbackUsed: boolean;
+  warning?: string | null;
+  suggestions: FoodSuggestionItem[];
+}
+
+export interface InspectedFoodSuggestion {
+  item: ItineraryItemResponse;
+  suggestion: FoodSuggestionItem;
+  mealSlotLabel?: string;
+  anchorName?: string | null;
 }
 

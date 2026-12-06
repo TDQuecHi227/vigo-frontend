@@ -1,4 +1,5 @@
 import { axiosClient } from '@/lib/axiosClient';
+import type { MealSlot } from '@/features/place/types/place.types';
 import type {
   ItineraryResponse,
   ItineraryItemResponse,
@@ -8,6 +9,7 @@ import type {
   PlaceSearchResult,
   RouteResponse,
   RouteVehicle,
+  FoodSuggestionsResponse,
 } from '../types/planner.types';
 
 export const itineraryApi = {
@@ -102,6 +104,20 @@ export const itineraryApi = {
     const response = await axiosClient.get<RouteResponse>(
       `/trips/${tripId}/itinerary/days/${dayNumber}/route`,
       { params: { vehicle }, signal }
+    );
+    return response.data;
+  },
+
+  // GET /trips/{tripId}/itinerary/items/{itemId}/food-suggestions
+  async getFoodSuggestions(
+    tripId: string,
+    itemId: string,
+    params?: { mealSlot?: MealSlot; limit?: number; radiusMeters?: number },
+    signal?: AbortSignal
+  ): Promise<FoodSuggestionsResponse> {
+    const response = await axiosClient.get<FoodSuggestionsResponse>(
+      `/trips/${tripId}/itinerary/items/${itemId}/food-suggestions`,
+      { params, signal }
     );
     return response.data;
   },

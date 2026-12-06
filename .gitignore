@@ -34,3 +34,5 @@ pnpm-debug.log*
 # Agent / local AI tooling
 .agent/
 .impeccable/config.local.json
+
+tests/

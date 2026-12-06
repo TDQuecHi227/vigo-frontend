@@ -25,6 +25,8 @@ import {
 import { Modal } from '@/components/ui/Modal';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
 import type {
+  FoodSuggestionItem,
+  InspectedFoodSuggestion,
   ItineraryDay,
   ItineraryItemResponse,
   RouteLegResponse,
@@ -39,9 +41,11 @@ import {
   PlaceSearchDropdown,
   type SelectedPlaceData,
 } from './PlaceSearchDropdown';
+import { FoodSuggestionsStrip } from './FoodSuggestionsStrip';
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
+  resolveActivityCategoryId,
 } from '../constants/activityCategories';
 
 interface TimelineDaySectionProps {
@@ -78,6 +82,13 @@ interface TimelineDaySectionProps {
   destinationQuery?: string;
   latitude?: number;
   longitude?: number;
+  tripId?: string;
+  attachingSuggestionKey?: string | null;
+  onQuickAddFoodSuggestion?: (
+    item: ItineraryItemResponse,
+    suggestion: FoodSuggestionItem
+  ) => void;
+  onInspectFoodSuggestion?: (payload: InspectedFoodSuggestion) => void;
 }
 
 // Hours and Minutes for flexible time selection
@@ -231,6 +242,10 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   destinationQuery,
   latitude,
   longitude,
+  tripId,
+  attachingSuggestionKey,
+  onQuickAddFoodSuggestion,
+  onInspectFoodSuggestion,
 }) => {
   const [activeItemMenuId, setActiveItemMenuId] = useState<string | null>(null);
   const [isDayMenuOpen, setIsDayMenuOpen] = useState(false);
@@ -534,12 +549,18 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
               items={sortedItems.map((i) => i.id)}
               strategy={verticalListSortingStrategy}
             >
-              {sortedItems.map((item) => {
+              {sortedItems.map((item, itemIdx) => {
                 const hasPlace = Boolean(
                   item.placeId ||
                   (item.address && item.address.trim()) ||
                   (item.imageUrl && item.imageUrl.trim())
                 );
+                const previousPlaceId =
+                  sortedItems
+                    .slice(0, itemIdx)
+                    .reverse()
+                    .find((prev) => Boolean(prev.placeId))?.placeId || '';
+                const isFoodCategory = resolveActivityCategoryId(item.category) === 'FOOD';
                 const itemVotes = votesByItemId?.[item.id] || [];
                 const pendingVote = itemVotes.find((v) => v.resolutionState === 'PENDING');
                 const isPendingClosed = pendingVote?.status === 'CLOSED';
@@ -929,6 +950,16 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         }}
                         onDeleteSlot={() => onDeleteItem(item.id)}
                       />
+                      {tripId && isFoodCategory && onQuickAddFoodSuggestion && (
+                        <FoodSuggestionsStrip
+                          tripId={tripId}
+                          item={item}
+                          anchorSignature={previousPlaceId}
+                          attachingKey={attachingSuggestionKey}
+                          onQuickAdd={onQuickAddFoodSuggestion}
+                          onInspect={onInspectFoodSuggestion}
+                        />
+                      )}
                     </div>
                   ) : (
                     <div className="px-3 py-2.5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-500">

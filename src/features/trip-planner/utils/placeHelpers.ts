@@ -1,4 +1,12 @@
+import type { FoodSuggestionItem } from '../types/planner.types';
 import { getCategoryById } from '../constants/activityCategories';
+
+export function getFoodSuggestionKey(
+  itemId: string,
+  suggestion: FoodSuggestionItem
+): string {
+  return `${itemId}:${suggestion.placeId || suggestion.externalPlaceId || suggestion.name}`;
+}
 
 function normalizeCategories(categories?: string[]): string[] {
   return (categories || []).map((c) => c.trim().toLowerCase()).filter(Boolean);
