@@ -87,6 +87,14 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
   isRouteLoading,
   isRouteError,
   routeError, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces,
+  inspectedFoodSuggestion,
+  onCloseInspectedFoodSuggestion,
+  onQuickAddFoodSuggestion,
+  onProposeFoodSuggestionToVote,
+  attachingSuggestionKey,
+  canWriteItinerary,
+  onClearSelectedItem,
+  onOpenItemComments,
   selectedItemId,
   onSelectItem,
   activeTab: controlledActiveTab,
@@ -496,7 +504,22 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
             routeData={routeData}
             isRouteLoading={isRouteLoading}
             isRouteError={isRouteError}
-            {...{ routeError, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces }}
+            {...{
+              routeError,
+              onRetryRoute,
+              previewPlace,
+              onClearPreview,
+              onExplorePlaces,
+              onReloadPlaces,
+              inspectedFoodSuggestion,
+              onCloseInspectedFoodSuggestion,
+              onQuickAddFoodSuggestion,
+              onProposeFoodSuggestionToVote,
+              attachingSuggestionKey,
+              canWriteItinerary,
+              onClearSelectedItem,
+              onOpenItemComments,
+            }}
             selectedItemId={selectedItemId}
             onSelectItem={onSelectItem}
           />

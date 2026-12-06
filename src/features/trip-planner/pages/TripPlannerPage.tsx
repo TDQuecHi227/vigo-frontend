@@ -28,6 +28,8 @@ import type {
 } from '@/features/place/types/place.types';
 import type { TripResponse, TripRole } from '@/features/trip/types/trip.types';
 import type {
+  FoodSuggestionItem,
+  InspectedFoodSuggestion,
   ItineraryDay,
   ItineraryItemResponse,
   CreateItineraryItemRequest,
@@ -68,9 +70,11 @@ import { EditTripDateRangeModal } from '../components/EditTripDateRangeModal';
 import { CreatePollModal } from '../components/CreatePollModal';
 import { DeleteActivityModal } from '../components/DeleteActivityModal';
 import type { SelectedPlaceData } from '../components/PlaceSearchDropdown';
+import { getFoodSuggestionKey } from '../utils/placeHelpers';
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
+  resolveActivityCategoryId,
 } from '../constants/activityCategories';
 import { formatDayDisplay, formatTripDateRangeShort } from '../utils/formatters';
 import { toast } from 'sonner';
@@ -166,6 +170,32 @@ function mapItemCategoryToExpense(category?: string): ExpenseCategory {
   return 'OTHER';
 }
 
+function toResolvedPlaceFromSuggestion(
+  suggestion: FoodSuggestionItem,
+  fallbackId: string
+): ResolvedPlaceResponse {
+  return {
+    id: suggestion.placeId || fallbackId,
+    externalPlaceId: suggestion.externalPlaceId || suggestion.placeId || fallbackId,
+    provider:
+      suggestion.provider === 'VIGO_CURATED' || suggestion.provider === 'GOONG'
+        ? suggestion.provider
+        : undefined,
+    name: suggestion.name,
+    address: suggestion.address || undefined,
+    latitude: suggestion.latitude ?? null,
+    longitude: suggestion.longitude ?? null,
+    categories: suggestion.categories || ['FOOD'],
+    priceLevel: suggestion.priceLevel ?? null,
+    rating: suggestion.rating ?? null,
+    imageUrl: suggestion.imageUrl ?? null,
+    description: suggestion.description ?? null,
+    mealSlots: suggestion.mealSlots,
+    specialties: suggestion.specialties,
+    isCuratedLocal: suggestion.isCuratedLocal,
+  };
+}
+
 export default function TripPlannerPage() {
   const { tripId = '' } = useParams<{ tripId: string }>();
   const navigate = useNavigate();
@@ -202,6 +232,9 @@ export default function TripPlannerPage() {
   const effectiveLat = center?.latitude ?? undefined;
   const effectiveLon = center?.longitude ?? undefined;
   const [previewPlace, setPreviewPlace] = useState<ResolvedPlaceResponse | null>(null);
+  const [inspectedFoodSuggestion, setInspectedFoodSuggestion] =
+    useState<InspectedFoodSuggestion | null>(null);
+  const [attachingSuggestionKey, setAttachingSuggestionKey] = useState<string | null>(null);
   const [isExploreOpen, setIsExploreOpen] = useState(false);
 
   const currentUserRole: TripRole | undefined = useMemo(() => {
@@ -668,11 +701,13 @@ export default function TripPlannerPage() {
     return [day.id, Object.fromEntries((routeMatches(route, day, routeVehicle, placesById) ? route!.legs : []).map((leg) => [leg.fromItemId, leg]))];
   }));
   const handlePreviewPlace = (place: ResolvedPlaceResponse) => {
+    setInspectedFoodSuggestion(null);
     setPreviewPlace(place); setIsExploreOpen(false); setRightPanelTab('map');
     if (window.innerWidth < 1024) setMobileTab('map');
   };
 
   const handleSelectItemFromTimeline = useCallback((itemId: string, dayId: string) => {
+    setInspectedFoodSuggestion(null);
     setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
@@ -683,6 +718,7 @@ export default function TripPlannerPage() {
   }, []);
 
   const handleSelectItemFromMap = useCallback((itemId: string, dayId: string) => {
+    setInspectedFoodSuggestion(null);
     setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
@@ -947,7 +983,7 @@ export default function TripPlannerPage() {
                 ? {
                   ...it,
                   ...updated,
-                  category: category ?? undefined,
+                  category: category ?? updated.category ?? undefined,
                 }
                 : it
             )
@@ -985,6 +1021,7 @@ export default function TripPlannerPage() {
     async (
       itemId: string,
       placeInput: {
+        placeId?: string;
         externalPlaceId?: string;
         name: string;
         expiresAt?: string;
@@ -997,7 +1034,7 @@ export default function TripPlannerPage() {
         toast.error('Bạn chỉ có quyền xem chuyến đi này.');
         return;
       }
-      if (!placeInput.externalPlaceId) {
+      if (!placeInput.placeId && !placeInput.externalPlaceId) {
         toast.error('Vui lòng chọn địa điểm hợp lệ từ danh sách tìm kiếm.');
         return;
       }
@@ -1011,7 +1048,15 @@ export default function TripPlannerPage() {
       }
 
       try {
-        const resolved = await queryClient.fetchQuery(resolvedPlaceOptions(placeInput.externalPlaceId));
+        const resolved = placeInput.placeId
+          ? placesByIdRef.current[placeInput.placeId] ||
+            (await queryClient.fetchQuery({
+              queryKey: placeKeys.detail(placeInput.placeId),
+              queryFn: ({ signal }) => placeApi.getPlaceById(placeInput.placeId!, signal),
+              staleTime: 300_000,
+              retry: false,
+            }))
+          : await queryClient.fetchQuery(resolvedPlaceOptions(placeInput.externalPlaceId!));
         queryClient.setQueryData(placeKeys.detail(resolved.id), resolved);
         setPlacesById((prev) => {
           const next = { ...prev, [resolved.id]: resolved };
@@ -1128,6 +1173,136 @@ export default function TripPlannerPage() {
     setPollInitialPlace(placeObj);
     setIsPollModalOpen(true);
   };
+
+  const handleQuickAddFoodSuggestion = useCallback(
+    async (item: ItineraryItemResponse, suggestion: FoodSuggestionItem) => {
+      if (!tripId || !item.id) return;
+      if (currentUserRole === 'VIEWER') {
+        toast.error('Bạn chỉ có quyền xem chuyến đi này.');
+        return;
+      }
+
+      const cardKey = getFoodSuggestionKey(item.id, suggestion);
+      setAttachingSuggestionKey(cardKey);
+      try {
+        let resolvedPlaceId = suggestion.placeId || undefined;
+        let resolvedPlace: ResolvedPlaceResponse | null = null;
+
+        if (resolvedPlaceId) {
+          resolvedPlace = toResolvedPlaceFromSuggestion(suggestion, resolvedPlaceId);
+        } else if (
+          suggestion.externalPlaceId &&
+          suggestion.provider !== 'VIGO_CURATED'
+        ) {
+          resolvedPlace = await queryClient.fetchQuery(
+            resolvedPlaceOptions(suggestion.externalPlaceId)
+          );
+          resolvedPlaceId = resolvedPlace?.id;
+        } else {
+          toast.error('Địa điểm gợi ý chưa có mã định danh hợp lệ.');
+          return;
+        }
+
+        if (!resolvedPlaceId || !resolvedPlace) {
+          toast.error('Địa điểm gợi ý chưa có mã định danh hợp lệ.');
+          return;
+        }
+
+        const placeKeyId = resolvedPlaceId;
+        const cachedPlace = resolvedPlace;
+        queryClient.setQueryData(placeKeys.detail(placeKeyId), cachedPlace);
+        setPlacesById((prev) => {
+          const next = { ...prev, [placeKeyId]: cachedPlace };
+          placesByIdRef.current = next;
+          return next;
+        });
+
+        const updated = await itineraryApi.updateItem(tripId, item.id, {
+          expectedVersion: item.version ?? 1,
+          placeId: resolvedPlaceId,
+          category: 'FOOD',
+        });
+
+        setDays((prevDays) =>
+          prevDays.map((d) => ({
+            ...d,
+            items: (d.items || []).map((it) =>
+              it.id === item.id
+                ? {
+                    ...it,
+                    ...updated,
+                    placeId: updated.placeId || resolvedPlaceId,
+                    category: updated.category || 'FOOD',
+                  }
+                : it
+            ),
+          }))
+        );
+
+        setSelectedItemId(item.id);
+        setInspectedFoodSuggestion(null);
+        setPreviewPlace(null);
+        void queryClient.invalidateQueries({ queryKey: ['itinerary-route', tripId] });
+        void queryClient.invalidateQueries({ queryKey: ['food-suggestions', tripId] });
+        toast.success(`Đã gắn "${suggestion.name}" vào "${item.title}"!`);
+      } catch (err) {
+        const parsed = extractVoteErrorMessage(
+          err,
+          'Không thể gắn quán ăn gợi ý vào lịch trình.'
+        );
+        toast.error(parsed.message);
+        if (parsed.status === 409) {
+          await loadItinerary(false);
+        }
+      } finally {
+        setAttachingSuggestionKey(null);
+      }
+    },
+    [tripId, currentUserRole, queryClient, loadItinerary]
+  );
+
+  const handleInspectFoodSuggestion = useCallback((payload: InspectedFoodSuggestion) => {
+    setSelectedItemId(null);
+    setInspectedFoodSuggestion(payload);
+    setPreviewPlace(
+      toResolvedPlaceFromSuggestion(
+        payload.suggestion,
+        payload.suggestion.placeId || payload.suggestion.externalPlaceId || 'preview-food'
+      )
+    );
+    setRightPanelTab('map');
+    if (window.innerWidth < 1024) {
+      setMobileTab('map');
+    }
+  }, []);
+
+  const handleProposeFoodSuggestionToVote = useCallback(
+    async (item: ItineraryItemResponse, suggestion: FoodSuggestionItem) => {
+      if (suggestion.placeId) {
+        const resolved = toResolvedPlaceFromSuggestion(suggestion, suggestion.placeId);
+        queryClient.setQueryData(placeKeys.detail(suggestion.placeId), resolved);
+        setPlacesById((prev) => {
+          const next = { ...prev, [suggestion.placeId!]: resolved };
+          placesByIdRef.current = next;
+          return next;
+        });
+      }
+
+      await handleProposePlaceToVote(item.id, {
+        placeId: suggestion.placeId || undefined,
+        externalPlaceId: suggestion.externalPlaceId || undefined,
+        name: suggestion.name,
+      });
+
+      setInspectedFoodSuggestion(null);
+      setPreviewPlace(null);
+      setRightPanelTab('poll');
+      if (window.innerWidth < 1024) {
+        setMobileTab('poll');
+      }
+    },
+    [queryClient, handleProposePlaceToVote]
+  );
 
   // Remove attached place from an activity (persisted to BE if placeId exists, so user can vote a new place)
   const handleRemovePlaceFromItem = async (itemId: string) => {
@@ -1637,6 +1812,7 @@ export default function TripPlannerPage() {
                               startTime,
                               endTime,
                               note: categoryLabel ? `Danh mục: ${categoryLabel}` : '',
+                              category: resolveActivityCategoryId(category),
                             },
                             dayId,
                             category
@@ -1647,6 +1823,12 @@ export default function TripPlannerPage() {
                         destinationQuery={trip?.destination || ''}
                         latitude={effectiveLat}
                         longitude={effectiveLon}
+                        tripId={tripId}
+                        attachingSuggestionKey={attachingSuggestionKey}
+                        onQuickAddFoodSuggestion={(targetItem, suggestion) =>
+                          void handleQuickAddFoodSuggestion(targetItem, suggestion)
+                        }
+                        onInspectFoodSuggestion={handleInspectFoodSuggestion}
                       />
                     ))}
                   </div>
@@ -1694,6 +1876,18 @@ export default function TripPlannerPage() {
           onClearPreview={() => setPreviewPlace(null)}
           onExplorePlaces={() => setIsExploreOpen(true)}
           onReloadPlaces={() => void ensurePlacesLoaded(hydratedDays.flatMap((day) => day.items.map((item) => item.placeId).filter((id): id is string => !!id)))}
+          inspectedFoodSuggestion={inspectedFoodSuggestion}
+          onCloseInspectedFoodSuggestion={() => setInspectedFoodSuggestion(null)}
+          onQuickAddFoodSuggestion={(targetItem, suggestion) =>
+            void handleQuickAddFoodSuggestion(targetItem, suggestion)
+          }
+          onProposeFoodSuggestionToVote={(targetItem, suggestion) =>
+            void handleProposeFoodSuggestionToVote(targetItem, suggestion)
+          }
+          attachingSuggestionKey={attachingSuggestionKey}
+          canWriteItinerary={currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER'}
+          onClearSelectedItem={() => setSelectedItemId(null)}
+          onOpenItemComments={handleOpenItemComments}
           selectedItemId={selectedItemId}
           onSelectItem={handleSelectItemFromMap}
           activeTab={rightPanelTab}

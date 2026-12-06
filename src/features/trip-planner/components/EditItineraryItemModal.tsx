@@ -10,6 +10,7 @@ import type {
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
+  resolveActivityCategoryId,
 } from '../constants/activityCategories';
 
 const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
@@ -220,6 +221,7 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
           endTime,
           note: finalNote,
           flexible,
+          category: resolveActivityCategoryId(category),
         },
         category || undefined
       );

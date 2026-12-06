@@ -7,6 +7,7 @@ import type { CreateItineraryItemRequest } from '../types/planner.types';
 import {
   ACTIVITY_CATEGORIES,
   getCategoryById,
+  resolveActivityCategoryId,
 } from '../constants/activityCategories';
 
 interface AddItineraryItemModalProps {
@@ -65,6 +66,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
         endTime,
         note: finalNote,
         flexible,
+        category: resolveActivityCategoryId(category),
       },
       category || undefined
     );
