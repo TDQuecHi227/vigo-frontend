@@ -1,11 +1,12 @@
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { placeApi } from '@/features/place/api/placeApi';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Sparkles, MapPin, ArrowRight, Compass } from 'lucide-react';
-import { toast } from 'sonner';
 
 export function CommunityGuidesFeed() {
+  const navigate = useNavigate();
   const { data: destinations = [], isLoading, isError } = useQuery({
     queryKey: ['destinations', 'Vietnam'],
     queryFn: () => placeApi.getDestinations('Vietnam'),
@@ -13,9 +14,11 @@ export function CommunityGuidesFeed() {
   });
 
   const handleSelectDestination = (name: string) => {
-    toast.success(`Đã chọn điểm đến ${name}!`, {
-      description: 'Bạn có thể tạo chuyến đi mới với điểm đến này.',
-    });
+    const trimmed = name.trim();
+    const target = trimmed
+      ? `/templates?destination=${encodeURIComponent(trimmed)}`
+      : '/templates';
+    navigate(target);
   };
 
   return (
