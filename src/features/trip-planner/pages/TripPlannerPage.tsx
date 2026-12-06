@@ -44,7 +44,6 @@ import type {
 import { hasCoordinates } from '@/features/place/utils/placePresentation';
 import { PlaceExplorer } from '@/features/place/components/PlaceExplorer';
 import { PlaceSearch } from '@/features/place/components/PlaceSearch';
-import { Modal } from '@/components/ui/Modal';
 import { placeKeys, resolvedPlaceOptions } from '@/features/place/hooks/usePlaceSearch';
 import { dayRouteOptions } from '../hooks/useDayRoute';
 import { routeMatches } from '../utils/routeStops';
@@ -60,6 +59,7 @@ import type { CreateExpenseRequest, ExpenseCategory } from '@/features/finance/t
 import { AddExpenseModal } from '@/features/finance/components/AddExpenseModal';
 import { TripPlannerHeader } from '../components/TripPlannerHeader';
 import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
+import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
 import { TimelineDaySection } from '../components/TimelineDaySection';
 import { CollaborationRightPanel } from '../components/CollaborationRightPanel';
 import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
@@ -1550,9 +1550,9 @@ export default function TripPlannerPage() {
             >
               {/* BẢNG Ý TƯỞNG */}
               <PlaceExplorer destination={trip?.destination || ''} onOpen={() => setIsExploreOpen(true)} />
-              <ExploreGuidesCarousel
-                onViewAll={() => setIsViewAllModalOpen(true)}
-              />
+              <div id="explore-section">
+                <RecommendedTemplates compact destination={trip?.destination} days={days.length} budget={trip?.estimatedBudget} />
+              </div>
 
               {/* LỊCH TRÌNH CHI TIẾT (ITINERARY TIMELINE) */}
               <div className="space-y-6 pt-2 scroll-mt-4" id="itinerary-section">
@@ -1855,18 +1855,6 @@ export default function TripPlannerPage() {
         <PlaceSearch destination={trip?.destination || ''} latitude={effectiveLat} longitude={effectiveLon} showCategories canSelect={currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER'} onPreview={handlePreviewPlace}
           onSelect={(place) => { setIsExploreOpen(false); setPollInitialPlace(place); setPollInitialItemId((currentDay?.items.find((item) => !item.placeId) || currentDay?.items[0])?.id || ''); setIsPollModalOpen(true); }} />
       </Modal>}
-
-      <ViewAllGuidesModal
-        isOpen={isViewAllModalOpen}
-        onClose={() => setIsViewAllModalOpen(false)}
-        guides={DEFAULT_COMMUNITY_GUIDES}
-        destinations={destinations}
-        onSelectDestination={(dest) => {
-          toast.info(`Điểm đến: ${dest.name}`, {
-            description: dest.address,
-          });
-        }}
-      />
 
       <AddExpenseModal
         isOpen={!!editingCostItem}

@@ -7,6 +7,9 @@ import { MAP_STYLE_CONFIGS, DAY_PIN_COLORS, type MapStyleId, type TileLayerSpec 
 import { MapRouteSummary } from './MapRouteSummary';
 import { MapStopList } from './MapStopList';
 import {
+  Loader2,
+  Navigation,
+  ExternalLink,
   MapPin,
   ZoomIn,
   ZoomOut,
@@ -62,6 +65,46 @@ function isValidCoord(lat?: number | null, lng?: number | null): boolean {
     Number.isFinite(lng) &&
     Math.abs(lng) <= 180
   );
+}
+
+function formatDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters <= 0) return '0 m';
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
+}
+
+function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0 phút';
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (hours === 0) return `${mins} phút`;
+  if (mins === 0) return `${hours} giờ`;
+  return `${hours} giờ ${mins} phút`;
+}
+
+function buildGoogleMapsUrl(stops: MapStop[]): string | null {
+  if (stops.length === 0) return null;
+  if (stops.length === 1) {
+    const { latitude, longitude } = stops[0].place;
+    return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+  }
+  const first = stops[0].place;
+  const last = stops[stops.length - 1].place;
+  const middle = stops.slice(1, -1).slice(0, 9);
+  const params = new URLSearchParams({
+    api: '1',
+    origin: `${first.latitude},${first.longitude}`,
+    destination: `${last.latitude},${last.longitude}`,
+    travelmode: 'driving',
+  });
+  if (middle.length > 0) {
+    params.set(
+      'waypoints',
+      middle.map((s) => `${s.place.latitude},${s.place.longitude}`).join('|')
+    );
+  }
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 function buildMarkerIcon(stop: MapStop, isSelected: boolean): L.DivIcon {
@@ -210,6 +253,11 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     }
     return dayStops;
   }, [mapScope, allDaysStopsGrouped, dayStops]);
+
+  const googleMapsUrl = useMemo(
+    () => buildGoogleMapsUrl(mapScope === 'day' ? dayStops : activeStops),
+    [mapScope, dayStops, activeStops]
+  );
 
   const shouldUseInternalQuery = externalRouteData === undefined && externalRouteLoading === undefined;
   const routeQuery = useDayRoute(tripId, currentDay, vehicle, placesById, shouldUseInternalQuery && mapScope === 'day');
