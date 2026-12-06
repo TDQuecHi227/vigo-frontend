@@ -169,14 +169,14 @@ export function DestinationPreviewModal({
           <Link
             to={
               isAuthenticated
-                ? `/home?template=${encodeURIComponent(destination.id)}`
+                ? `/templates?destination=${encodeURIComponent(destination.name)}`
                 : `/register?template=${encodeURIComponent(destination.id)}`
             }
             state={isAuthenticated ? undefined : { returnTo: '/' }}
             onClick={onClose}
             className={cn(marketingCtaLinkClass, 'w-full sm:w-auto h-12 px-6 text-sm')}
           >
-            <span>{isAuthenticated ? 'Tạo chuyến đi từ gợi ý này' : 'Đăng ký để tự lên lịch'}</span>
+            <span>{isAuthenticated ? 'Xem lịch trình mẫu phù hợp' : 'Đăng ký để tự lên lịch'}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

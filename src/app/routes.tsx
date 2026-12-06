@@ -54,6 +54,8 @@ const GoogleCallbackPage = lazy(() =>
     default: module.GoogleCallbackPage,
   }))
 );
+const TemplateLibraryPage = lazy(() => import('@/features/templates/pages/TemplateLibraryPage'));
+const TemplateDetailPage = lazy(() => import('@/features/templates/pages/TemplateDetailPage'));
 const ProfilePage = lazy(() => import('@/features/auth/pages/ProfilePage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage'));
 const DesignSystemPreview = lazy(() => import('@/pages/DesignSystemPreview'));
@@ -117,6 +119,11 @@ export function AppRoutes() {
 
         {/* Google OAuth2 Callback */}
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+
+        <Route element={<AppHeaderLayout />}>
+          <Route path="/templates" element={<TemplateLibraryPage />} />
+          <Route path="/templates/:templateId" element={<TemplateDetailPage />} />
+        </Route>
 
         {/* Protected App & Trip Routes (Requires Login) */}
         <Route element={<ProtectedRoute />}>

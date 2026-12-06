@@ -42,6 +42,7 @@ export function AppHeaderLayout() {
                 <span>Trang chủ</span>
                 <span className="absolute -bottom-1 left-0 h-[2.5px] w-0 bg-deep-teal rounded-full transition-all duration-200 group-hover:w-full" />
               </Link>
+              <Link to="/templates" className="py-1 text-sm font-semibold text-ink hover:text-deep-teal">Lịch trình mẫu</Link>
             </nav>
           </div>
 
@@ -83,6 +84,7 @@ export function AppHeaderLayout() {
                           <User className="h-4 w-4 text-coastal-slate" />
                           Chuyến đi của tôi
                         </Link>
+                        <Link to="/templates" className="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink hover:bg-aqua-foam">Lịch trình mẫu</Link>
                         <Link
                           to="/profile"
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-ink hover:bg-aqua-foam rounded-xl"
