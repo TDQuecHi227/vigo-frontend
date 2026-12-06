@@ -60,7 +60,6 @@ import type { CreateExpenseRequest, ExpenseCategory } from '@/features/finance/t
 import { AddExpenseModal } from '@/features/finance/components/AddExpenseModal';
 import { TripPlannerHeader } from '../components/TripPlannerHeader';
 import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
-import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
 import { TimelineDaySection } from '../components/TimelineDaySection';
 import { CollaborationRightPanel } from '../components/CollaborationRightPanel';
 import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
@@ -229,7 +228,6 @@ export default function TripPlannerPage() {
   const [rightPanelTab, setRightPanelTab] = useState<'poll' | 'map'>('map');
   const [focusedCommentItemId, setFocusedCommentItemId] = useState<string | null>(null);
   const [photoTarget, setPhotoTarget] = useState<{ tripId: string; itemId: string } | null>(null);
-    const [routesByDayCache, setRoutesByDayCache] = useState<Record<string, RouteResponse>>({});
   const [editingCostItem, setEditingCostItem] = useState<ItineraryItemResponse | null>(null);
   const [editingItemTarget, setEditingItemTarget] = useState<{
     item: ItineraryItemResponse;
