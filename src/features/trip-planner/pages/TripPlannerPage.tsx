@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Modal } from '@/components/ui/Modal';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -19,6 +20,7 @@ import { itineraryApi } from '../api/itineraryApi';
 import { voteApi, extractVoteErrorMessage } from '../api/voteApi';
 import { commentApi } from '../api/commentApi';
 import { useTripEvents } from '../hooks/useTripEvents';
+import { useActivityLogSync } from '@/features/activity-log/hooks/useActivityLogs';
 import { placeApi } from '@/features/place/api/placeApi';
 import type {
   DestinationResult,
@@ -76,6 +78,8 @@ import {
   MessageSquare,
   Wallet,
 } from 'lucide-react';
+
+const ActivityPhotosModal = lazy(() => import('@/features/photos/components/ActivityPhotosModal'));
 
 const isValidHhMm = (val?: string): val is string =>
   Boolean(val && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(val));
@@ -166,6 +170,7 @@ export default function TripPlannerPage() {
   const { data: trip, isLoading: isTripLoading } = useTripById(tripId);
   const { data: members = [] } = useTripMembers(tripId);
   const currentUser = useAuthStore((state) => state.user);
+  const syncActivityLogs = useActivityLogSync(tripId);
   const { data: tripExpenses } = useTripExpenses(tripId);
   const createExpenseMutation = useCreateExpense(tripId);
   const updateExpenseMutation = useUpdateExpense(tripId);
@@ -213,6 +218,7 @@ export default function TripPlannerPage() {
   const [mobileTab, setMobileTab] = useState<'itinerary' | 'poll' | 'map' | 'budget'>('itinerary');
   const [rightPanelTab, setRightPanelTab] = useState<'poll' | 'map'>('map');
   const [focusedCommentItemId, setFocusedCommentItemId] = useState<string | null>(null);
+  const [photoTarget, setPhotoTarget] = useState<{ tripId: string; itemId: string } | null>(null);
   const [routesByDayCache, setRoutesByDayCache] = useState<Record<string, RouteResponse>>({});
   const [editingCostItem, setEditingCostItem] = useState<ItineraryItemResponse | null>(null);
   const [editingItemTarget, setEditingItemTarget] = useState<{
@@ -440,6 +446,7 @@ export default function TripPlannerPage() {
   // Real-time SSE synchronization
   const handleTripEvent = useCallback(
     (event: TripEventPayload) => {
+      syncActivityLogs(event);
       if (event.type === 'VOTE_UPDATED' && event.itemId) {
         void refreshItemVotes(event.itemId);
       } else if (
@@ -497,6 +504,7 @@ export default function TripPlannerPage() {
       refreshItemComments,
       loadItinerary,
       handleDateRangeUpdated,
+      syncActivityLogs,
     ]
   );
 
@@ -661,6 +669,8 @@ export default function TripPlannerPage() {
   }, [hydratedDays, votesByItemId]);
 
   const currentDay = hydratedDays.find((d) => d.id === selectedDayId) || hydratedDays[0];
+  const photoDay = photoTarget?.tripId === tripId ? hydratedDays.find((day) => day.items.some((item) => item.id === photoTarget.itemId)) : undefined;
+  const photoActivity = photoDay?.items.find((item) => item.id === photoTarget?.itemId);
   const activeTargetDay =
     hydratedDays.find((d) => d.id === (modalTargetDayId || selectedDayId)) || currentDay;
 
@@ -1670,6 +1680,7 @@ export default function TripPlannerPage() {
                         onSelectItem={(itemId) => handleSelectItemFromTimeline(itemId, day.id)}
                         commentsByItemId={commentsByItemId}
                         onOpenItemComments={handleOpenItemComments}
+                        onOpenPhotos={(item) => setPhotoTarget({ tripId, itemId: item.id })}
                         availableDays={availableDaysForMove}
                         onMoveItemToDay={(item, targetDayId) =>
                           void handleMoveItemToDay(item, targetDayId)
@@ -1857,6 +1868,10 @@ export default function TripPlannerPage() {
         isLastDay={editingItemTarget?.isLastDay}
         onSubmit={handleUpdateItem}
       />
+
+      {photoActivity && <Suspense fallback={<Modal title="Ảnh của hoạt động" onClose={() => setPhotoTarget(null)}><p role="status" className="text-sm text-coastal-slate">Đang mở album ảnh…</p></Modal>}>
+        <ActivityPhotosModal key={`${tripId}:${photoActivity.id}:${currentUser?.id}`} tripId={tripId} itemId={photoActivity.id} activityTitle={photoActivity.title} dayLabel={photoDay?.label} role={currentUserRole} members={members} onClose={() => setPhotoTarget(null)} />
+      </Suspense>}
 
       <CreatePollModal
         isOpen={isPollModalOpen}

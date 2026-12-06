@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import { ActivityLogButton } from '@/features/activity-log/components/ActivityLogButton';
 import { useTripMembers } from '@/features/trip/hooks/useTrips';
 import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
 import type { TripRole } from '@/features/trip/types/trip.types';
@@ -78,16 +80,16 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
   };
 
   return (
-    <header className="h-14 bg-white border-b border-border-warm px-4 flex items-center justify-between shrink-0 z-30 shadow-sm select-none">
+    <header className="min-h-14 sm:h-14 bg-white border-b border-border-warm px-3 sm:px-4 py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shrink-0 z-30 shadow-sm select-none">
       {/* Left Area: Logo + Trip Name + Edit + Date Badge */}
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="pr-3 border-r border-border-warm shrink-0">
-          <BrandLogo to="/home" />
+      <div className="flex w-full sm:w-auto sm:flex-1 items-center gap-2 sm:gap-3 min-w-0">
+        <div className="pr-2 sm:pr-3 border-r border-border-warm shrink-0">
+          <BrandLogo to="/home" imgClassName="h-6 sm:h-9" />
         </div>
 
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
           {isEditing && canEditTrip ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full items-center gap-1.5">
               <input
                 type="text"
                 value={nameInput}
@@ -101,7 +103,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
                   }
                 }}
                 autoFocus
-                className="text-sm font-bold text-ink border border-deep-teal rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 disabled:opacity-60"
+                className="w-full min-w-0 text-sm font-bold text-ink border border-deep-teal rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 disabled:opacity-60"
               />
               <button
                 type="button"
@@ -132,7 +134,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
             </span>
           )}
 
-          <span className="text-slate-300 font-light">•</span>
+          <span className="hidden sm:inline text-slate-300 font-light">•</span>
 
           {onOpenEditDateRange ? (
             <button
@@ -160,7 +162,9 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
       </div>
 
       {/* Right Area: View Mode + Multiplayer Avatars + Share CTA */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
+        <NotificationBell />
+        <ActivityLogButton tripId={tripId} tripName={tripName} members={members} />
         {/* View Mode Switcher */}
         <div className="hidden sm:inline-flex items-center bg-slate-100/80 border border-slate-200/80 rounded-xl p-0.5 shadow-sm">
           <button
@@ -196,7 +200,7 @@ export const TripPlannerHeader: React.FC<TripPlannerHeaderProps> = ({
         </div>
 
         {/* Real-time Multiplayer Collaborator Presence */}
-        <div className="flex items-center gap-2 pl-2 border-l border-slate-200/80">
+        <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-slate-200/80">
           <div
             onClick={() => setIsMembersModalOpen(true)}
             className="flex items-center -space-x-2 py-1 px-0.5 cursor-pointer hover:opacity-90 transition-opacity"

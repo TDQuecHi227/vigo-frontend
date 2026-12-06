@@ -4,6 +4,7 @@ import { useAuthStore } from '@/features/auth/stores/authStore';
 import { Avatar } from '@/components/ui/Avatar';
 import { AquaLogo } from '@/components/ui/AquaLogo';
 import { Button } from '@/components/ui/Button';
+import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import {
   LogOut,
   User,
@@ -49,6 +50,7 @@ export function AppHeaderLayout() {
           <div className="flex items-center gap-3">
             {isAuthenticated && user ? (
               <>
+                <NotificationBell />
                 {/* User Profile */}
                 <div className="relative">
                   <button
