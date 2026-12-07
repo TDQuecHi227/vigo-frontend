@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 
 function GoogleMark() {
@@ -16,9 +17,10 @@ interface SocialLoginButtonsProps {
   isGoogleLoading: boolean;
   disabled?: boolean;
   mode?: 'login' | 'register';
+  googleNote?: ReactNode;
 }
 
-export function SocialLoginButtons({ onGoogleClick, isGoogleLoading, disabled, mode = 'login' }: SocialLoginButtonsProps) {
+export function SocialLoginButtons({ onGoogleClick, isGoogleLoading, disabled, mode = 'login', googleNote }: SocialLoginButtonsProps) {
   return (
     <div>
       <div className="space-y-2.5" aria-label="Các phương thức đăng nhập mạng xã hội">
@@ -26,6 +28,7 @@ export function SocialLoginButtons({ onGoogleClick, isGoogleLoading, disabled, m
           <span className="absolute left-5">{isGoogleLoading ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <GoogleMark />}</span>
           {isGoogleLoading ? 'Đang kết nối với Google…' : 'Tiếp tục với Google'}
         </button>
+        {googleNote}
       </div>
       <div className="my-5 flex items-center gap-3 text-[11px] text-text-secondary"><span className="h-px flex-1 bg-border-subtle" />{mode === 'register' ? 'hoặc đăng ký bằng email' : 'hoặc đăng nhập bằng email'}<span className="h-px flex-1 bg-border-subtle" /></div>
     </div>

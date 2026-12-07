@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
+import { BrandLogo } from '@/components/ui/BrandLogo';
+import { Button } from '@/components/ui/Button';
 import { authApi, getAuthError } from '../api/authApi';
 import { useCompleteLogin } from '../hooks/useAuth';
+import { useGoogleAuth } from '../hooks/useGoogleAuth';
 
 export function GoogleCallbackPage() {
   const [searchParams] = useSearchParams();
   const code = searchParams.get('code');
   const completeLogin = useCompleteLogin();
+  const google = useGoogleAuth();
   const [error, setError] = useState<string | null>(null);
   const startedRef = useRef(false);
 
@@ -28,15 +33,29 @@ export function GoogleCallbackPage() {
 
   if (displayError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-canvas-bg px-4">
-        <div className="w-full max-w-md rounded-2xl border border-border-default bg-surface-card p-6 text-center shadow-sm">
-          <h1 className="text-lg font-semibold text-text-primary">Đăng nhập Google chưa hoàn tất</h1>
-          <p className="mt-2 text-sm text-text-secondary">{displayError}</p>
-          <Link
-            to="/login"
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-95"
-          >
-            Quay lại đăng nhập
+      <div className="min-h-dvh flex items-center justify-center bg-canvas-bg px-4">
+        <div className="w-full max-w-md rounded-3xl border border-border-subtle bg-surface-card p-6 sm:p-8 text-center shadow-sm">
+          <div className="mb-5 flex justify-center">
+            <BrandLogo />
+          </div>
+          <h1 className="text-lg font-bold text-ink">Đăng nhập Google chưa hoàn tất</h1>
+          <p className="mt-2 text-sm text-coastal-slate">{google.error ?? displayError}</p>
+          <div className="mt-6 space-y-2.5">
+            <Button
+              type="button"
+              variant="primary"
+              className="w-full rounded-full"
+              isLoading={google.isPending}
+              onClick={() => void google.start()}
+            >
+              Thử đăng nhập Google lại
+            </Button>
+            <Link to="/login" className="auth-submit-link">
+              Quay lại đăng nhập
+            </Link>
+          </div>
+          <Link to="/support" className="auth-link mt-3 inline-flex min-h-11 items-center text-xs">
+            Cần hỗ trợ?
           </Link>
         </div>
       </div>
@@ -46,9 +65,17 @@ export function GoogleCallbackPage() {
   return (
     <div
       role="status"
-      className="min-h-screen flex items-center justify-center bg-canvas-bg px-4 text-sm text-text-secondary"
+      className="min-h-dvh flex items-center justify-center bg-canvas-bg px-4"
     >
-      Đang hoàn tất đăng nhập Google…
+      <div className="w-full max-w-sm rounded-3xl border border-border-subtle bg-surface-card p-8 text-center shadow-sm space-y-4">
+        <div className="flex justify-center">
+          <BrandLogo />
+        </div>
+        <div className="flex items-center justify-center gap-2.5 text-sm font-medium text-coastal-slate">
+          <Loader2 className="size-5 animate-spin text-deep-teal" aria-hidden="true" />
+          <span>Đang hoàn tất đăng nhập Google…</span>
+        </div>
+      </div>
     </div>
   );
 }
