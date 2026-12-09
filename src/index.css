@@ -180,6 +180,12 @@ textarea,
   cursor: text;
 }
 
+/* Hide browser-native password reveal/clear icons (Edge/IE) since Input renders its own toggle */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
 /* Hide scrollbar for Chrome, Safari, Firefox, Edge and Opera */
 .no-scrollbar {
   scrollbar-width: none;

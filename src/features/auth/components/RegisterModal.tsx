@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Check, LockKeyhole, Mail, UserRound } from 'lucide-react';
@@ -11,6 +11,7 @@ import { registerSchema, type RegisterValues } from '../schemas/auth.schemas';
 import { useRegister } from '../hooks/useAuth';
 import { getAuthError } from '../api/authApi';
 import { FormMessage } from './FormMessage';
+import { PasswordStrength } from './PasswordStrength';
 import { SocialLoginButtons } from './SocialLoginButtons';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
 
@@ -20,7 +21,8 @@ export function RegisterModal() {
   const templateId = searchParams.get('template');
   const selectedSample = templateId ? sampleDestinations.find((d) => d.id === templateId) : undefined;
   const loginTo = templateId ? `/login?template=${encodeURIComponent(templateId)}` : '/login';
-  const { register, handleSubmit, formState: { errors }, getValues, setError } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), mode: 'onTouched', defaultValues: { acceptTerms: false } });
+  const { register, control, handleSubmit, formState: { errors }, getValues } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), mode: 'onTouched', defaultValues: { acceptTerms: false, password: '' } });
+  const password = useWatch({ control, name: 'password', defaultValue: '' });
   const registration = useRegister();
   const google = useGoogleAuth();
   const isPending = registration.isPending || google.isPending;
@@ -38,17 +40,35 @@ export function RegisterModal() {
           Đang tham khảo mẫu <span className="font-bold">{selectedSample.name}</span> ({selectedSample.tagline})
         </div>
       )}
-      <SocialLoginButtons mode="register" isGoogleLoading={google.isPending} disabled={registration.isPending} onGoogleClick={() => {
-        if (!getValues('acceptTerms')) { setError('acceptTerms', { message: 'Bạn cần đồng ý với điều khoản bên dưới trước khi tiếp tục bằng Google.' }, { shouldFocus: true }); return; }
-        void google.start();
-      }} />
+      <SocialLoginButtons
+        mode="register"
+        isGoogleLoading={google.isPending}
+        disabled={registration.isPending}
+        onGoogleClick={() => {
+          void google.start();
+        }}
+        googleNote={(
+          <p className="text-center text-[11px] leading-4 text-text-secondary">
+            Bằng việc tiếp tục, bạn đồng ý với{' '}
+            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="auth-link">
+              Điều khoản
+            </Link>{' '}
+            &amp;{' '}
+            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="auth-link">
+              Bảo mật
+            </Link>{' '}
+            của ViGo.
+          </p>
+        )}
+      />
       {google.error && <div className="mb-4"><FormMessage>{google.error}</FormMessage></div>}
       {google.isPending && <p role="status" className="mb-4 text-center text-xs text-text-secondary">Chọn tài khoản Google. ViGo sẽ tạo tài khoản nếu bạn chưa có.</p>}
       <form noValidate onSubmit={handleSubmit((values) => registration.mutate(values))} className="space-y-5">
         <fieldset disabled={isPending} className="min-w-0 space-y-3.5">
           <Input label="Họ và tên" placeholder="Nguyễn Minh Anh" autoComplete="name" leadingIcon={<UserRound size={18} />} error={errors.displayName?.message} {...register('displayName')} />
           <Input label="Email" placeholder="ban@example.com" type="email" autoComplete="email" leadingIcon={<Mail size={18} />} error={errors.email?.message} {...register('email')} />
-          <Input label="Mật khẩu" placeholder="Tạo mật khẩu của bạn" isPassword autoComplete="new-password" leadingIcon={<LockKeyhole size={18} />} helperText="Ít nhất 8 ký tự. Kết hợp chữ, số và ký tự đặc biệt để an toàn hơn." error={errors.password?.message} {...register('password')} />
+          <Input label="Mật khẩu" placeholder="Tạo mật khẩu của bạn" isPassword autoComplete="new-password" leadingIcon={<LockKeyhole size={18} />} error={errors.password?.message} {...register('password')} />
+          {password.length > 0 && <PasswordStrength password={password} />}
           <Input label="Nhập lại mật khẩu" placeholder="Nhập lại mật khẩu" isPassword autoComplete="new-password" leadingIcon={<LockKeyhole size={18} />} error={errors.confirmPassword?.message} {...register('confirmPassword')} />
           <div>
             <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-xs leading-5 text-text-secondary">
@@ -83,7 +103,7 @@ export function RegisterModal() {
         {registration.isError && <FormMessage>{getAuthError(registration.error)}</FormMessage>}
         <Button type="submit" variant="auth" className="w-full" isLoading={registration.isPending} disabled={google.isPending}>Đăng ký</Button>
       </form>
-      <p className="mt-4 text-center text-xs text-text-secondary">Đã có tài khoản? <Link className="auth-link inline-flex min-h-8 items-center" to={loginTo} state={location.state}>Đăng nhập</Link></p>
+      <p className="mt-3 text-center text-xs text-text-secondary">Đã có tài khoản? <Link className="auth-link inline-flex min-h-11 items-center" to={loginTo} state={location.state}>Đăng nhập</Link></p>
     </ModalDialogLayout>
   );
 }

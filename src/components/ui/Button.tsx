@@ -35,8 +35,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       // Primary Full-Pill CTA: Soft Coral with Deep Ink text (5.05:1 AA)
       cta: 'bg-soft-coral hover:bg-soft-coral-hover text-ink rounded-full shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] focus-visible:ring-deep-teal',
 
-      // Authentication Submit Button: White surface with Authentication Link Blue text
-      auth: 'bg-white hover:bg-aqua-foam text-link-blue border-0 shadow-none rounded-full cursor-pointer active:scale-[0.98] focus-visible:ring-link-blue',
+      // Authentication Submit Button: White surface with Authentication Link Blue text (gentle, no hover tint)
+      auth: 'bg-white hover:bg-white active:bg-white text-link-blue border-0 shadow-none rounded-full cursor-pointer focus-visible:ring-link-blue',
 
       // Primary Workspace Action: Deep Teal
       primary: 'bg-deep-teal hover:bg-deep-teal-hover text-white rounded-xl shadow-sm active:scale-[0.98] focus-visible:ring-deep-teal',

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { env } from '@/config/env';
 import { authApi } from '../api/authApi';
 import { useRecoveryStore } from '../stores/recoveryStore';
@@ -18,15 +18,20 @@ export function useRecoveryCountdown() {
 
 export function useRequestRecovery() {
   const navigate = useNavigate();
+  const location = useLocation();
   const requestSent = useRecoveryStore((state) => state.requestSent);
   return useMutation({
     mutationFn: async (email: string) => { if (!env.ENABLE_MOCK) await authApi.forgotPassword(email); },
-    onSuccess: (_, email) => { requestSent(email); navigate('/forgot-password/step-2'); },
+    onSuccess: (_, email) => {
+      requestSent(email);
+      navigate({ pathname: '/forgot-password/step-2', search: location.search }, { state: location.state });
+    },
   });
 }
 
 export function useResetPassword() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const complete = useRecoveryStore((state) => state.complete);
   return useMutation({
@@ -36,7 +41,7 @@ export function useResetPassword() {
     onSuccess: () => {
       if (!env.ENABLE_MOCK) { useAuthStore.getState().clearAuth(); queryClient.clear(); }
       complete();
-      navigate('/forgot-password/step-3', { replace: true });
+      navigate({ pathname: '/forgot-password/step-3', search: location.search }, { replace: true, state: location.state });
     },
   });
 }

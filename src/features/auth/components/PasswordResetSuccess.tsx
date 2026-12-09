@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Check, ShieldCheck } from 'lucide-react';
 import { ModalDialogLayout } from '@/layouts/ModalDialogLayout';
 import { env } from '@/config/env';
@@ -6,8 +6,10 @@ import { useRecoveryStore } from '../stores/recoveryStore';
 import { RecoveryProgress } from './RecoveryProgress';
 
 export function PasswordResetSuccess() {
+  const location = useLocation();
   const completed = useRecoveryStore((state) => state.completed);
-  if (!completed) return <Navigate to="/forgot-password/step-1" replace />;
+  const clear = useRecoveryStore((state) => state.clear);
+  if (!completed) return <Navigate to={{ pathname: '/forgot-password/step-1', search: location.search }} state={location.state} replace />;
   return (
     <ModalDialogLayout title={env.ENABLE_MOCK ? 'Hoàn tất bản xem trước!' : 'Mật khẩu đã được cập nhật!'} description={env.ENABLE_MOCK ? 'Bạn đã đi qua đầy đủ 3 bước khôi phục tài khoản. Mật khẩu thật chưa được thay đổi.' : 'Mọi thứ đã sẵn sàng. Đăng nhập lại để tiếp tục hành trình cùng bạn bè.'} beforeHeading={<RecoveryProgress step={3} />}>
       <div className="relative mx-auto mb-7 mt-1 grid size-24 place-items-center rounded-full bg-status-success-bg">
@@ -18,7 +20,7 @@ export function PasswordResetSuccess() {
         <ShieldCheck size={20} className="shrink-0" aria-hidden="true" />
         <div><p className="mb-0.5 font-bold">An toàn cho tài khoản của bạn</p><p>{env.ENABLE_MOCK ? 'Đây là trạng thái thành công của giao diện, không tác động đến tài khoản thật.' : 'Các phiên đăng nhập cũ đã được kết thúc. Hãy sử dụng mật khẩu mới khi đăng nhập.'}</p></div>
       </div>
-      <Link to="/login" className="auth-submit-link">Quay lại đăng nhập</Link>
+      <Link to={{ pathname: '/login', search: location.search }} state={location.state} onClick={clear} className="auth-submit-link">Quay lại đăng nhập</Link>
     </ModalDialogLayout>
   );
 }

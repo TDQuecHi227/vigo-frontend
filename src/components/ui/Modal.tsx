@@ -97,14 +97,16 @@ export function Modal({
       )}
     >
       {showCloseButton && (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Đóng cửa sổ"
-          className="auth-close absolute right-3.5 top-3.5 z-10 grid size-11 place-items-center rounded-full text-coastal-slate hover:bg-aqua-foam hover:text-ink transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal"
-        >
-          <X size={19} aria-hidden="true" />
-        </button>
+        <div className={cn('sticky z-20 flex h-0 justify-end pointer-events-none', title ? 'top-0' : 'top-3.5 pr-3.5')}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng cửa sổ"
+            className="auth-close pointer-events-auto grid size-11 place-items-center rounded-full bg-white/90 backdrop-blur-sm text-coastal-slate hover:bg-aqua-foam hover:text-ink transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal"
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
       )}
 
       {(title || description) && (
