@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Outlet, Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { Avatar } from '@/components/ui/Avatar';
 import { AquaLogo } from '@/components/ui/AquaLogo';
 import { Button } from '@/components/ui/Button';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
-import { HomeSearchContext } from './homeSearchContext';
 import {
   LogOut,
   User,
   Shield,
   ChevronDown,
-  Search,
   X,
   Menu,
   HelpCircle,
@@ -24,26 +22,12 @@ export interface AppHeaderLayoutProps {
 
 export function AppHeaderLayout() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { user, isAuthenticated, logout } = useAuthStore();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const avatarButtonRef = useRef<HTMLButtonElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  const isHomeRoute = location.pathname === '/home';
-
-  const searchContextValue = useMemo(
-    () => ({
-      query: searchQuery,
-      setQuery: setSearchQuery,
-      clearQuery: () => setSearchQuery(''),
-    }),
-    [searchQuery]
-  );
 
   // Close profile dropdown on Escape or outside click
   useEffect(() => {
@@ -84,40 +68,8 @@ export function AppHeaderLayout() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileNavOpen]);
 
-  // Keyboard shortcut (/ or Ctrl+K / Cmd+K) to focus search on /home
-  useEffect(() => {
-    if (!isAuthenticated || !isHomeRoute) return;
-
-    const handleShortcut = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const isEditable =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target?.isContentEditable;
-
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-        return;
-      }
-
-      if (event.key === '/' && !isEditable && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleShortcut);
-    return () => document.removeEventListener('keydown', handleShortcut);
-  }, [isAuthenticated, isHomeRoute]);
-
-  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-  };
-
   return (
-    <HomeSearchContext.Provider value={searchContextValue}>
-      <div className="min-h-screen bg-surface flex flex-col text-ink-primary">
+    <div className="min-h-screen bg-surface flex flex-col text-ink-primary">
         {/* Sticky Single-Row White Header */}
         <header className="sticky top-0 z-40 w-full bg-card/95 backdrop-blur-md border-b border-border-subtle">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
@@ -191,49 +143,10 @@ export function AppHeaderLayout() {
               </nav>
             </div>
 
-            {/* Search (only on /home), Notification Bell & User Menu */}
+            {/* Notification Bell & User Menu */}
             <div className="flex items-center gap-2.5 sm:gap-3">
               {isAuthenticated && user ? (
                 <>
-                  {isHomeRoute && (
-                    <form
-                      onSubmit={handleSearchSubmit}
-                      role="search"
-                      className="hidden md:flex items-center relative w-56 lg:w-72"
-                    >
-                      <Search
-                        className="pointer-events-none absolute left-3.5 h-4 w-4 text-ink-secondary"
-                        aria-hidden="true"
-                      />
-                      <input
-                        ref={searchInputRef}
-                        type="search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Tìm chuyến đi, điểm đến..."
-                        aria-label="Tìm chuyến đi hoặc điểm đến"
-                        className="h-10 w-full rounded-full border border-border-default bg-surface pl-10 pr-12 text-sm text-ink-primary placeholder:text-ink-muted transition-colors focus:border-primary focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/25"
-                      />
-                      {searchQuery ? (
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('')}
-                          aria-label="Xóa từ khóa tìm kiếm"
-                          className="absolute right-2.5 inline-flex size-6 items-center justify-center rounded-full text-ink-secondary hover:text-ink-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                          <X className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      ) : (
-                        <kbd
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-3 hidden lg:inline-flex items-center rounded border border-border-default bg-card px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary"
-                        >
-                          /
-                        </kbd>
-                      )}
-                    </form>
-                  )}
-
                   <NotificationBell />
 
                   {/* User Profile */}
@@ -435,6 +348,5 @@ export function AppHeaderLayout() {
           </div>
         </footer>
       </div>
-    </HomeSearchContext.Provider>
   );
 }
