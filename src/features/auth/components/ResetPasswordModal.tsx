@@ -34,7 +34,7 @@ export function ResetPasswordModal() {
 
   const waitingForLink = !env.ENABLE_MOCK && !token;
   const description = waitingForLink
-    ? <>Nếu tài khoản đủ điều kiện, liên kết khôi phục sẽ được gửi đến <strong className="break-all font-semibold text-text-body">{email}</strong>.</>
+    ? <>Nếu tài khoản đủ điều kiện, liên kết khôi phục sẽ được gửi đến <strong className="break-all font-semibold text-text-ink-primary">{email}</strong>.</>
     : env.ENABLE_MOCK
       ? <>Nhập mã xác nhận dành cho bản xem trước, rồi tạo mật khẩu mới.</>
       : 'Tạo một mật khẩu mới để bảo vệ những hành trình của bạn.';
@@ -47,7 +47,7 @@ export function ResetPasswordModal() {
           reset.mutate({ token, password: values.password });
         })}>
           <fieldset disabled={reset.isPending} className="min-w-0 space-y-4">
-            {env.ENABLE_MOCK && <div className="space-y-2"><OtpInput value={code} onChange={(value) => { setCode(value); setCodeError(''); }} error={codeError} /><p className="text-[11px] text-text-secondary">Mã dùng thử: <span className="font-semibold tracking-widest">123456</span>. Không có email thật được gửi.</p></div>}
+            {env.ENABLE_MOCK && <div className="space-y-2"><OtpInput value={code} onChange={(value) => { setCode(value); setCodeError(''); }} error={codeError} /><p className="text-[11px] text-text-ink-secondary">Mã dùng thử: <span className="font-semibold tracking-widest">123456</span>. Không có email thật được gửi.</p></div>}
             <Input label="Mật khẩu mới" isPassword autoComplete="new-password" placeholder="Tạo mật khẩu mới" leadingIcon={<LockKeyhole size={18} />} error={errors.password?.message} {...register('password')} />
             {password.length > 0 && <PasswordStrength password={password} />}
             <Input label="Nhập lại mật khẩu mới" isPassword autoComplete="new-password" placeholder="Nhập lại mật khẩu mới" leadingIcon={<LockKeyhole size={18} />} error={errors.confirmPassword?.message} {...register('confirmPassword')} />
@@ -57,9 +57,9 @@ export function ResetPasswordModal() {
         </form>
       )}
       {!token && <div className="mt-4 space-y-3 text-center">
-        <p className="text-xs text-text-secondary">Chưa nhận được {env.ENABLE_MOCK ? 'mã' : 'email'}? <button type="button" className="auth-link min-h-11 disabled:cursor-not-allowed disabled:text-text-secondary disabled:no-underline" disabled={countdown > 0 || resend.isPending || reset.isPending} onClick={() => resend.mutate(email)}>{resend.isPending ? 'Đang gửi…' : countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại'}</button></p>
+        <p className="text-xs text-text-ink-secondary">Chưa nhận được {env.ENABLE_MOCK ? 'mã' : 'email'}? <button type="button" className="auth-link min-h-11 disabled:cursor-not-allowed disabled:text-text-ink-secondary disabled:no-underline" disabled={countdown > 0 || resend.isPending || reset.isPending} onClick={() => resend.mutate(email)}>{resend.isPending ? 'Đang gửi…' : countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại'}</button></p>
         {resend.isError && <FormMessage>{getAuthError(resend.error)}</FormMessage>}
-        {resend.isSuccess && <p role="status" className="text-xs text-brand-primary-dark">{env.ENABLE_MOCK ? 'Đã làm mới mã xem trước.' : 'Đã tiếp nhận yêu cầu. Vui lòng kiểm tra hộp thư.'}</p>}
+        {resend.isSuccess && <p role="status" className="text-xs text-ink-primary-active">{env.ENABLE_MOCK ? 'Đã làm mới mã xem trước.' : 'Đã tiếp nhận yêu cầu. Vui lòng kiểm tra hộp thư.'}</p>}
       </div>}
       <div className="mt-3 flex items-center justify-center gap-4 text-xs">
         <Link to={{ pathname: '/forgot-password/step-1', search: location.search }} state={location.state} className="auth-link flex min-h-11 items-center justify-center">{token ? 'Yêu cầu liên kết mới' : 'Sử dụng email khác'}</Link>

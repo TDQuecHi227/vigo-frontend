@@ -75,10 +75,10 @@ export function VerifyEmailModal() {
           className={cn(
             'grid size-16 place-items-center rounded-full',
             verification.isSuccess
-              ? 'bg-status-success-bg text-status-success'
+              ? 'bg-success-bg text-success'
               : isErrorState
-                ? 'bg-status-danger-bg text-status-danger'
-                : 'bg-brand-primary-light text-brand-primary-dark'
+                ? 'bg-error-bg text-error'
+                : 'bg-primary-soft text-ink-primary-active'
           )}
         >
           {verification.isSuccess ? (
@@ -94,7 +94,7 @@ export function VerifyEmailModal() {
       </div>
 
       {verification.isPending && (
-        <p role="status" className="mb-4 text-center text-xs text-text-secondary">
+        <p role="status" className="mb-4 text-center text-xs text-text-ink-secondary">
           Đang xác minh email của bạn…
         </p>
       )}

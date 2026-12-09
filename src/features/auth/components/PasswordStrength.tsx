@@ -15,11 +15,11 @@ export function PasswordStrength({ password }: { password: string }) {
     : ['Chưa đủ dài', 'Cơ bản', 'Khá tốt', 'Mạnh'][passedCount];
   return (
     <div role="region" className="space-y-2" aria-label="Gợi ý tăng độ an toàn mật khẩu">
-      <div className="flex gap-1.5" aria-hidden="true">{[1, 2, 3].map((level) => <span key={level} className={cn('h-1 flex-1 rounded-full bg-border-subtle', level <= score && (score === 3 ? 'bg-status-success' : 'bg-brand-cta'))} />)}</div>
-      <p aria-live="polite" className="text-[11px] text-text-secondary">Gợi ý mật khẩu an toàn{password && <> · <span className="font-semibold">{strengthLabel}</span></>}</p>
+      <div className="flex gap-1.5" aria-hidden="true">{[1, 2, 3].map((level) => <span key={level} className={cn('h-1 flex-1 rounded-full bg-border-subtle', level <= score && (score === 3 ? 'bg-success' : 'bg-primary'))} />)}</div>
+      <p aria-live="polite" className="text-[11px] text-text-ink-secondary">Gợi ý mật khẩu an toàn{password && <> · <span className="font-semibold">{strengthLabel}</span></>}</p>
       <ul className="space-y-1">{requirements.map(({ label, passed }) => {
         const Icon = passed ? Check : Circle;
-        return <li key={label} className={cn('flex items-center gap-1.5 text-[11px] text-text-secondary', passed && 'text-brand-primary-dark')}><Icon size={12} aria-hidden="true" /><span className="sr-only">{passed ? 'Đã đạt: ' : 'Chưa đạt: '}</span>{label}</li>;
+        return <li key={label} className={cn('flex items-center gap-1.5 text-[11px] text-text-ink-secondary', passed && 'text-ink-primary-active')}><Icon size={12} aria-hidden="true" /><span className="sr-only">{passed ? 'Đã đạt: ' : 'Chưa đạt: '}</span>{label}</li>;
       })}</ul>
     </div>
   );

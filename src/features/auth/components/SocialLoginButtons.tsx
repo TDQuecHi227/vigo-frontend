@@ -24,13 +24,13 @@ export function SocialLoginButtons({ onGoogleClick, isGoogleLoading, disabled, m
   return (
     <div>
       <div className="space-y-2.5" aria-label="Các phương thức đăng nhập mạng xã hội">
-        <button type="button" onClick={onGoogleClick} disabled={disabled || isGoogleLoading} aria-busy={isGoogleLoading || undefined} className="relative flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-border-subtle bg-white px-10 text-xs font-semibold text-text-body transition-colors hover:bg-canvas-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-link focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 sm:text-sm">
+        <button type="button" onClick={onGoogleClick} disabled={disabled || isGoogleLoading} aria-busy={isGoogleLoading || undefined} className="relative flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-border-subtle bg-white px-10 text-xs font-semibold text-text-ink-primary transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 sm:text-sm">
           <span className="absolute left-5">{isGoogleLoading ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <GoogleMark />}</span>
           {isGoogleLoading ? 'Đang kết nối với Google…' : 'Tiếp tục với Google'}
         </button>
         {googleNote}
       </div>
-      <div className="my-5 flex items-center gap-3 text-[11px] text-text-secondary"><span className="h-px flex-1 bg-border-subtle" />{mode === 'register' ? 'hoặc đăng ký bằng email' : 'hoặc đăng nhập bằng email'}<span className="h-px flex-1 bg-border-subtle" /></div>
+      <div className="my-5 flex items-center gap-3 text-[11px] text-text-ink-secondary"><span className="h-px flex-1 bg-border-subtle" />{mode === 'register' ? 'hoặc đăng ký bằng email' : 'hoặc đăng nhập bằng email'}<span className="h-px flex-1 bg-border-subtle" /></div>
     </div>
   );
 }

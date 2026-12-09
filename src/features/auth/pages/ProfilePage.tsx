@@ -160,22 +160,22 @@ export default function ProfilePage() {
         <div className="space-y-1">
           <Link
             to="/home"
-            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-coastal-slate hover:text-deep-teal transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal"
+            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-ink-primary-secondary hover:text-ink-primary transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Quay lại Bảng điều khiển</span>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-ink-primary tracking-tight">
             Hồ Sơ &amp; Bảo Mật Tài Khoản
           </h1>
-          <p className="text-xs sm:text-sm text-coastal-slate">
+          <p className="text-xs sm:text-sm text-ink-primary-secondary">
             Quản lý thông tin cá nhân, mật khẩu và các thiết bị đang đăng nhập vào ViGo.
           </p>
         </div>
       </div>
 
       {/* Card 1: Personal Info */}
-      <section className="bg-surface-card rounded-3xl border border-border-subtle shadow-sm p-6 sm:p-8 space-y-6">
+      <section className="bg-card rounded-3xl border border-border-subtle shadow-sm p-6 sm:p-8 space-y-6">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
             <Avatar
@@ -185,17 +185,17 @@ export default function ProfilePage() {
             />
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg font-bold text-ink">
+                <h2 className="text-lg font-bold text-ink-primary">
                   {profile?.displayName || user?.displayName || 'Người dùng ViGo'}
                 </h2>
                 <Badge variant={effectiveProvider === 'GOOGLE' ? 'orange' : 'neutral'}>
                   {effectiveProvider === 'GOOGLE' ? 'Google Account' : 'Email & Mật khẩu'}
                 </Badge>
               </div>
-              <p className="text-xs text-coastal-slate flex items-center gap-1.5">
+              <p className="text-xs text-ink-primary-secondary flex items-center gap-1.5">
                 <span>{effectiveEmail}</span>
                 {profile?.emailVerifiedAt && (
-                  <span className="inline-flex items-center gap-0.5 text-consensus-emerald font-semibold">
+                  <span className="inline-flex items-center gap-0.5 text-success font-semibold">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Đã xác minh
                   </span>
@@ -210,14 +210,14 @@ export default function ProfilePage() {
           onSubmit={profileForm.handleSubmit(({ displayName }) => updateProfileMutation.mutate(displayName))}
           className="space-y-4 pt-4 border-t border-border-subtle"
         >
-          <div className="flex items-center gap-2 text-sm font-bold text-ink">
-            <User className="h-4 w-4 text-deep-teal" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
+            <User className="h-4 w-4 text-ink-primary" aria-hidden="true" />
             <span>Thông tin cơ bản</span>
           </div>
 
           {isProfileLoading ? (
-            <div className="flex items-center gap-2 text-xs text-coastal-slate py-2">
-              <Loader2 className="h-4 w-4 animate-spin text-deep-teal" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-xs text-ink-primary-secondary py-2">
+              <Loader2 className="h-4 w-4 animate-spin text-ink-primary" aria-hidden="true" />
               <span>Đang tải hồ sơ...</span>
             </div>
           ) : (
@@ -254,15 +254,15 @@ export default function ProfilePage() {
       </section>
 
       {/* Card 2: Password & Security */}
-      <section className="bg-surface-card rounded-3xl border border-border-subtle shadow-sm p-6 sm:p-8 space-y-5">
-        <div className="flex items-center gap-2 text-sm font-bold text-ink">
-          <Shield className="h-4 w-4 text-deep-teal" aria-hidden="true" />
+      <section className="bg-card rounded-3xl border border-border-subtle shadow-sm p-6 sm:p-8 space-y-5">
+        <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
+          <Shield className="h-4 w-4 text-ink-primary" aria-hidden="true" />
           <span>Đổi mật khẩu</span>
         </div>
 
         {effectiveProvider === 'GOOGLE' ? (
-          <div className="p-4 rounded-2xl bg-canvas-bg border border-border-subtle text-xs text-coastal-slate leading-relaxed">
-            Tài khoản của bạn đăng nhập bằng <strong className="text-ink">Google</strong> nên không sử dụng mật khẩu riêng của ViGo. Bạn có thể quản lý bảo mật mật khẩu trực tiếp trong Tài khoản Google.
+          <div className="p-4 rounded-2xl bg-page border border-border-subtle text-xs text-ink-primary-secondary leading-relaxed">
+            Tài khoản của bạn đăng nhập bằng <strong className="text-ink-primary">Google</strong> nên không sử dụng mật khẩu riêng của ViGo. Bạn có thể quản lý bảo mật mật khẩu trực tiếp trong Tài khoản Google.
           </div>
         ) : (
           <form
@@ -293,7 +293,7 @@ export default function ProfilePage() {
                 {...passwordForm.register('newPassword')}
               />
               {newPasswordValue.length > 0 && (
-                <div className="rounded-2xl border border-border-subtle bg-canvas-bg/60 p-4">
+                <div className="rounded-2xl border border-border-subtle bg-page/60 p-4">
                   <PasswordStrength password={newPasswordValue} />
                 </div>
               )}
@@ -308,7 +308,7 @@ export default function ProfilePage() {
             </fieldset>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <p className="text-xs text-coastal-slate">
+              <p className="text-xs text-ink-primary-secondary">
                 Đổi mật khẩu sẽ tự động đăng xuất tất cả thiết bị (bao gồm cả thiết bị này) để bảo vệ tài khoản.
               </p>
               <Button
@@ -326,14 +326,14 @@ export default function ProfilePage() {
       </section>
 
       {/* Card 3: Active Sessions */}
-      <section className="bg-surface-card rounded-3xl border border-border-subtle shadow-sm p-6 sm:p-8 space-y-5">
+      <section className="bg-card rounded-3xl border border-border-subtle shadow-sm p-6 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-sm font-bold text-ink">
-              <Laptop className="h-4 w-4 text-deep-teal" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-sm font-bold text-ink-primary">
+              <Laptop className="h-4 w-4 text-ink-primary" aria-hidden="true" />
               <span>Phiên đăng nhập đang hoạt động ({sessions.length})</span>
             </div>
-            <p className="text-xs text-coastal-slate">
+            <p className="text-xs text-ink-primary-secondary">
               Kiểm tra các thiết bị đã đăng nhập và thu hồi nếu thấy truy cập lạ.
             </p>
           </div>
@@ -344,19 +344,19 @@ export default function ProfilePage() {
             size="sm"
             isLoading={logoutAllMutation.isPending}
             onClick={() => setIsLogoutAllModalOpen(true)}
-            leftIcon={<LogOut className="h-4 w-4 text-status-danger" aria-hidden="true" />}
+            leftIcon={<LogOut className="h-4 w-4 text-error" aria-hidden="true" />}
           >
             Đăng xuất tất cả
           </Button>
         </div>
 
         {isSessionsLoading ? (
-          <div className="flex items-center gap-2 text-xs text-coastal-slate py-4">
-            <Loader2 className="h-4 w-4 animate-spin text-deep-teal" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-xs text-ink-primary-secondary py-4">
+            <Loader2 className="h-4 w-4 animate-spin text-ink-primary" aria-hidden="true" />
             <span>Đang tải danh sách phiên đăng nhập...</span>
           </div>
         ) : sessions.length === 0 ? (
-          <p className="text-xs text-coastal-slate py-2">Không có phiên đăng nhập nào.</p>
+          <p className="text-xs text-ink-primary-secondary py-2">Không có phiên đăng nhập nào.</p>
         ) : (
           <div className="divide-y divide-border-subtle">
             {sessions.map((s) => (
@@ -368,7 +368,7 @@ export default function ProfilePage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       title={s.deviceName || 'Trình duyệt Web'}
-                      className="text-xs sm:text-sm font-bold text-ink truncate max-w-md"
+                      className="text-xs sm:text-sm font-bold text-ink-primary truncate max-w-md"
                     >
                       {s.deviceName || 'Trình duyệt Web'}
                     </span>
@@ -378,7 +378,7 @@ export default function ProfilePage() {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-[11px] text-coastal-slate">
+                  <p className="text-[11px] text-ink-primary-secondary">
                     Đăng nhập: {formatDateTime(s.createdAt)} • Dùng gần nhất: {formatDateTime(s.lastUsedAt || s.createdAt)}
                   </p>
                 </div>
@@ -388,7 +388,7 @@ export default function ProfilePage() {
                     type="button"
                     disabled={revokingSessionId === s.id}
                     onClick={() => revokeSessionMutation.mutate(s.id)}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-status-danger hover:bg-status-danger-bg px-3 py-1.5 rounded-xl transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-error hover:bg-error-bg px-3 py-1.5 rounded-xl transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
                     title="Đăng xuất thiết bị này"
                   >
                     {revokingSessionId === s.id ? (
