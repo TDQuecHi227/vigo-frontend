@@ -7,7 +7,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { AppHeaderLayout } from '@/layouts/AppHeaderLayout';
+import { DashboardShellLayout } from '@/layouts/DashboardShellLayout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import LandingPage from '@/features/marketing/pages/LandingPage';
 import { TermsPage, PrivacyPage, SupportPage } from '@/features/marketing/pages/LegalPages';
@@ -76,7 +76,7 @@ function RouteLoadingFallback() {
   return (
     <div
       role="status"
-      className="fixed inset-0 z-50 grid place-items-center bg-canvas-bg text-sm text-text-secondary"
+      className="fixed inset-0 z-50 grid place-items-center bg-page text-sm text-ink-secondary"
     >
       Đang chuẩn bị hành trình của bạn…
     </div>
@@ -111,14 +111,14 @@ export function AppRoutes() {
         {/* Google OAuth2 Callback */}
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
 
-        <Route element={<AppHeaderLayout />}>
+        <Route element={<DashboardShellLayout />}>
           <Route path="/templates" element={<TemplateLibraryPage />} />
           <Route path="/templates/:templateId" element={<TemplateDetailPage />} />
         </Route>
 
         {/* Protected App & Trip Routes (Requires Login) */}
         <Route element={<ProtectedRoute />}>
-          <Route element={<AppHeaderLayout />}>
+          <Route element={<DashboardShellLayout />}>
             <Route path="/home" element={<DashboardPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />

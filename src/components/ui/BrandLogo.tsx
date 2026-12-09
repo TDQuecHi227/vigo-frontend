@@ -14,7 +14,7 @@ export function BrandLogo({ className, imgClassName, to = '/' }: BrandLogoProps)
       to={to}
       aria-label="ViGo — Trang chủ"
       className={cn(
-        'inline-flex items-center gap-2 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2',
+        'inline-flex items-center gap-2 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         className
       )}
     >

@@ -44,7 +44,7 @@ export function OtpInput({ value, onChange, error, disabled }: OtpInputProps) {
             inputMode="numeric"
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
             value={digit}
-            className={cn('h-12 min-w-0 flex-1 rounded-xl border border-border-input bg-white text-center text-xl font-bold text-ink caret-link-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-link-blue disabled:opacity-60', error && 'border-status-danger')}
+            className={cn('h-12 min-w-0 flex-1 rounded-xl border border-border-default bg-card text-center text-xl font-bold text-ink-primary caret-link-blue focus:bg-card focus:outline-none focus:ring-2 focus:ring-link-blue disabled:opacity-60', error && 'border-error')}
             onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => {
               if (event.target.value === '') clearDigit(index);
@@ -67,7 +67,7 @@ export function OtpInput({ value, onChange, error, disabled }: OtpInputProps) {
           />
         ))}
       </div>
-      {error && <p role="alert" id={`${id}-error`} className="mt-1.5 text-xs text-status-danger">{error}</p>}
+      {error && <p role="alert" id={`${id}-error`} className="mt-1.5 text-xs text-error">{error}</p>}
     </fieldset>
   );
 }
