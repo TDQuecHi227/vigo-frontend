@@ -33,6 +33,91 @@ export interface DestinationSample {
   days: SampleActivity[][];
 }
 
+export interface TravelerTypeItem {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  points: string[];
+  accentBg: string;
+  accentText: string;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export const travelerTypes: TravelerTypeItem[] = [
+  {
+    id: 'solo',
+    badge: 'Cá nhân tự túc',
+    title: 'Tự xếp lịch gọn gàng, đi thuận đường',
+    subtitle: 'Lưu trọn điểm đến yêu thích và lộ trình từng ngày ở một nơi.',
+    points: [
+      'Sắp xếp hoạt động sáng – trưa – tối theo đúng nhịp đi riêng',
+      'Xem thứ tự các điểm dừng trên bản đồ để tránh đi vòng vèo',
+      'Lưu giữ album ảnh kỷ niệm gắn gọn theo từng địa điểm đã ghé',
+    ],
+    accentBg: 'bg-[#F0F4FF]',
+    accentText: 'text-[#1E6FD9]',
+  },
+  {
+    id: 'couple-family',
+    badge: 'Cặp đôi & Gia đình',
+    title: 'Lịch trình nhẹ nhàng, rõ giờ giấc',
+    subtitle: 'Mọi ghi chú giờ mở cửa, đặt bàn hay vé tham quan đều sẵn sàng.',
+    points: [
+      'Dễ dàng kéo thả đổi thứ tự điểm đến khi cả nhà đổi ý',
+      'Ghi nhanh các khoản chi chung bằng VND để theo dõi ngân sách',
+      'Gửi đường dẫn chỉ xem cho người thân cùng nắm lịch trình',
+    ],
+    accentBg: 'bg-secondary-soft',
+    accentText: 'text-secondary-hover',
+  },
+  {
+    id: 'group',
+    badge: 'Nhóm bạn thân',
+    title: 'Đi đông đến 15 người vẫn chốt lịch nhanh',
+    subtitle: 'Không còn cảnh trôi tin nhắn hay cãi nhau xem tối nay ăn gì.',
+    points: [
+      'Gom mọi quán ngon vào danh sách chung để cả nhóm bỏ phiếu',
+      'Chủ chuyến chọn được ai có quyền sửa lịch và ai chỉ xem',
+      'Tự động tính số dư và gợi ý cách chuyển trả ít giao dịch nhất',
+    ],
+    accentBg: 'bg-[#FFF0EE]',
+    accentText: 'text-[#D13B2C]',
+  },
+];
+
+export const landingFaqs: FaqItem[] = [
+  {
+    question: 'ViGo có dùng AI để tự tạo lịch trình không?',
+    answer:
+      'Không. ViGo cung cấp thư viện lịch trình du lịch mẫu được biên soạn và chọn lọc kỹ. Bạn chỉ cần lọc theo điểm đến, số ngày và ngân sách dự kiến rồi sao chép sang chuyến đi riêng để cả nhóm tự do tùy chỉnh.',
+  },
+  {
+    question: 'Một chuyến đi trên ViGo hỗ trợ tối đa bao nhiêu thành viên?',
+    answer:
+      'Mỗi chuyến đi hỗ trợ tối đa 15 thành viên tham gia cùng lúc. Người tạo chuyến có thể chọn quyền cho từng người: cùng chỉnh sửa lịch trình hoặc chỉ xem để tránh sửa nhầm.',
+  },
+  {
+    question: 'Tôi có cần liên kết tài khoản ngân hàng để chia tiền trên ViGo không?',
+    answer:
+      'Không cần. ViGo hỗ trợ ghi nhận khoản chi bằng VND, chia đều hoặc theo tỷ lệ rồi gợi ý cách chuyển trả ít giao dịch nhất. Các thành viên tự chuyển tiền ngoài ứng dụng và bấm xác nhận hai chiều trên ViGo.',
+  },
+  {
+    question: 'Tôi có thể tải ảnh lên sau khi chuyến đi đã kết thúc không?',
+    answer:
+      'Hoàn toàn được. Bạn có thể tải ảnh lên bất kỳ hoạt động nào trong lịch trình ngay cả sau khi đã về nhà; toàn bộ ảnh chỉ hiển thị với thành viên trong chuyến đi.',
+  },
+  {
+    question: 'ViGo có ứng dụng riêng trên điện thoại không?',
+    answer:
+      'Hiện tại ViGo hoạt động dưới dạng ứng dụng Web, tối ưu cho cả trình duyệt máy tính lẫn điện thoại nên bạn bè chỉ cần mở đường dẫn là dùng được ngay mà không phải tải app.',
+  },
+];
+
 export const groupWorkflowSteps: WorkflowStep[] = [
   {
     step: 'Bước 1',
