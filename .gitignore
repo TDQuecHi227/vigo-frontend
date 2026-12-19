@@ -36,3 +36,13 @@ pnpm-debug.log*
 .impeccable/config.local.json
 
 tests/
+
+# Playwright: reports, private sessions and local test credentials
+# e2e/.auth/
+# playwright-report/
+# test-results/
+# /debug.log
+# !.env.e2e.example
+# e2e/tools/__pycache__/
+e2e/
+playwright-report
