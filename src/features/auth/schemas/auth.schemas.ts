@@ -14,6 +14,9 @@ export const displayNameSchema = z
   .max(80, 'Tên hiển thị tối đa 80 ký tự.');
 
 export const emailSchema = z.object({ email });
+export const verifyEmailSchema = emailSchema.extend({
+  code: z.string().regex(/^\d{6}$/, 'Vui lòng nhập đủ 6 chữ số của mã xác nhận.'),
+});
 export const loginSchema = emailSchema.extend({
   password: z.string().min(1, 'Vui lòng nhập mật khẩu.').refine(passwordLimit, 'Mật khẩu quá dài.'),
 });
@@ -50,6 +53,7 @@ export const changePasswordSchema = z.object({
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;
 export type EmailValues = z.infer<typeof emailSchema>;
+export type VerifyEmailValues = z.infer<typeof verifyEmailSchema>;
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
