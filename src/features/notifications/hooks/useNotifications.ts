@@ -27,13 +27,13 @@ const queryOptions = {
   refetchIntervalInBackground: false,
 } as const;
 
-export function useNotificationList(page: number) {
+export function useNotificationList(page: number, listEnabled = true) {
   const { userId, enabled } = useNotificationAccount();
   return useQuery({
     ...queryOptions,
     queryKey: notificationKeys.list(userId, page),
     queryFn: ({ signal }) => notificationApi.list(page, signal),
-    enabled,
+    enabled: enabled && listEnabled,
   });
 }
 

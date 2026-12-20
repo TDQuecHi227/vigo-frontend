@@ -15,10 +15,10 @@ export function NotificationBell() {
       : count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo, không có thông báo chưa đọc';
 
   return (
-    <NavLink to="/notifications" aria-label={label} title={label} className={({ isActive }) => `relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-warm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-teal ${isActive ? 'bg-aqua-mist text-deep-teal' : 'bg-white text-coastal-slate hover:bg-aqua-foam hover:text-deep-teal'}`}>
+    <NavLink to="/notifications" aria-label={label} title={label} className={({ isActive }) => `relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-default transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${isActive ? 'bg-secondary-soft text-ink-primary' : 'bg-white text-ink-secondary hover:bg-surface hover:text-ink-primary'}`}>
       <Bell size={19} aria-hidden="true" />
-      {count != null && count > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full border-2 border-white bg-soft-coral px-1 text-center text-[10px] font-bold leading-4 text-ink">{unreadBadge(count)}</span>}
-      {unread.isError && <CircleAlert aria-hidden="true" size={13} className="absolute right-0 top-0 rounded-full bg-white text-status-danger" />}
+      {count != null && count > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full border-2 border-white bg-primary px-1 text-center text-[11px] font-bold leading-4 text-ink-primary">{unreadBadge(count)}</span>}
+      {unread.isError && <CircleAlert aria-hidden="true" size={13} className="absolute right-0 top-0 rounded-full bg-white text-error" />}
     </NavLink>
   );
 }

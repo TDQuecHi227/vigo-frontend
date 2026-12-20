@@ -99,8 +99,10 @@ export const tripApi = {
   },
 
   // DELETE /trips/{tripId}/members/me
-  async leaveTrip(tripId: string): Promise<string> {
-    const response = await axiosClient.delete<string>(`/trips/${tripId}/members/me`);
+  async leaveTrip(tripId: string, successorUserId?: string): Promise<string> {
+    const response = await axiosClient.delete<string>(`/trips/${tripId}/members/me`, {
+      params: successorUserId ? { successorUserId } : undefined,
+    });
     return response.data;
   },
 

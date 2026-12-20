@@ -4,10 +4,12 @@ import type { DroppedPlaceData } from '../types/vote.types';
 
 interface SmartDropzoneProps {
   onDropPlace?: (placeData: DroppedPlaceData) => void;
+  onOpenCreatePoll?: () => void;
 }
 
 export const SmartDropzone: React.FC<SmartDropzoneProps> = ({
   onDropPlace,
+  onOpenCreatePoll,
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -43,31 +45,33 @@ export const SmartDropzone: React.FC<SmartDropzoneProps> = ({
   };
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={onOpenCreatePoll}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`px-5 py-6 rounded-2xl border-[1.5px] border-dashed transition-all flex flex-col items-center justify-center text-center group select-none ${
+      className={`w-full px-5 py-6 rounded-2xl border-[1.5px] border-dashed transition-all flex flex-col items-center justify-center text-center group select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
         isDragOver
-          ? 'border-slate-500 bg-slate-200/70 ring-4 ring-slate-200/60 scale-[1.01]'
-          : 'border-slate-300 bg-slate-100/80 hover:border-slate-400'
+          ? 'border-secondary bg-secondary-soft ring-4 ring-secondary/20 scale-[1.01]'
+          : 'border-secondary/45 bg-secondary-soft/55 hover:border-secondary'
       }`}
     >
       <div
         className={`w-10 h-10 rounded-full flex items-center justify-center mb-2.5 transition-all pointer-events-none ${
           isDragOver
-            ? 'bg-slate-700 text-white scale-110'
-            : 'bg-slate-200/90 text-slate-600 group-hover:bg-slate-200 group-hover:text-slate-800'
+            ? 'bg-secondary text-white scale-110'
+            : 'bg-secondary-soft text-secondary group-hover:bg-secondary group-hover:text-white'
         }`}
       >
         <MapPin className="h-5 w-5" />
       </div>
-      <h4 className="text-[13.5px] font-bold text-slate-900 pointer-events-none">
+      <h4 className="text-[13.5px] font-bold text-ink-primary pointer-events-none">
         {isDragOver ? 'Thả địa điểm vào đây' : 'Thêm địa điểm'}
       </h4>
-      <p className="text-[12px] text-slate-500 mt-1 pointer-events-none">
-        Kéo thả địa điểm vào đây để tạo cuộc bình chọn nhóm
+      <p className="text-[12px] text-ink-secondary mt-1 pointer-events-none">
+        Nhấn để đề xuất địa điểm hoặc kéo thả vào đây để mở bình chọn nhóm
       </p>
-    </div>
+    </button>
   );
 };
