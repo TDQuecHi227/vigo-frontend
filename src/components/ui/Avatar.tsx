@@ -17,7 +17,7 @@ export function Avatar({
   ...props
 }: AvatarProps) {
   const sizeStyles = {
-    sm: 'h-7 w-7 text-[10px]',
+    sm: 'h-7 w-7 text-[11px]',
     md: 'h-8 w-8 text-xs',
     lg: 'h-10 w-10 text-sm',
     xl: 'h-12 w-12 text-base',
@@ -31,9 +31,9 @@ export function Avatar({
   };
 
   const presenceColors = {
-    online: 'bg-consensus-emerald',
-    idle: 'bg-amber-500',
-    offline: 'bg-border-input',
+    online: 'bg-success',
+    idle: 'bg-warning',
+    offline: 'bg-ink-muted',
   };
 
   const initials = name
@@ -48,7 +48,7 @@ export function Avatar({
   return (
     <div
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-aqua-mist font-bold text-deep-teal ring-2 ring-white select-none overflow-visible',
+        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-secondary-soft font-bold text-secondary-hover ring-2 ring-card select-none overflow-visible',
         sizeStyles[size],
         className
       )}

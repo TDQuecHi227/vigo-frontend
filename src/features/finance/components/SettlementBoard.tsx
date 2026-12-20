@@ -12,7 +12,6 @@ import {
   Clock,
   History,
   Loader2,
-  X,
 } from 'lucide-react';
 
 type TripRoleLite = 'ORGANIZER' | 'MEMBER' | 'VIEWER' | undefined;
@@ -34,10 +33,9 @@ interface SettlementBoardProps {
 }
 
 function formatSignedDong(amount: number): string {
-  const formatted = new Intl.NumberFormat('vi-VN').format(Math.abs(amount));
-  if (amount > 0) return `+₫${formatted}`;
-  if (amount < 0) return `-₫${formatted}`;
-  return '₫0';
+  if (amount > 0) return `+${formatVND(amount)}`;
+  if (amount < 0) return `-${formatVND(Math.abs(amount))}`;
+  return formatVND(0);
 }
 
 export function SettlementBoard({
@@ -62,6 +60,12 @@ export function SettlementBoard({
     settlement: Settlement;
     owedAmount: number;
   } | null>(null);
+  const [confirmActionTarget, setConfirmActionTarget] = useState<{
+    mode: 'confirm' | 'reject';
+    settlementId: string;
+    fromName: string;
+    amount: number;
+  } | null>(null);
 
   const canWrite = currentUserRole !== 'VIEWER';
   const transfers = balances?.suggestedTransfers ?? [];
@@ -73,7 +77,7 @@ export function SettlementBoard({
 
   if (isLoading && !balances) {
     return (
-      <div className="py-10 flex justify-center text-[#495057]">
+      <div className="py-10 flex justify-center text-ink-secondary">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
     );
@@ -100,14 +104,14 @@ export function SettlementBoard({
 
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F1F3F5]">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface">
           <button
             type="button"
             onClick={() => setHistoryFilter('ME')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               historyFilter === 'ME'
-                ? 'bg-white text-[#212529] font-bold shadow-sm'
-                : 'text-[#495057] font-medium hover:text-[#212529]'
+                ? 'bg-card text-ink-primary font-bold shadow-sm'
+                : 'text-ink-secondary font-medium hover:text-ink-primary'
             }`}
           >
             Bạn
@@ -117,8 +121,8 @@ export function SettlementBoard({
             onClick={() => setHistoryFilter('GROUP')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               historyFilter === 'GROUP'
-                ? 'bg-white text-[#212529] font-bold shadow-sm'
-                : 'text-[#495057] font-medium hover:text-[#212529]'
+                ? 'bg-card text-ink-primary font-bold shadow-sm'
+                : 'text-ink-secondary font-medium hover:text-ink-primary'
             }`}
           >
             Nhóm
@@ -126,11 +130,11 @@ export function SettlementBoard({
         </div>
 
         {filteredHistory.length === 0 ? (
-          <p className="text-xs text-[#495057] text-center py-6">
+          <p className="text-xs text-ink-secondary text-center py-6">
             Chưa có giao dịch nào.
           </p>
         ) : (
-          <div className="divide-y divide-slate-100 max-h-[55vh] overflow-y-auto">
+          <div className="divide-y divide-border-subtle max-h-[55vh] overflow-y-auto">
             {filteredHistory.map((s) => {
               const d = new Date(s.confirmAt || s.createAt);
               const dateStr = isNaN(d.getTime())
@@ -145,15 +149,15 @@ export function SettlementBoard({
 
               return (
                 <div key={`hist-${s.id}`} className="py-3 flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-full bg-[#ADB5BD] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  <span className="w-9 h-9 rounded-full bg-ink-muted text-white text-xs font-bold flex items-center justify-center shrink-0">
                     {s.fromMemberName.charAt(0).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="text-sm font-normal text-[#212529]">
+                    <p className="text-sm font-normal text-ink-primary">
                       {s.fromMemberName} đã trả cho {s.toMemberName}
                     </p>
-                    <p className="text-sm font-bold text-[#212529]">{formatVND(s.amount)}</p>
-                    <p className="text-xs text-[#495057]">
+                    <p className="text-sm font-bold text-ink-primary">{formatVND(s.amount)}</p>
+                    <p className="text-xs text-ink-secondary">
                       {dateStr}
                       {statusNote}
                     </p>
@@ -191,15 +195,15 @@ export function SettlementBoard({
   return (
     <div className="space-y-4">
       {/* Div 1: Tab Số dư của bạn / Số dư của nhóm */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F1F3F5]">
+      <div className="bg-card border border-border-default rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface">
           <button
             type="button"
             onClick={() => setActiveTab('MY_BALANCE')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               activeTab === 'MY_BALANCE'
-                ? 'bg-white text-[#212529] font-bold shadow-sm'
-                : 'text-[#495057] font-medium hover:text-[#212529]'
+                ? 'bg-card text-ink-primary font-bold shadow-sm'
+                : 'text-ink-secondary font-medium hover:text-ink-primary'
             }`}
           >
             Số dư của bạn
@@ -209,8 +213,8 @@ export function SettlementBoard({
             onClick={() => setActiveTab('GROUP_BALANCE')}
             className={`py-2 px-3 rounded-lg text-xs sm:text-sm transition-all cursor-pointer ${
               activeTab === 'GROUP_BALANCE'
-                ? 'bg-white text-[#212529] font-bold shadow-sm'
-                : 'text-[#495057] font-medium hover:text-[#212529]'
+                ? 'bg-card text-ink-primary font-bold shadow-sm'
+                : 'text-ink-secondary font-medium hover:text-ink-primary'
             }`}
           >
             Số dư của nhóm
@@ -219,11 +223,11 @@ export function SettlementBoard({
 
         {activeTab === 'MY_BALANCE' ? (
           myTransfers.length === 0 ? (
-            <p className="text-xs text-[#495057] text-center py-4">
+            <p className="text-xs text-ink-secondary text-center py-4">
               Số dư của bạn đã cân bằng.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-border-subtle">
               {myTransfers.map((t) => {
                 const isReceiving = t.toUserId === currentUserId;
                 const otherName = isReceiving ? t.fromUserName : t.toUserName;
@@ -239,15 +243,15 @@ export function SettlementBoard({
                       className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-full bg-[#ADB5BD] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="w-8 h-8 rounded-full bg-ink-muted text-white text-xs font-bold flex items-center justify-center shrink-0">
                           {otherName.charAt(0).toUpperCase()}
                         </span>
                         <div className="min-w-0">
-                          <div className="text-sm font-normal text-[#212529] truncate">
+                          <div className="text-sm font-normal text-ink-primary truncate">
                             {isReceiving ? `${otherName} nợ bạn` : `Bạn nợ ${otherName}`}
                           </div>
                           {isExpanded && (
-                            <div className="text-xs text-[#495057] mt-0.5 truncate">
+                            <div className="text-xs text-ink-secondary mt-0.5 truncate">
                               {isReceiving
                                 ? `Nhận tiền từ: ${otherName}`
                                 : `Nợ tiền: ${otherName}`}
@@ -258,15 +262,15 @@ export function SettlementBoard({
                       <div className="flex items-center gap-2 shrink-0">
                         <span
                           className={`text-sm font-bold ${
-                            isReceiving ? 'text-emerald-600' : 'text-red-600'
+                            isReceiving ? 'text-success' : 'text-error'
                           }`}
                         >
                           {formatSignedDong(signedAmount)}
                         </span>
                         {isExpanded ? (
-                          <ChevronUp className="h-4 w-4 text-[#495057]" />
+                          <ChevronUp className="h-4 w-4 text-ink-secondary" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-[#495057]" />
+                          <ChevronDown className="h-4 w-4 text-ink-secondary" />
                         )}
                       </div>
                     </button>
@@ -276,9 +280,9 @@ export function SettlementBoard({
             </div>
           )
         ) : members.length === 0 ? (
-          <p className="text-xs text-[#495057] text-center py-4">Chưa có dữ liệu thành viên.</p>
+          <p className="text-xs text-ink-secondary text-center py-4">Chưa có dữ liệu thành viên.</p>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-border-subtle">
             {members.map((m) => {
               const key = `grp-${m.userId}`;
               const isExpanded = !!expandedKeys[key];
@@ -304,20 +308,20 @@ export function SettlementBoard({
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-full bg-[#ADB5BD] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-ink-muted text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {m.fullName.charAt(0).toUpperCase()}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-sm font-normal text-[#212529] truncate">
+                        <div className="text-sm font-normal text-ink-primary truncate">
                           {m.fullName}
                         </div>
                         {isExpanded && isPositive && fromNames.length > 0 && (
-                          <div className="text-xs text-[#495057] mt-0.5 truncate">
+                          <div className="text-xs text-ink-secondary mt-0.5 truncate">
                             Nhận tiền từ: {fromNames.join(', ')}
                           </div>
                         )}
                         {isExpanded && isNegative && toNames.length > 0 && (
-                          <div className="text-xs text-[#495057] mt-0.5 truncate">
+                          <div className="text-xs text-ink-secondary mt-0.5 truncate">
                             Nợ tiền: {toNames.join(', ')}
                           </div>
                         )}
@@ -328,19 +332,19 @@ export function SettlementBoard({
                       <span
                         className={`text-sm font-bold ${
                           isPositive
-                            ? 'text-emerald-600'
+                            ? 'text-success'
                             : isNegative
-                              ? 'text-red-600'
-                              : 'text-[#495057]'
+                              ? 'text-error'
+                              : 'text-ink-secondary'
                         }`}
                       >
                         {formatSignedDong(m.netBalance)}
                       </span>
                       {hasDetails &&
                         (isExpanded ? (
-                          <ChevronUp className="h-4 w-4 text-[#495057]" />
+                          <ChevronUp className="h-4 w-4 text-ink-secondary" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-[#495057]" />
+                          <ChevronDown className="h-4 w-4 text-ink-secondary" />
                         ))}
                     </div>
                   </button>
@@ -352,11 +356,11 @@ export function SettlementBoard({
       </div>
 
       {/* Div 2: Chi tiết giao dịch */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
-        <h3 className="text-base font-bold text-[#212529] text-left">Chi tiết giao dịch</h3>
+      <div className="bg-card border border-border-default rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+        <h3 className="text-base font-bold text-ink-primary text-left">Chi tiết giao dịch</h3>
 
         {!hasAnyTransactionRow ? (
-          <p className="text-xs text-[#495057] text-center py-4">
+          <p className="text-xs text-ink-secondary text-center py-4">
             Chưa có giao dịch cần thanh toán hoặc xác nhận.
           </p>
         ) : (
@@ -372,17 +376,17 @@ export function SettlementBoard({
               return (
                 <div
                   key={`pay-${t.fromUserId}-${t.toUserId}`}
-                  className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl border border-border-default flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm text-[#212529]">
+                  <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm text-ink-primary">
                     <span className="font-bold truncate">{t.fromUserName}</span>
-                    <ArrowRight className="h-4 w-4 text-[#495057] shrink-0" />
+                    <ArrowRight className="h-4 w-4 text-ink-secondary shrink-0" />
                     <span className="font-normal truncate">{t.toUserName}</span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-sm font-bold text-[#212529]">{formatVND(t.amount)}</span>
+                    <span className="text-sm font-bold text-ink-primary">{formatVND(t.amount)}</span>
                     {pending ? (
-                      <span className="text-xs font-medium text-amber-700 inline-flex items-center gap-1">
+                      <span className="text-xs font-medium text-warning inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         Chờ xác nhận ({formatVND(pending.amount)})
                       </span>
@@ -396,7 +400,7 @@ export function SettlementBoard({
                               ? onSelectPayingTransfer(t)
                               : onCreateSettlement(t)
                           }
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-60 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white disabled:opacity-60 cursor-pointer"
                         >
                           Thanh toán
                         </button>
@@ -415,15 +419,15 @@ export function SettlementBoard({
               return (
                 <div
                   key={`recv-${t.fromUserId}-${t.toUserId}`}
-                  className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl border border-border-default flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm text-[#212529]">
+                  <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm text-ink-primary">
                     <span className="font-bold truncate">{t.toUserName}</span>
-                    <ArrowLeft className="h-4 w-4 text-[#495057] shrink-0" />
+                    <ArrowLeft className="h-4 w-4 text-ink-secondary shrink-0" />
                     <span className="font-normal truncate">{t.fromUserName}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-sm font-bold text-[#212529]">{formatVND(t.amount)}</span>
+                    <span className="text-sm font-bold text-ink-primary">{formatVND(t.amount)}</span>
                     {pending ? (
                       <>
                         <button
@@ -433,10 +437,15 @@ export function SettlementBoard({
                             if (isPartial) {
                               setPartialConfirmTarget({ settlement: pending, owedAmount: t.amount });
                             } else {
-                              onConfirmSettlement(pending.id);
+                              setConfirmActionTarget({
+                                mode: 'confirm',
+                                settlementId: pending.id,
+                                fromName: pending.fromMemberName || t.fromUserName,
+                                amount: pending.amount,
+                              });
                             }
                           }}
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-60 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white disabled:opacity-60 cursor-pointer"
                         >
                           Xác nhận
                         </button>
@@ -444,11 +453,17 @@ export function SettlementBoard({
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => onRejectSettlement(pending.id)}
-                            title="Từ chối"
-                            className="p-1.5 rounded-lg text-[#495057] hover:text-red-600 disabled:opacity-60 cursor-pointer"
+                            onClick={() =>
+                              setConfirmActionTarget({
+                                mode: 'reject',
+                                settlementId: pending.id,
+                                fromName: pending.fromMemberName || t.fromUserName,
+                                amount: pending.amount,
+                              })
+                            }
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-error bg-error-bg hover:bg-error/15 border border-error/25 disabled:opacity-60 cursor-pointer"
                           >
-                            <X className="h-4 w-4" />
+                            Từ chối
                           </button>
                         )}
                       </>
@@ -457,7 +472,7 @@ export function SettlementBoard({
                         type="button"
                         disabled
                         title="Chờ người trả nhấn Thanh toán"
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-400 cursor-not-allowed"
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-surface text-ink-muted cursor-not-allowed"
                       >
                         Xác nhận
                       </button>
@@ -471,31 +486,44 @@ export function SettlementBoard({
             {orphanPendingConfirmations.map((s) => (
               <div
                 key={`confirm-${s.id}`}
-                className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
+                className="p-3.5 rounded-xl border border-border-default flex items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm text-[#212529]">
+                <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm text-ink-primary">
                   <span className="font-bold truncate">{s.toMemberName}</span>
-                  <ArrowLeft className="h-4 w-4 text-[#495057] shrink-0" />
+                  <ArrowLeft className="h-4 w-4 text-ink-secondary shrink-0" />
                   <span className="font-normal truncate">{s.fromMemberName}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-bold text-[#212529]">{formatVND(s.amount)}</span>
+                  <span className="text-sm font-bold text-ink-primary">{formatVND(s.amount)}</span>
                   <button
                     type="button"
                     disabled={isBusy}
-                    onClick={() => onConfirmSettlement(s.id)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-60 cursor-pointer"
+                    onClick={() =>
+                      setConfirmActionTarget({
+                        mode: 'confirm',
+                        settlementId: s.id,
+                        fromName: s.fromMemberName,
+                        amount: s.amount,
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white disabled:opacity-60 cursor-pointer"
                   >
                     Xác nhận
                   </button>
                   <button
                     type="button"
                     disabled={isBusy}
-                    onClick={() => onRejectSettlement(s.id)}
-                    title="Từ chối"
-                    className="p-1.5 rounded-lg text-[#495057] hover:text-red-600 disabled:opacity-60 cursor-pointer"
+                    onClick={() =>
+                      setConfirmActionTarget({
+                        mode: 'reject',
+                        settlementId: s.id,
+                        fromName: s.fromMemberName,
+                        amount: s.amount,
+                      })
+                    }
+                    className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-error bg-error-bg hover:bg-error/15 border border-error/25 disabled:opacity-60 cursor-pointer"
                   >
-                    <X className="h-4 w-4" />
+                    Từ chối
                   </button>
                 </div>
               </div>
@@ -509,9 +537,9 @@ export function SettlementBoard({
         <button
           type="button"
           onClick={() => onOpenHistory?.()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-[#495057] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-border-default bg-card hover:bg-surface text-xs sm:text-sm font-bold text-ink-secondary transition-colors cursor-pointer"
         >
-          <History className="h-4 w-4 text-[#495057]" />
+          <History className="h-4 w-4 text-ink-secondary" />
           <span>Lịch sử giao dịch</span>
         </button>
       </div>
@@ -524,21 +552,21 @@ export function SettlementBoard({
         className="!max-w-[400px]"
         title={
           <div className="pl-12 text-center">
-            <span className="text-lg font-bold text-[#212529]">Thông báo</span>
+            <span className="text-lg font-bold text-ink-primary">Thông báo</span>
           </div>
         }
       >
         {partialConfirmTarget && (
           <div className="space-y-5 pt-1 text-center">
             <div className="space-y-1.5">
-              <p className="text-sm font-normal text-[#212529]">
+              <p className="text-sm font-normal text-ink-primary">
                 <span className="font-bold">{partialConfirmTarget.settlement.fromMemberName}</span>{' '}
                 đã trả{' '}
                 <span className="font-bold">
                   {formatVND(partialConfirmTarget.settlement.amount)}
                 </span>
               </p>
-              <p className="text-xs text-[#495057]">
+              <p className="text-xs text-ink-secondary">
                 Số tiền còn nợ sau khi xác nhận:{' '}
                 {formatVND(
                   Math.max(
@@ -559,7 +587,7 @@ export function SettlementBoard({
                   setPartialConfirmTarget(null);
                   onRejectSettlement(id);
                 }}
-                className="rounded-xl px-4 py-2 font-bold text-red-600 hover:bg-red-50"
+                className="rounded-xl px-4 py-2 font-bold text-error hover:bg-error-bg"
               >
                 Từ chối
               </Button>
@@ -572,13 +600,64 @@ export function SettlementBoard({
                   setPartialConfirmTarget(null);
                   onConfirmSettlement(id);
                 }}
-                className="rounded-xl px-5 py-2 font-bold bg-deep-teal hover:bg-deep-teal-hover text-white"
+                className="rounded-xl px-5 py-2 font-bold bg-primary hover:bg-primary-hover text-white"
               >
                 Xác nhận
               </Button>
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Modal Xác nhận hoặc Từ chối phiếu thanh toán toàn phần */}
+      <Modal
+        isOpen={Boolean(confirmActionTarget)}
+        onClose={() => {
+          if (!isBusy) setConfirmActionTarget(null);
+        }}
+        maxWidth="sm"
+        title={
+          confirmActionTarget?.mode === 'reject'
+            ? 'Từ chối phiếu thanh toán?'
+            : 'Xác nhận đã nhận tiền?'
+        }
+        description={
+          confirmActionTarget
+            ? confirmActionTarget.mode === 'reject'
+              ? `Bạn xác nhận từ chối phiếu thanh toán ${formatVND(confirmActionTarget.amount)} từ ${confirmActionTarget.fromName}?`
+              : `Bạn xác nhận đã nhận đủ ${formatVND(confirmActionTarget.amount)} từ ${confirmActionTarget.fromName}?`
+            : undefined
+        }
+      >
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={isBusy}
+            onClick={() => setConfirmActionTarget(null)}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="button"
+            variant={confirmActionTarget?.mode === 'reject' ? 'danger' : 'primary'}
+            size="sm"
+            isLoading={isBusy}
+            onClick={() => {
+              if (!confirmActionTarget) return;
+              const { mode, settlementId } = confirmActionTarget;
+              setConfirmActionTarget(null);
+              if (mode === 'reject') {
+                onRejectSettlement(settlementId);
+              } else {
+                onConfirmSettlement(settlementId);
+              }
+            }}
+          >
+            {confirmActionTarget?.mode === 'reject' ? 'Từ chối' : 'Xác nhận'}
+          </Button>
+        </div>
       </Modal>
     </div>
   );
@@ -616,13 +695,13 @@ function PaymentOptionView({
       className="space-y-5 py-2"
     >
       <div className="space-y-3 max-w-[340px] mx-auto">
-        <label className="flex items-center gap-3 cursor-pointer text-sm text-[#212529]">
+        <label className="flex items-center gap-3 cursor-pointer text-sm text-ink-primary">
           <input
             type="radio"
             name="paymentMode"
             checked={mode === 'FULL'}
             onChange={() => setMode('FULL')}
-            className="h-4 w-4 accent-deep-teal cursor-pointer"
+            className="h-4 w-4 accent-primary cursor-pointer"
           />
           <span>
             Bạn đã trả <span className="font-bold">{transfer.toUserName}</span>{' '}
@@ -631,21 +710,21 @@ function PaymentOptionView({
         </label>
 
         <div className="space-y-2">
-          <label className="flex items-center gap-3 cursor-pointer text-sm text-[#212529]">
+          <label className="flex items-center gap-3 cursor-pointer text-sm text-ink-primary">
             <input
               type="radio"
               name="paymentMode"
               checked={mode === 'PARTIAL'}
               onChange={() => setMode('PARTIAL')}
-              className="h-4 w-4 accent-deep-teal cursor-pointer"
+              className="h-4 w-4 accent-primary cursor-pointer"
             />
             <span>Nhập số tiền tùy chỉnh...</span>
           </label>
 
           {mode === 'PARTIAL' && (
             <div className="pl-7 space-y-1">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white focus-within:border-[#495057]">
-                <span className="text-sm font-bold text-[#212529]">₫</span>
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-card focus-within:border-ink-secondary">
+                <span className="text-sm font-bold text-ink-primary">₫</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -653,11 +732,11 @@ function PaymentOptionView({
                   value={customInput}
                   onChange={handleCustomChange}
                   placeholder={`Tối đa ${formatVND(transfer.amount)}`}
-                  className="w-full text-sm text-[#212529] placeholder:text-slate-400 focus:outline-none"
+                  className="w-full text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none"
                 />
               </div>
               {customInput.length > 0 && isCustomInvalid && (
-                <p className="text-xs font-medium text-red-600">
+                <p className="text-xs font-medium text-error">
                   Số tiền phải từ 1đ đến {formatVND(transfer.amount)}
                 </p>
               )}
@@ -670,7 +749,7 @@ function PaymentOptionView({
         <button
           type="submit"
           disabled={isBusy || chosenAmount <= 0 || chosenAmount > transfer.amount}
-          className="px-6 py-2.5 rounded-full text-sm font-bold bg-deep-teal hover:bg-deep-teal-hover text-white disabled:opacity-50 cursor-pointer shadow-sm"
+          className="px-6 py-2.5 rounded-full text-sm font-bold bg-primary hover:bg-primary-hover text-white disabled:opacity-50 cursor-pointer shadow-sm"
         >
           {isBusy ? 'Đang xử lý...' : 'Xác nhận'}
         </button>

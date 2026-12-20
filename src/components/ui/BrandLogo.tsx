@@ -14,13 +14,13 @@ export function BrandLogo({ className, imgClassName, to = '/' }: BrandLogoProps)
       to={to}
       aria-label="ViGo — Trang chủ"
       className={cn(
-        'inline-flex items-center gap-2 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2',
+        'inline-flex items-center gap-2 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         className
       )}
     >
       <AquaLogo
         className={cn(
-          'h-8 sm:h-9 aspect-[779/248] transition-transform group-hover:scale-105',
+          'h-8 sm:h-9 aspect-[670/216] transition-transform group-hover:scale-105',
           imgClassName
         )}
       />

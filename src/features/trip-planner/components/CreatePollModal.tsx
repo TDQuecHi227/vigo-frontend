@@ -144,7 +144,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
           <select
             value={selectedItemId}
             onChange={(e) => setSelectedItemId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {days.map((day, idx) => {
               const items = day.items || [];
@@ -168,7 +168,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
 
       {/* Mode status hint */}
       {mode === 'ADD_OPTION' && (
-        <div className="p-2.5 rounded-xl bg-aqua-mist border border-aqua-splash text-[11.5px] text-deep-teal-hover font-medium">
+        <div className="p-2.5 rounded-xl bg-secondary-soft border border-secondary text-[11.5px] text-secondary-hover font-medium">
           Hoạt động này đang có cuộc bình chọn mở. Địa điểm bạn chọn sẽ được thêm thành phương án mới để cả nhóm bỏ phiếu.
         </div>
       )}
@@ -199,9 +199,9 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
           Địa điểm đề xuất
         </label>
         {selectedPlace ? (
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-aqua-foam/70 border border-aqua-splash">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface/70 border border-secondary">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-deep-teal text-white flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
                 <MapPin className="h-4 w-4" />
               </div>
               <div className="min-w-0">
@@ -234,7 +234,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
             Bình luận / Lý do đề xuất (tùy chọn)
           </label>
           {comment.length > 0 && (
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[11px] text-slate-400">
               {comment.length}/2000
             </span>
           )}
@@ -246,7 +246,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
           maxLength={2000}
           autoFocus={Boolean(initialItemId && initialPlace)}
           placeholder='Ví dụ: "Ở đây giá rẻ mà ngon, gần biển tiện di chuyển..."'
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20 resize-none"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
         />
       </div>
 
@@ -262,7 +262,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
               value={expiresAtLocal}
               onChange={(e) => setExpiresAtLocal(e.target.value)}
               required
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <div>
@@ -275,7 +275,7 @@ const CreatePollModalBody: React.FC<Omit<CreatePollModalProps, 'isOpen'>> = ({
               max={1440}
               value={runoffMinutes}
               onChange={(e) => setRunoffMinutes(Number(e.target.value) || 30)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>

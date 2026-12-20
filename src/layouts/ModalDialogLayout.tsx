@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Modal } from '@/components/ui/Modal';
-import { AquaLogo } from '@/components/ui/AquaLogo';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 
 interface ModalDialogLayoutProps {
   title: string;
@@ -20,15 +20,9 @@ export function ModalDialogLayout({ title, description, children, beforeHeading,
     rawReturnTo && rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//') ? rawReturnTo : '/';
   return (
     <Modal labelledBy={`${id}-title`} describedBy={`${id}-description`} className={dialogClassName} onClose={() => navigate(closeTarget)}>
-      <div className="px-5 pb-5 pt-7 sm:px-8 sm:pb-6">
+      <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-7 sm:px-8 sm:pb-6">
         <div className="mb-5 flex justify-center">
-          <Link
-            to="/"
-            aria-label="ViGo — Trang chủ"
-            className="inline-flex min-h-[44px] items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marketing-accent focus-visible:ring-offset-2"
-          >
-            <AquaLogo className="h-8 sm:h-9 aspect-[779/248] transition-transform hover:scale-105" />
-          </Link>
+          <BrandLogo className="min-h-[44px]" />
         </div>
         {beforeHeading}
         <div className="mb-5 text-center">
@@ -36,9 +30,6 @@ export function ModalDialogLayout({ title, description, children, beforeHeading,
           <div id={`${id}-description`} className="mt-2 text-[13px] leading-5 text-text-secondary">{description}</div>
         </div>
         {children}
-        <p className="mt-3 text-center text-xs text-text-secondary">
-          Cùng nhau lên kế hoạch. An tâm mỗi hành trình.
-        </p>
       </div>
     </Modal>
   );

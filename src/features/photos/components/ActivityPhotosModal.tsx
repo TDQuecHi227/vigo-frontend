@@ -40,20 +40,20 @@ export default function ActivityPhotosModal({ tripId, itemId, activityTitle, day
   }
   return <Modal title="Ảnh của hoạt động" description={`${dayLabel ? `${dayLabel} · ` : ''}${activityTitle}`} maxWidth="xl" onClose={() => { if (!busy) onClose(); }}>
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2"><p aria-live="polite" className="text-sm font-semibold text-ink">{album.isPending ? 'Đang mở album…' : album.isError ? 'Album chưa khả dụng' : `${photos.length} ảnh`}</p><Button variant="secondary" size="sm" disabled={busy || album.isFetching} onClick={() => void refresh()} leftIcon={<RefreshCw size={14} className={album.isFetching ? 'animate-spin' : ''} />}>Làm mới album</Button></div>
-      {album.isPending ? <div role="status" aria-busy="true" className="grid animate-pulse grid-cols-2 gap-3 sm:grid-cols-4">{[0, 1, 2, 3].map((id) => <div key={id} className="aspect-square rounded-xl bg-aqua-mist" />)}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p aria-live="polite" className="text-sm font-semibold text-ink-primary">{album.isPending ? 'Đang mở album…' : album.isError ? 'Album chưa khả dụng' : `${photos.length} ảnh`}</p><Button variant="secondary" size="sm" disabled={busy || album.isFetching} onClick={() => void refresh()} leftIcon={<RefreshCw size={14} className={album.isFetching ? 'animate-spin' : ''} />}>Làm mới album</Button></div>
+      {album.isPending ? <div role="status" aria-busy="true" className="grid animate-pulse grid-cols-2 gap-3 sm:grid-cols-4">{[0, 1, 2, 3].map((id) => <div key={id} className="aspect-square rounded-xl bg-secondary-soft" />)}</div>
         : album.isError ? <PhotoError error={album.error} retry={() => void refresh()} />
         : <>
           {deleting && canDeletePhoto(role, user?.id, deleting) && <PhotoDeleteConfirmation photo={deleting} pending={remove.isPending} onConfirm={() => void confirmDelete()} onCancel={() => { setDeleteId(null); remove.reset(); }} />}
           {remove.isError && <PhotoError error={remove.error} />}
           {selected ? <PhotoViewer photos={photos} selectedId={selected.id} activityTitle={activityTitle} now={album.now} canDelete={canDeletePhoto(role, user?.id, selected)} onSelect={setSelectedId} onBack={back} onDelete={() => { setDeleteId(selected.id); remove.reset(); }} onRefresh={() => void refresh()} busy={busy || !!deleting} author={author} imageEpoch={imageEpoch} />
             : photos.length ? <PhotoGrid photos={photos} now={album.now} userId={user?.id} role={role} busy={busy || !!deleting} onView={setSelectedId} onDelete={(id) => { setDeleteId(id); remove.reset(); }} imageEpoch={imageEpoch} />
-            : <div className="rounded-2xl border border-dashed border-border-input bg-aqua-foam/50 px-4 py-8 text-center"><Camera size={30} className="mx-auto text-deep-teal" /><h3 className="mt-3 text-base font-bold text-ink">Chưa có ảnh cho hoạt động này</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-coastal-slate">{canUploadPhoto(role) ? 'Lưu lại một khoảnh khắc của nhóm bằng ảnh đầu tiên.' : 'Ảnh do các thành viên chia sẻ sẽ xuất hiện tại đây.'}</p></div>}
+            : <div className="rounded-2xl border border-dashed border-border-default bg-surface/50 px-4 py-8 text-center"><Camera size={30} className="mx-auto text-ink-primary" /><h3 className="mt-3 text-base font-bold text-ink-primary">Chưa có ảnh cho hoạt động này</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-secondary">{canUploadPhoto(role) ? 'Lưu lại một khoảnh khắc của nhóm bằng ảnh đầu tiên.' : 'Ảnh do các thành viên chia sẻ sẽ xuất hiện tại đây.'}</p></div>}
         </>}
       {!selected && canUploadPhoto(role) && <PhotoUploadForm key={`${tripId}:${itemId}:${user?.id}`} tripId={tripId} itemId={itemId} disabled={album.isPending || album.isError || !!deleting || remove.isPending} onBusyChange={setUploading} />}
-      {role === 'VIEWER' && <p className="rounded-xl bg-sand p-3 text-xs leading-6 text-coastal-slate">Bạn có quyền xem và tải ảnh. Bạn chỉ có thể xóa ảnh do chính mình tải lên.</p>}
-      <p className="text-[11px] leading-5 text-coastal-slate">Album được cập nhật khi đang mở. Liên kết ảnh sẽ được làm mới khi cần; nếu ảnh chưa hiển thị, hãy chọn “Làm mới album”.</p>
-      {busy && <p role="status" className="text-xs text-deep-teal">Đang xử lý ảnh. Vui lòng đợi trước khi đóng album.</p>}
+      {role === 'VIEWER' && <p className="rounded-xl bg-surface p-3 text-xs leading-6 text-ink-secondary">Bạn đang ở vai trò Người xem: bạn có thể xem và tải ảnh gốc, không thể tải lên hoặc xóa ảnh.</p>}
+      <p className="text-[11px] leading-5 text-ink-secondary">Album được cập nhật khi đang mở. Liên kết ảnh sẽ được làm mới khi cần; nếu ảnh chưa hiển thị, hãy chọn “Làm mới album”.</p>
+      {busy && <p role="status" className="text-xs text-ink-primary">Đang xử lý ảnh. Vui lòng đợi trước khi đóng album.</p>}
     </div>
   </Modal>;
 }

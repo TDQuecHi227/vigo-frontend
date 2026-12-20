@@ -124,7 +124,7 @@ export const FoodSuggestionsStrip: React.FC<FoodSuggestionsStripProps> = ({
               <button
                 type="button"
                 onClick={() => void refetch()}
-                className="inline-flex items-center gap-1 font-semibold text-deep-teal hover:text-deep-teal-hover cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 font-semibold text-ink-primary hover:text-primary-hover cursor-pointer shrink-0"
               >
                 <RotateCw className="h-3 w-3" />
                 <span>Thử lại</span>
@@ -188,7 +188,7 @@ export const FoodSuggestionsStrip: React.FC<FoodSuggestionsStripProps> = ({
                           {suggestion.name}
                         </span>
                         {(hasRating || distanceText) && (
-                          <span className="text-[10.5px] text-slate-500 truncate mt-0.5 flex items-center gap-1.5">
+                          <span className="text-[11px] text-slate-500 truncate mt-0.5 flex items-center gap-1.5">
                             {hasRating && (
                               <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
                                 <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
@@ -210,7 +210,7 @@ export const FoodSuggestionsStrip: React.FC<FoodSuggestionsStripProps> = ({
                         }}
                         aria-label={`Thêm ${suggestion.name} vào ${item.title}`}
                         title={`Thêm ${suggestion.name}`}
-                        className="mr-2.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-deep-teal hover:text-white text-slate-600 flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="mr-2.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-primary hover:text-white text-slate-600 flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isAttaching ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

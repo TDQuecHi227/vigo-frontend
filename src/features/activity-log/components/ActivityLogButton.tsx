@@ -17,7 +17,7 @@ function ActivityLogEntry({ tripId, tripName, members }: ActivityLogButtonProps)
         Nhật ký
       </Button>
       {open && (
-        <Suspense fallback={<Modal title="Nhật ký chuyến đi" onClose={() => setOpen(false)}><p role="status" className="text-sm text-coastal-slate">Đang mở nhật ký…</p></Modal>}>
+        <Suspense fallback={<Modal title="Nhật ký chuyến đi" onClose={() => setOpen(false)}><p role="status" className="text-sm text-ink-secondary">Đang mở nhật ký…</p></Modal>}>
           <ActivityLogModal tripId={tripId} tripName={tripName} members={members} onClose={() => setOpen(false)} />
         </Suspense>
       )}

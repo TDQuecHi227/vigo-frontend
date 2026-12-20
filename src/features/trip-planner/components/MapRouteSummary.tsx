@@ -23,7 +23,7 @@ export function MapRouteSummary({ scope, stops, route, loading, error, vehicle, 
         const from = stops.find((stop) => stop.item.id === leg.fromItemId);
         const to = stops.find((stop) => stop.item.id === leg.toItemId);
         return <li key={`${leg.fromItemId}-${leg.toItemId}`} className="flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 pt-2"><span className="min-w-0 flex-1 break-words leading-5 text-slate-600">{from?.place.name || 'Điểm đi'} → {to?.place.name || 'Điểm đến'}</span><span className="shrink-0 text-[11px] text-slate-500">{formatDistance(leg.distanceMeters)} · {formatDuration(leg.durationSeconds)}</span></li>;
-      })}</ol><p className="text-[10px] leading-5 text-slate-500">Ước tính từ Goong Maps. Google Maps sẽ tính lại tuyến khi mở liên kết.</p></>
+      })}</ol><p className="text-[11px] leading-5 text-slate-500">Ước tính từ Goong Maps. Google Maps sẽ tính lại tuyến khi mở liên kết.</p></>
       : <p className="leading-6 text-slate-500">Chưa có tuyến đường phù hợp.{onRetry && <button type="button" onClick={onRetry} className="ml-2 min-h-9 font-semibold text-orange-800 underline">Tính lại</button>}</p>}
     {scope === 'day' && stops.length >= 2 && !route?.polyline?.length && !loading && <p className="text-[11px] leading-5 text-slate-500">Nét đứt trên bản đồ chỉ nối thứ tự các điểm, không dùng để ước tính quãng đường hoặc thời gian.</p>}
   </section>;

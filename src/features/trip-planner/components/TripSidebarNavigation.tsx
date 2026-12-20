@@ -125,7 +125,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('explore-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'overview'
-                  ? 'bg-slate-900 text-white shadow-sm'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Khám phá"
@@ -147,7 +147,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                 >
                   <div
                     className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === 'community'
-                      ? 'bg-slate-900 scale-125'
+                      ? 'bg-primary scale-125'
                       : 'bg-slate-300 hover:bg-slate-500'
                       }`}
                   />
@@ -164,7 +164,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                 >
                   <div
                     className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === 'places'
-                      ? 'bg-slate-900 scale-125'
+                      ? 'bg-primary scale-125'
                       : 'bg-slate-300 hover:bg-slate-500'
                       }`}
                   />
@@ -183,7 +183,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   >
                     <div
                       className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === cl.id
-                        ? 'bg-slate-900 scale-125'
+                        ? 'bg-primary scale-125'
                         : 'bg-slate-300 hover:bg-slate-500'
                         }`}
                     />
@@ -203,7 +203,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('itinerary-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'itinerary'
-                  ? 'bg-slate-900 text-white shadow-sm'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Hành trình"
@@ -230,7 +230,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                         scrollToSection(`day-${day.id}`);
                       }}
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] transition-all cursor-pointer ${isSelected
-                        ? 'bg-slate-900 text-white font-bold shadow-sm'
+                        ? 'bg-primary text-white font-bold shadow-sm'
                         : 'bg-slate-100 border border-slate-200/60 text-slate-700 hover:bg-slate-200 hover:text-slate-900 font-medium'
                         }`}
                       title={dayLabel}
@@ -253,7 +253,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('budget-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'budget'
-                  ? 'bg-slate-900 text-white shadow-sm'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Ngân sách"
@@ -274,7 +274,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
               >
                 <div
                   className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === 'budget-detail'
-                    ? 'bg-slate-900 scale-125'
+                    ? 'bg-primary scale-125'
                     : 'bg-slate-300 hover:bg-slate-500'
                     }`}
                 />
@@ -302,29 +302,26 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             {/* Section 1: Khám phá */}
             <div className="space-y-1.5">
               <div
-                onClick={() => {
-                  setActiveSection('overview');
-                  setActiveSubItem('community');
-                  scrollToSection('explore-section');
-                  if (!isOverviewOpen) setIsOverviewOpen(true);
-                }}
-                className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 cursor-pointer transition-colors ${activeSection === 'overview'
-                  ? 'bg-slate-900 text-white'
+                className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 transition-colors ${activeSection === 'overview'
+                  ? 'bg-primary text-white'
                   : 'text-slate-900'
                   }`}
               >
                 <button
                   type="button"
+                  onClick={() => {
+                    setActiveSection('overview');
+                    setActiveSubItem('community');
+                    scrollToSection('explore-section');
+                    if (!isOverviewOpen) setIsOverviewOpen(true);
+                  }}
                   className="flex-1 py-1 text-left font-bold text-[16px] tracking-tight cursor-pointer whitespace-nowrap"
                 >
                   Khám phá
                 </button>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsOverviewOpen(!isOverviewOpen);
-                  }}
+                  onClick={() => setIsOverviewOpen(!isOverviewOpen)}
                   className={`p-1 rounded-lg cursor-pointer ${activeSection === 'overview' ? 'text-white' : 'text-slate-400'
                     }`}
                   title={isOverviewOpen ? 'Thu gọn Khám phá' : 'Mở rộng Khám phá'}
@@ -394,7 +391,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                             e.stopPropagation();
                             onDeleteCustomList(cl.id);
                           }}
-                          className="opacity-0 group-hover/item:opacity-100 p-0.5 text-slate-400 hover:text-red-500 rounded transition-all cursor-pointer shrink-0"
+                          className="opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100 sm:group-focus-within/item:opacity-100 p-0.5 text-slate-400 hover:text-red-500 rounded transition-all cursor-pointer shrink-0"
                           title={`Xóa ${cl.title}`}
                           aria-label={`Xóa ${cl.title}`}
                         >
@@ -407,7 +404,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                     <button
                       type="button"
                       onClick={onAddNewList}
-                      className="py-1 text-left text-[14px] font-semibold text-deep-teal hover:text-[#E55A00] flex items-center gap-1.5 cursor-pointer transition-colors pt-1 whitespace-nowrap"
+                      className="py-1 text-left text-[14px] font-semibold text-ink-primary hover:text-primary flex items-center gap-1.5 cursor-pointer transition-colors pt-1 whitespace-nowrap"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Danh sách mới</span>
@@ -420,29 +417,26 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             {/* Section 2: Hành trình */}
             <div className="space-y-1.5">
               <div
-                onClick={() => {
-                  setActiveSection('itinerary');
-                  setActiveSubItem(selectedDayId || days[0]?.id || 'day-1');
-                  scrollToSection('itinerary-section');
-                  if (!isItineraryOpen) setIsItineraryOpen(true);
-                }}
-                className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 cursor-pointer transition-colors ${activeSection === 'itinerary'
-                  ? 'bg-slate-900 text-white'
+                className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 transition-colors ${activeSection === 'itinerary'
+                  ? 'bg-primary text-white'
                   : 'text-slate-900'
                   }`}
               >
                 <button
                   type="button"
+                  onClick={() => {
+                    setActiveSection('itinerary');
+                    setActiveSubItem(selectedDayId || days[0]?.id || 'day-1');
+                    scrollToSection('itinerary-section');
+                    if (!isItineraryOpen) setIsItineraryOpen(true);
+                  }}
                   className="flex-1 py-1 text-left font-bold text-[16px] tracking-tight cursor-pointer whitespace-nowrap"
                 >
                   Hành trình
                 </button>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsItineraryOpen(!isItineraryOpen);
-                  }}
+                  onClick={() => setIsItineraryOpen(!isItineraryOpen)}
                   className={`p-1 rounded-lg cursor-pointer ${activeSection === 'itinerary' ? 'text-white' : 'text-slate-400'
                     }`}
                   title={isItineraryOpen ? 'Thu gọn Hành trình' : 'Mở rộng Hành trình'}
@@ -486,29 +480,26 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             {/* Section 3: Ngân sách */}
             <div className="space-y-1.5">
               <div
-                onClick={() => {
-                  setActiveSection('budget');
-                  setActiveSubItem('budget-detail');
-                  scrollToSection('budget-section');
-                  if (!isBudgetOpen) setIsBudgetOpen(true);
-                }}
-                className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 cursor-pointer transition-colors ${activeSection === 'budget'
-                  ? 'bg-slate-900 text-white'
+                className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 transition-colors ${activeSection === 'budget'
+                  ? 'bg-primary text-white'
                   : 'text-slate-900'
                   }`}
               >
                 <button
                   type="button"
+                  onClick={() => {
+                    setActiveSection('budget');
+                    setActiveSubItem('budget-detail');
+                    scrollToSection('budget-section');
+                    if (!isBudgetOpen) setIsBudgetOpen(true);
+                  }}
                   className="flex-1 py-1 text-left font-bold text-[16px] tracking-tight cursor-pointer whitespace-nowrap"
                 >
                   Ngân sách
                 </button>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsBudgetOpen(!isBudgetOpen);
-                  }}
+                  onClick={() => setIsBudgetOpen(!isBudgetOpen)}
                   className={`p-1 rounded-lg cursor-pointer ${activeSection === 'budget' ? 'text-white' : 'text-slate-400'
                     }`}
                   title={isBudgetOpen ? 'Thu gọn Ngân sách' : 'Mở rộng Ngân sách'}
@@ -532,7 +523,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                       scrollToSection('budget-section');
                     }}
                     className={`py-1 text-left cursor-pointer transition-colors whitespace-nowrap block ${activeSubItem === 'budget-detail'
-                        ? 'font-bold text-deep-teal'
+                        ? 'font-bold text-ink-primary'
                         : 'font-normal text-slate-500 hover:text-slate-800'
                       }`}
                   >

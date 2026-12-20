@@ -67,7 +67,7 @@ export function useUpdateTrip() {
     },
     onError: (error: Error) => {
       toast.error('Lỗi khi cập nhật chuyến đi', {
-        description: error.message,
+        description: getTripErrorMessage(error),
       });
     },
   });
@@ -78,13 +78,18 @@ export function useDeleteTrip() {
 
   return useMutation({
     mutationFn: (tripId: string) => tripApi.deleteTrip(tripId),
-    onSuccess: () => {
+    onSuccess: (_, tripId) => {
+      queryClient.removeQueries({ queryKey: TRIP_KEYS.detail(tripId) });
+      queryClient.removeQueries({ queryKey: ['itinerary-route', tripId] });
+      queryClient.removeQueries({ queryKey: ['finance', tripId] });
+      queryClient.removeQueries({ queryKey: ['photos', tripId] });
+      queryClient.removeQueries({ queryKey: ['activity-logs', tripId] });
       queryClient.invalidateQueries({ queryKey: TRIP_KEYS.all });
       toast.success('Đã xóa chuyến đi thành công');
     },
     onError: (error: Error) => {
       toast.error('Không thể xóa chuyến đi', {
-        description: error.message,
+        description: getTripErrorMessage(error),
       });
     },
   });
@@ -117,7 +122,7 @@ export function useUpdateMemberRole() {
     },
     onError: (error: Error) => {
       toast.error('Không thể cập nhật vai trò', {
-        description: error.message,
+        description: getTripErrorMessage(error),
       });
     },
   });
@@ -136,7 +141,7 @@ export function useRemoveMember() {
     },
     onError: (error: Error) => {
       toast.error('Không thể xóa thành viên', {
-        description: error.message,
+        description: getTripErrorMessage(error),
       });
     },
   });
@@ -146,14 +151,16 @@ export function useLeaveTrip() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (tripId: string) => tripApi.leaveTrip(tripId),
+    mutationFn: ({ tripId, successorUserId }: { tripId: string; successorUserId?: string }) =>
+      tripApi.leaveTrip(tripId, successorUserId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TRIP_KEYS.all });
       toast.success('Đã rời khỏi chuyến đi');
     },
-    onError: (error: Error) => {
+    onError: (error, { tripId }) => {
+      void queryClient.invalidateQueries({ queryKey: TRIP_KEYS.members(tripId) });
       toast.error('Không thể rời chuyến đi', {
-        description: error.message,
+        description: getTripErrorMessage(error),
       });
     },
   });
@@ -182,9 +189,11 @@ export function useCreateTripInvitation() {
       queryClient.invalidateQueries({ queryKey: TRIP_KEYS.invitations(variables.tripId) });
       toast.success('Tạo lời mời tham gia thành công!');
     },
-    onError: (error: Error) => {
+    onError: (error: Error, variables) => {
+      void queryClient.invalidateQueries({ queryKey: TRIP_KEYS.members(variables.tripId) });
+      void queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(variables.tripId) });
       toast.error('Không thể tạo lời mời', {
-        description: error.message,
+        description: getTripErrorMessage(error),
       });
     },
   });
@@ -208,9 +217,10 @@ export function useAcceptInvitation() {
       queryClient.invalidateQueries({ queryKey: TRIP_KEYS.all });
       queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(res.tripId) });
     },
-    onError: (error: Error) => {
+    onError: (error: Error, token) => {
+      void queryClient.invalidateQueries({ queryKey: ['trip-invitation-preview', token] });
       toast.error('Không thể tham gia chuyến đi', {
-        description: error.message,
+        description: getTripErrorMessage(error),
       });
     },
   });

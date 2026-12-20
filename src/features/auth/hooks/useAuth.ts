@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { env } from '@/config/env';
 import { authApi } from '../api/authApi';
 import { useAuthStore } from '../stores/authStore';
+import { useEmailVerificationStore } from '../stores/emailVerificationStore';
 import type { LoginValues, RegisterValues } from '../schemas/auth.schemas';
 import type { AuthSession } from '../types/auth.types';
 
@@ -44,9 +45,17 @@ export function useLogin() {
 }
 
 export function useRegister() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const requestAccepted = useEmailVerificationStore(state => state.requestAccepted);
   return useMutation({
     mutationFn: async ({ displayName, email, password }: RegisterValues) => {
-      if (!env.ENABLE_MOCK) await authApi.register({ displayName, email, password });
+      if (env.ENABLE_MOCK) return null;
+      return authApi.register({ displayName, email, password });
+    },
+    onSuccess: (user, values) => {
+      requestAccepted(user?.email || values.email);
+      navigate({ pathname: '/verify-email', search: location.search }, { replace: true, state: location.state });
     },
   });
 }

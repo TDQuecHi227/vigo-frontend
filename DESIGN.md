@@ -1,9 +1,9 @@
 # ViGo Design System & UI Specifications
 
-> **Source**: Extracted directly from the Stitch Project `ViGo` (`projects/12662406915025948622`).  
+> **Source**: Extracted from Stitch Project `ViGo` (`projects/12662406915025948622`) & synchronized with `src/index.css` Tailwind v4 `@theme` tokens.  
 > **Design Theme**: *Collaborative Travel Canvas*  
 > **Platform Target**: React + TypeScript + Vite (Desktop First, Responsive)  
-> **Architecture Status**: Confirmed & Aligned with User Decisions (2026-10-30)
+> **Architecture Status**: Confirmed & Aligned with User Decisions (Updated 2026-12-07)
 
 ---
 
@@ -15,63 +15,57 @@
 * **Language & Localization**: **100% Tiếng Việt** across all interfaces, landing pages, modals, and workspaces.
 * **Aesthetic**: Modern Productive Minimalism with Tactile Micro-interactions.
 * **Canvas-Centric Workspaces**: High-density 3-pane architecture prioritizing content clarity, real-time group consensus, and drag-and-drop mechanics.
-* **Oceanic Balance**: Saturated deep teal anchors primary schedule routes, while vivid coral and warm amber accents draw attention to live voting states, consensus thresholds, and collaborative cues.
-* **Micro-Precision Finishes**: 1px subtle hairline boundaries (`#E2E8F0`), floating frosted headers, low-profile reaction dock pills, and vibrant user avatar presence markers.
+* **Warm Coral & Teal Balance**: Saturated coral-red (`#FF5A5F`) anchors primary CTAs, brand focus, and active states; deep teal (`#00A699`) grounds timeline routes, map pins, and group consensus; vivid orange (`#FC642D`) highlights key badges and attention cues.
+* **Micro-Precision Finishes**: 1px subtle hairline boundaries (`#EBEBEB` / `#DDDDDD`), floating frosted headers, low-profile reaction dock pills, and vibrant user avatar presence markers.
 
 ---
 
-## 2. Color Palette & Design Tokens
+## 2. Color Palette & Design Tokens (Light Mode — `src/index.css`)
 
-### Primary Palette (Navigation, Routes & Primary Focus)
+All design tokens are defined as CSS custom properties in `:root` and exposed to Tailwind v4 via `@theme inline` in `src/index.css`.
+
+### Brand Palette (Primary, Secondary & Accent)
+| CSS Variable | Tailwind v4 Token | Hex Code | Usage |
+|---|---|---|---|
+| `--color-primary` | `primary` | `#FF5A5F` | Primary brand color, main CTAs, active states, primary focus |
+| `--color-primary-hover` | `primary-hover` | `#D9363E` | Hover state for primary buttons and actions |
+| `--color-primary-active` | `primary-active` | `#B8252D` | Active/pressed state for primary actions |
+| `--color-primary-soft` | `primary-soft` | `#FFF0F1` | Soft coral background tints, active pill highlights |
+| `--color-secondary` | `secondary` | `#00A699` | Timeline pin markers, route lines, map overlays, consensus actions |
+| `--color-secondary-hover` | `secondary-hover` | `#007A70` | Hover state for secondary teal actions |
+| `--color-secondary-soft` | `secondary-soft` | `#E6F7F6` | Soft teal background badges, Smart Dropzone active highlights |
+| `--color-accent` | `accent` | `#FC642D` | Highlight badges, live attention cues, featured callouts |
+
+### Auth & Social Utility Colors (Stitch Auth Standard)
 | Token Name | Hex Code | Usage |
 |---|---|---|
-| `primary` | `#0D9488` (Teal-600) / `#00685F` | Primary brand color, timeline pin markers, route lines, active accents |
-| `primary-container` | `#008378` | Elevated primary containers |
-| `primary-hover` | `#0F766E` (Teal-700) | Hover state for teal actions |
-| `brand-teal-light` | `#CCFBF1` (Teal-100) | Soft teal background badges, dropzone active highlights |
-| `brand-teal-dark` | `#0F766E` (Teal-800) | Dark teal typography and high-contrast labels |
-
-### Secondary & Action Palette (Voting, Urgency & Attention)
-| Token Name | Hex Code | Usage |
-|---|---|---|
-| `secondary` | `#FF6B4A` / `#AE3115` | Urgent group consensus triggers, poll highlights, live map pins |
-| `cta-orange` | `#E5750E` | High-impact CTA buttons (e.g., "Tham gia chuyến đi", "Đăng nhập") |
-| `cta-hover` | `#C2410C` | Hover state for CTA buttons |
-| `secondary-container`| `#FD6A49` | Secondary container fill |
-| `secondary-fixed` | `#FFDAD2` | Muted coral badges |
-
-### Tertiary & Utility Palette (Transit, Tickets & Blue Accents)
-| Token Name | Hex Code | Usage |
-|---|---|---|
-| `tertiary` | `#0284C7` (Sky-600) / `#006194` | Transit indicators, flight tickets, map overlays |
-| `link-blue` | `#1E6FD9` | Text links ("Quên mật khẩu", "Đăng ký"), focus rings, form icons |
-| `tertiary-tint` | `#E4F1FD` / `#E0F2FE` | Informational chips, security tag backgrounds, icon circle backdrops |
+| `auth-link-blue` | `#1E6FD9` | Auth modal submit button text, Auth links ("Quên mật khẩu", "Đăng ký"), Auth focus rings |
 | `fb-blue` | `#1877F2` | Social login button (Facebook) |
 
 ### Neutrals, Canvas & Surfaces
-| Token Name | Hex Code | Usage |
-|---|---|---|
-| `canvas-bg` | `#F8FAFC` (Slate-50) | Foundational app workspace canvas, prevents eye fatigue |
-| `surface-card` | `#FFFFFF` | Primary card surfaces, modals, popovers, dropdowns |
-| `surface-muted` | `#F1F5F9` (Slate-100) | Segmented control wells, input field backgrounds, info panels |
-| `border-subtle` | `#E2E8F0` (Slate-200) | Standard 1px card and container structural borders |
-| `hairline` | `#E5E7EB` (Gray-200) | Subtle inner dividers, hairline section separators |
-| `backdrop-dim` | `rgba(17, 17, 17, 0.65)` | Full-viewport backdrop for centered dialog modals |
+| CSS Variable | Tailwind v4 Token | Hex Code | Usage |
+|---|---|---|---|
+| `--bg-page` | `page` (`bg-page`) | `#FFFFFF` | Foundational app page canvas background |
+| `--bg-surface` | `surface` (`bg-surface`) | `#F7F7F7` | Secondary workspace surface, segmented control wells, input field backgrounds, info panels |
+| `--bg-card` | `card` (`bg-card`) | `#FFFFFF` | Primary card surfaces, modals, popovers, dropdowns |
+| `--border-default` | `border-default` | `#DDDDDD` | Standard 1px card, input, and container structural borders |
+| `--border-subtle` | `border-subtle` | `#EBEBEB` | Subtle inner dividers, hairline section separators |
+| `backdrop-dim` | — | `rgba(17, 17, 17, 0.65)` | Full-viewport backdrop for centered dialog modals |
 
 ### Typography Colors
-| Token Name | Hex Code | Usage |
-|---|---|---|
-| `text-primary` | `#0F172A` (Slate-900) | Primary headlines, titles, active button text |
-| `text-body` | `#334155` (Slate-700) | Body copy, readable article paragraphs |
-| `text-secondary`| `#64748B` (Slate-500) | Secondary metadata, timestamps, subtitles, inactive states |
-| `placeholder` | `#94A3B8` (Slate-400) | Input field placeholder text |
+| CSS Variable | Tailwind v4 Token | Hex Code | Usage |
+|---|---|---|---|
+| `--text-primary` | `ink-primary` (`text-ink-primary`) | `#222222` | Primary headlines, titles, body copy, active button text |
+| `--text-secondary` | `ink-secondary` (`text-ink-secondary`) | `#717171` | Secondary metadata, timestamps, subtitles, inactive states |
+| `--text-muted` | `ink-muted` (`text-ink-muted`) | `#B0B0B0` | Input field placeholder text, disabled/muted labels |
 
-### Status & Consensus Colors
-| State | Text Color | Surface Color | Border Color | Usage |
+### Semantic & Consensus Colors
+| State | Text / Icon (`--status-*`) | Surface (`--status-*-bg`) | Tailwind v4 Tokens | Usage |
 |---|---|---|---|---|
-| **Consensus Reached / Success** | `#047857` / `#059669` | `#ECFDF5` | `#A7F3D0` | Approved votes, completed items, verified badge |
-| **Voting In-Progress / Warning** | `#B45309` / `#F59E0B` | `#FFFBEB` | `#FDE68A` | Active voting progress, pending tasks |
-| **Danger / Error** | `#BA1A1A` / `#F43F5E` | `#FFDAD6` | `#FECDD3` | Destructive actions, validation error states |
+| **Consensus Reached / Success** | `#1E8E3E` | `#E8F5E9` | `success` / `success-bg` | Approved votes, completed items, verified badge |
+| **Voting In-Progress / Warning** | `#B26A00` | `#FFF4E5` | `warning` / `warning-bg` | Active voting progress, pending tasks |
+| **Danger / Error** | `#C13515` | `#FDECEA` | `error` / `error-bg` | Destructive actions, validation error states |
+| **Informational / Transit** | `#1A73E8` | `#E8F0FE` | `info` / `info-bg` | Informational chips, security tag backgrounds, transit notices |
 
 ---
 
@@ -141,11 +135,11 @@ The spatial system is based on an **8px base grid** with **4px micro-increments*
 * `rounded-full`: `9999px` — CTA buttons, avatar rings, category filter pills, reaction docks.
 
 ### Elevation & Shadows
-* **Level 0 (Base Canvas)**: Flat `#F8FAFC`, no shadow.
-* **Level 1 (Resting Cards)**: `box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05)` paired with `1px solid #E2E8F0`.
-* **Level 2 (Hover & Active Dragging)**: `box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04)` with scale `1.01`–`1.02`.
-* **Level 3 (Modal Card Dialogs)**: `box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25)` over a dimmed backdrop.
-* **Floating Headers & Reaction Docks**: `backdrop-filter: blur(8px)` with `background: rgba(255, 255, 255, 0.95)` and `border: 1px solid #E2E8F0`.
+* **Level 0 (Base Canvas)**: Flat `#FFFFFF` (`bg-page`) or `#F7F7F7` (`bg-surface`), no shadow.
+* **Level 1 (Resting Cards)**: `box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05)` paired with `1px solid #DDDDDD` (`border-border-default`).
+* **Level 2 (Hover & Active Dragging)**: `box-shadow: 0 10px 15px -3px rgba(34, 34, 34, 0.08), 0 4px 6px -4px rgba(34, 34, 34, 0.04)` with scale `1.01`–`1.02`.
+* **Level 3 (Modal Card Dialogs)**: `box-shadow: 0 10px 25px -5px rgba(34, 34, 34, 0.25)` over a dimmed backdrop.
+* **Floating Headers & Reaction Docks**: `backdrop-filter: blur(8px)` with `background: rgba(255, 255, 255, 0.95)` and `border: 1px solid #EBEBEB` (`border-border-subtle`).
 
 ---
 
@@ -153,16 +147,16 @@ The spatial system is based on an **8px base grid** with **4px micro-increments*
 
 ### A. Buttons & CTAs
 1. **Primary Full-Pill CTA (Workspace & General Actions)**:
-   * **Color**: Solid Orange `#E5750E` (Hover: `#C2410C`), Text `#FFFFFF`, font `16px` Bold.
+   * **Color**: Solid Primary Hover `#D9363E` (`bg-primary-hover`, Hover/Active: `#B8252D` `hover:bg-primary-active`, Brand focus/accent: `#FF5A5F` `primary`), Text `#FFFFFF` (WCAG AA `>= 4.5:1`), font `16px` Bold.
    * **Application**: Applied to primary marketing & workspace conversions:
      * Landing page hero CTAs ("Bắt đầu chuyến đi ngay", "Khám phá ngay")
      * Trip invitation action ("Tham gia chuyến đi")
      * Planner commitment ("Chuyển vào lịch trình")
    * **Dimensions**: Height `56px`, `rounded-full`, full-width or auto with `px-8`.
    * **Interaction**: `active:scale-[0.98]`, transition duration `200ms`.
-2. **Authentication Submit Buttons (Auth Modals Standard - Giữ nguyên thiết kế gốc)**:
+2. **Authentication Submit Buttons (Auth Modals Standard - Giữ nguyên thiết kế gốc Stitch)**:
    * **Visual Style**: Nền trắng (`#FFFFFF`) kết hợp chữ xanh đậm (`#1E6FD9`), `rounded-full`, không viền hoặc viền cực mỏng.
-   * **Hover State**: `hover:bg-slate-50` hoặc `hover:bg-[#F1F5F9]`.
+   * **Hover State**: `hover:bg-slate-50` hoặc `hover:bg-[#F7F7F7]` (`hover:bg-surface`).
    * **Typography**: Font `16px` Bold, căn giữa.
    * **Dimensions**: Height `56px` (`h-[56px]`), `w-full`.
    * **Focus & Active**: `focus:ring-2 focus:ring-[#1E6FD9] focus:ring-offset-2`, `active:scale-[0.99]`.
@@ -173,39 +167,39 @@ The spatial system is based on an **8px base grid** with **4px micro-increments*
      * Modal Đặt lại mật khẩu (Bước 2): Nút **"Cập nhật mật khẩu"**
      * Modal Đặt lại mật khẩu thành công (Bước 3): Nút **"Quay lại đăng nhập"**
 3. **Social Login Buttons**:
-   * Dimensions: Height `52px`, `rounded-full`, border `1px solid #E2E8F0`, background `#FFFFFF`.
-   * Layout: Leading brand icon (Google SVG, Facebook `#1877F2`, Apple) + centered text `14px` Medium `#0F172A`.
+   * Dimensions: Height `52px`, `rounded-full`, border `1px solid #DDDDDD` (`border-border-default`), background `#FFFFFF` (`bg-card`).
+   * Layout: Leading brand icon (Google SVG, Facebook `#1877F2`, Apple) + centered text `14px` Medium `#222222` (`text-ink-primary`).
 4. **Dual Vote Action Buttons** (inside poll cards):
-   * **Đồng ý (Agree)**: Height `40px`, `rounded-lg`, background `#059669` or `#0D9488`, white text, check icon, live vote count badge.
-   * **Bỏ qua (Pass)**: Height `40px`, `rounded-lg`, background `#F1F5F9`, text `#334155`, hover `bg-slate-200`.
+   * **Đồng ý (Agree)**: Height `40px`, `rounded-lg`, background `#00A699` (`bg-secondary`, Hover: `#007A70` `hover:bg-secondary-hover`), white text, check icon, live vote count badge.
+   * **Bỏ qua (Pass)**: Height `40px`, `rounded-lg`, background `#F7F7F7` (`bg-surface`), text `#222222` (`text-ink-primary`), hover `bg-[#EBEBEB]`.
 
 ### B. Input Fields & Form Controls
 1. **Standard Form Input**:
-   * Dimensions: Height `52px`, `rounded-[12px]`, background `#F1F5F9`.
-   * Border: `1px solid #E2E8F0`, transitions to focus ring `ring-2 ring-[#1E6FD9]` on focus.
-   * Typography: `14px` Regular text `#0F172A`, placeholder `#94A3B8`.
+   * Dimensions: Height `52px`, `rounded-[12px]`, background `#F7F7F7` (`bg-surface`).
+   * Border: `1px solid #DDDDDD` (`border-border-default`), transitions to focus ring `ring-2 ring-[#FF5A5F]` (`ring-primary`) on focus (Auth modals retain `ring-2 ring-[#1E6FD9]`).
+   * Typography: `14px` Regular text `#222222` (`text-ink-primary`), placeholder `#B0B0B0` (`text-ink-muted`).
    * Affordances: Leading icon (Material Symbols `mail`, `lock`, `person`) and trailing password visibility toggle (`visibility` / `visibility_off`).
 2. **6-Digit OTP Verification Row**:
    * 6 individual square inputs (`w-12 h-12` or `w-14 h-14`), `rounded-[12px]`, centered text `20px` Bold, automatic cursor jump.
 3. **Global Omnibox Search Bar**:
-   * Height `44px`, `rounded-[12px]`, background `#F8FAFC`, inset search icon, keyboard shortcut badge (`⌘K`), and live autocomplete flyout dropdown.
+   * Height `44px`, `rounded-[12px]`, background `#F7F7F7` (`bg-surface`), inset search icon, keyboard shortcut badge (`⌘K`), and live autocomplete flyout dropdown.
 
 ### C. Cards & Timeline Modules
 1. **Sequenced Itinerary Place Item**:
-   * White `#FFFFFF` card, `rounded-[16px]`, `border: 1px solid #E2E8F0`, padding `16px`.
-   * Contains numbered sequence pin (`#0D9488` badge), time slot chip (`08:30 - 10:00`), place title, web snippet metadata, thumbnail image, and drag-and-drop handle.
+   * White `#FFFFFF` (`bg-card`) card, `rounded-[16px]`, `border: 1px solid #DDDDDD` (`border-border-default`), padding `16px`.
+   * Contains numbered sequence pin (`#00A699` / `bg-secondary` badge), time slot chip (`08:30 - 10:00`), place title, web snippet metadata, thumbnail image, and drag-and-drop handle.
 2. **Floating Reaction Dock**:
    * Centered horizontally over the card's bottom boundary (`-mb-6 z-10`).
-   * Pill surface: `bg-white`, `border: 1px solid #E2E8F0`, `shadow-sm`, `rounded-full`, padding `4px 12px`.
+   * Pill surface: `bg-card` (`#FFFFFF`), `border: 1px solid #EBEBEB` (`border-border-subtle`), `shadow-sm`, `rounded-full`, padding `4px 12px`.
    * Emoji triggers: `👍`, `👎`, `❤️`, `😊` with active counters.
 
 ### D. Multiplayer & Collaboration Modules
 1. **Smart Dropzone**:
-   * Visual style: `2px dashed rgba(20, 184, 166, 0.4)` over a faint teal tint `rgba(240, 253, 250, 0.4)`, `rounded-[16px]`, min-height `120px`.
-   * Content: Upload/drop icon in teal, title "Kéo địa điểm đề xuất vào đây để biểu quyết", subtitle explaining group poll mechanics.
+   * Visual style: `2px dashed rgba(0, 166, 153, 0.45)` over a soft teal tint `#E6F7F6` (`bg-secondary-soft/60`), `rounded-[16px]`, min-height `120px`.
+   * Content: Upload/drop icon in secondary teal (`#00A699`), title "Kéo địa điểm đề xuất vào đây để biểu quyết", subtitle explaining group poll mechanics.
 2. **Active Voting Comparison Card**:
    * Structured container presenting 1 to 3 candidate options.
-   * Includes proposer badge, timestamp, proportional progress bar (`75% Đồng ý`), stacked micro voter avatars (`20px` circle with 2px border), and vote action buttons.
+   * Includes proposer badge (`#FC642D` / `bg-accent` or `#FFF0F1` / `bg-primary-soft` highlight), timestamp, proportional progress bar (`75% Đồng ý` in `#00A699`), stacked micro voter avatars (`20px` circle with 2px border), and vote action buttons.
 3. **Presence Avatar Stack**:
    * Circular avatars (`32px` or `28px`) with `2px solid #FFFFFF` ring buffer and overlapping negative margin (`-space-x-2`).
    * Real-time indicator: Outer border or corner dot colored according to collaborator presence state.
@@ -238,24 +232,26 @@ The following discrepancies identified from Stitch have been reviewed and **conf
    * **Resolution**: Unified strictly to **ViGo**. The marketing landing page (previously titled "Wanderly" in Stitch) is updated to **ViGo**.
 2. **Button Styling Rules (Resolved)**:
    * **Authentication Modals**: Giữ nguyên 100% thiết kế gốc của Stitch với **nút nền trắng (`#FFFFFF`) và chữ màu xanh đậm (`#1E6FD9`)**, chiều cao `56px`, bo tròn `rounded-full`, hiệu ứng hover `hover:bg-slate-50`.
-   * **Workspace & Landing Page CTAs**: Sử dụng nút màu **Cam (`#E5750E`)** (chữ trắng `#FFFFFF`, hover `#C2410C`) cho các nút chuyển đổi chính như "Bắt đầu ngay", "Tham gia chuyến đi", "Chuyển vào lịch trình".
+   * **Workspace & Landing Page CTAs**: Sử dụng màu **Primary Coral-Red (`#D9363E`)** (`bg-primary-hover`, chữ trắng `#FFFFFF`, hover `#B8252D` — đạt chuẩn WCAG AA `>= 4.5:1`, giữ `#FF5A5F` `primary` cho focus ring và điểm nhấn thương hiệu) cho các nút chuyển đổi chính như "Tạo chuyến đi ngay", "Bắt đầu ngay →", "Tham gia chuyến đi", "Chuyển vào lịch trình".
+   * **Secondary / Consensus Actions**: Sử dụng màu **Secondary Teal (`#00A699`)** (`bg-secondary`, hover `#007A70`) cho timeline, bản đồ và biểu quyết đồng thuận ("Đồng ý").
+   * **Highlight / Accent Cues**: Sử dụng màu **Accent Orange (`#FC642D`)** (`bg-accent` / `text-accent`) cho badge và các điểm nhấn nổi bật.
 3. **Language & Localization (Resolved)**:
    * **Resolution**: **100% Tiếng Việt** across the entire application, including the marketing landing page, dashboard, planner, invitation flows, and modals.
 4. **Interactive Map Provider (Resolved)**:
-   * **Resolution**: Integrated with **Google Maps JavaScript API** to leverage comprehensive place data and routing within Vietnam.
+   * **Resolution**: Integrated with **Leaflet** (paired with Geoapify/map tiles in `InteractiveMapPreview.tsx`, aligned with `PRODUCT.md`) for route visualization and place pin rendering within Vietnam.
 5. **Token Naming Conventions**:
-   * **Resolution**: Standardized on semantic Tailwind CSS classes referencing the core palette (`brand-teal: #0D9488`, `cta-orange: #E5750E`, `canvas-bg: #F8FAFC`, `border-subtle: #E2E8F0`).
+   * **Resolution**: Standardized on Tailwind v4 `@theme inline` tokens in `src/index.css` (`primary: #FF5A5F`, `secondary: #00A699`, `accent: #FC642D`, `bg-page: #FFFFFF`, `bg-surface: #F7F7F7`, `bg-card: #FFFFFF`, `border-default: #DDDDDD`, `border-subtle: #EBEBEB`, `ink-primary: #222222`, `ink-secondary: #717171`, `ink-muted: #B0B0B0`).
 
 ---
 
 ## 9. Remaining Unspecified Design Information
 
-The following items remain unspecified in the current Stitch designs and should follow standard modern web conventions:
+The following items remain unspecified in the active Light-mode Stitch specification and should follow standard modern web conventions:
 
 1. **Dark Mode Theme**:
-   * The Stitch design system declares `colorMode: LIGHT`. No dark mode color mapping or dark palette tokens are specified.
+   * `DESIGN.md` specifies Light Mode as the primary documented theme (`colorMode: LIGHT`). However, Dark Mode CSS variables (`.dark, [data-theme="dark"]`) are already defined in `src/index.css` for future reference and implementation.
 2. **Form Validation Error States**:
-   * Explicit inline error message styling (e.g., "Email không đúng định dạng", "Mật khẩu không khớp") is unspecified beyond general red tokens (`#BA1A1A` / `#FFDAD6`).
+   * Explicit inline error message styling (e.g., "Email không đúng định dạng", "Mật khẩu không khớp") is unspecified beyond general semantic error tokens (`--status-error: #C13515` / `--status-error-bg: #FDECEA`).
 3. **Mobile Responsive Planner Interactions**:
    * The full 3-pane collaborative drag-and-drop workspace is defined only at desktop resolution (`2560 × 2048`). The mobile layout for reordering timeline cards and dragging to dropzones is unspecified.
 4. **Budgeting Section Full View**:
