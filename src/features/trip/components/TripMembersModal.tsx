@@ -14,20 +14,21 @@ import { useAuthStore } from '@/features/auth/stores/authStore';
 import { MAX_TRIP_MEMBERS, resolveTripPermissions } from '../utils/tripPermissions';
 import type { TripRole } from '../types/trip.types';
 import {
-  Users,
-  Crown,
-  UserCheck,
-  Eye,
-  Trash2,
-  LogOut,
-  Copy,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Crown,
+  Eye,
+  Flag,
+  Link2,
+  Loader2,
+  LogOut,
   Mail,
   Send,
-  Loader2,
   Shield,
-  UserPlus,
-  Flag,
+  UserCheck,
+  UserCog,
+  X,
 } from 'lucide-react';
 import { ReportModal } from '@/features/moderation/components/ReportModal';
 import { toast } from 'sonner';
@@ -45,7 +46,6 @@ export function TripMembersModal({
   isOpen,
   onClose,
   onTripLeft,
-  initialTab = 'members',
 }: TripMembersModalProps) {
   const { data: members = [], isLoading } = useTripMembers(tripId);
   const { mutate: updateRole, isPending: isUpdatingRole } = useUpdateMemberRole();
@@ -57,13 +57,12 @@ export function TripMembersModal({
 
   const currentUser = useAuthStore((state) => state.user);
 
-  // Invitation Form States
+  // Shared permission toggle ("Có thể chỉnh sửa" | "Chỉ xem")
+  const [selectedRole, setSelectedRole] = useState<'MEMBER' | 'VIEWER'>('MEMBER');
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<TripRole>('MEMBER');
-  const [linkRole, setLinkRole] = useState<'MEMBER' | 'VIEWER'>('MEMBER');
   const [generatedInviteUrl, setGeneratedInviteUrl] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<'members' | 'invite'>(initialTab);
+  const [isManageOpen, setIsManageOpen] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState<{
     userId: string;
     name: string;
@@ -80,7 +79,17 @@ export function TripMembersModal({
   const isOrganizer = permissions.isOrganizer;
   const canInvite = permissions.canInvite;
   const isGroupFull = members.length >= MAX_TRIP_MEMBERS;
-  const effectiveTab = canInvite ? activeTab : 'members';
+  const displayedMembers = isOrganizer
+    ? members.filter((m) => m.userId !== currentUser?.id)
+    : members;
+  const showMembersList = !canInvite || (isOrganizer && isManageOpen);
+
+  const handleSelectPermission = (role: 'MEMBER' | 'VIEWER') => {
+    if (role === selectedRole) return;
+    setSelectedRole(role);
+    setGeneratedInviteUrl(null);
+    setIsCopied(false);
+  };
 
   const handleCreateAndCopyLink = () => {
     if (!canInvite) return;
@@ -101,7 +110,7 @@ export function TripMembersModal({
         tripId,
         data: {
           type: 'LINK',
-          role: linkRole,
+          role: selectedRole,
         },
       },
       {
@@ -136,13 +145,13 @@ export function TripMembersModal({
         data: {
           type: 'EMAIL',
           email: inviteEmail.trim(),
-          role: inviteRole,
+          role: selectedRole,
         },
       },
       {
         onSuccess: () => {
           setInviteEmail('');
-          setActiveTab('members');
+          setIsManageOpen(true);
         },
       }
     );
@@ -217,154 +226,171 @@ export function TripMembersModal({
     <Modal
       isOpen={isOpen}
       onClose={closeMembersModal}
-      maxWidth="lg"
+      maxWidth="md"
       title={
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-secondary-soft border border-primary-soft flex items-center justify-center text-ink-primary">
-            <Users className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="block text-lg font-bold text-ink-primary leading-snug">
-              Thành Viên Chuyến Đi
-            </span>
-            <p className="text-xs text-slate-500 font-normal">
-              Quản lý danh sách thành viên và phân quyền cộng tác ({members.length}/{MAX_TRIP_MEMBERS} người)
-            </p>
-          </div>
+        <div className="text-center pl-8">
+          <span className="text-lg font-bold text-ink-primary">
+            {canInvite ? 'Mời bạn đồng hành' : 'Thành viên chuyến đi'}
+          </span>
         </div>
       }
     >
-      <div className="space-y-5 pt-1">
-        {/* Navigation Tabs */}
-        <div className="flex items-center border-b border-slate-200">
-          <button
-            type="button"
-            onClick={() => setActiveTab('members')}
-            className={`pb-2.5 px-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
-              effectiveTab === 'members'
-                ? 'border-primary text-ink-primary'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            Danh sách thành viên ({members.length}/{MAX_TRIP_MEMBERS})
-          </button>
-          {canInvite && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('invite')}
-              className={`pb-2.5 px-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
-                effectiveTab === 'invite'
-                  ? 'border-primary text-ink-primary'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <UserPlus className="h-4 w-4" />
-              Mời bạn bè
-            </button>
-          )}
-        </div>
+      <div className="space-y-3.5 pt-1">
+        {canInvite && (
+          <>
+            {/* Segmented Permission Toggle */}
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 border border-border-subtle">
+              <button
+                type="button"
+                onClick={() => handleSelectPermission('MEMBER')}
+                className={`rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+                  selectedRole === 'MEMBER'
+                    ? 'bg-card text-ink-primary shadow-xs font-bold'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                Có thể chỉnh sửa
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectPermission('VIEWER')}
+                className={`rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+                  selectedRole === 'VIEWER'
+                    ? 'bg-card text-ink-primary shadow-xs font-bold'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                Chỉ xem
+              </button>
+            </div>
 
-        {/* Tab 1: Member List */}
-        {effectiveTab === 'members' && (
-          <div className="space-y-4">
-            {/* Quick Share Link Box (Organizer & Member only) */}
-            {canInvite && (
-              <div className="p-3 bg-surface/70 border border-secondary/60 rounded-2xl space-y-2.5">
-                {isGroupFull && (
-                  <p className="text-xs font-semibold text-warning bg-warning-bg border border-warning/30 rounded-xl px-3 py-2">
-                    Nhóm đã đạt tối đa {MAX_TRIP_MEMBERS} thành viên. Không thể tạo liên kết mời mới.
-                  </p>
-                )}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-800">Liên kết tham gia nhanh</p>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      {generatedInviteUrl || 'Tạo liên kết mời có hiệu lực 7 ngày cho nhóm bạn'}
-                    </p>
-                  </div>
-                  <select
-                    value={linkRole}
-                    disabled={isGroupFull}
-                    onChange={(e) => {
-                      setLinkRole(e.target.value as 'MEMBER' | 'VIEWER');
-                      setGeneratedInviteUrl(null);
-                    }}
-                    className="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
-                  >
-                    <option value="MEMBER">Thành viên</option>
-                    <option value="VIEWER">Người xem</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-end gap-2">
-                  {generatedInviteUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setGeneratedInviteUrl(null)}
-                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 px-2 py-1"
-                    >
-                      Tạo link mới
-                    </button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={handleCreateAndCopyLink}
-                    disabled={isInviting || (isGroupFull && !generatedInviteUrl)}
-                    leftIcon={
-                      isInviting ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : isCopied ? (
-                        <Check className="h-3.5 w-3.5" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )
-                    }
-                    className="shrink-0 rounded-xl text-xs py-1.5 px-3"
-                  >
-                    {isCopied
-                      ? 'Đã sao chép'
-                      : generatedInviteUrl
-                        ? 'Sao chép link'
-                        : 'Tạo & sao chép link'}
-                  </Button>
-                </div>
-              </div>
+            {isGroupFull && (
+              <p className="text-xs font-semibold text-warning bg-warning-bg border border-warning/30 rounded-xl px-3 py-2">
+                Nhóm đã đạt tối đa {MAX_TRIP_MEMBERS} thành viên. Không thể gửi thêm lời mời mới.
+              </p>
             )}
 
-            {/* Members List Container */}
+            {/* Row 1: One-click Link Invite */}
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border-default bg-card pl-3.5 pr-1.5 py-1.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Link2 className="h-4 w-4 shrink-0 text-ink-secondary" aria-hidden="true" />
+                <span className="truncate text-xs sm:text-sm text-ink-primary">
+                  {generatedInviteUrl
+                    ? generatedInviteUrl
+                    : selectedRole === 'MEMBER'
+                      ? 'Liên kết mời chỉnh sửa (7 ngày)'
+                      : 'Liên kết mời chỉ xem (7 ngày)'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCreateAndCopyLink}
+                disabled={isInviting || (isGroupFull && !generatedInviteUrl)}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover active:bg-primary-active disabled:opacity-50 px-4 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer"
+              >
+                {isInviting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : isCopied ? (
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : null}
+                <span>{isCopied ? 'Đã sao chép' : 'Sao chép liên kết'}</span>
+              </button>
+            </div>
+
+            {/* Row 2: Inline Email Invite */}
+            <form
+              onSubmit={handleSendInvite}
+              className="flex items-center gap-2 rounded-xl bg-surface px-3.5 py-2 border border-transparent focus-within:border-border-default focus-within:bg-card transition-colors"
+            >
+              <Mail className="h-4 w-4 shrink-0 text-ink-secondary" aria-hidden="true" />
+              <input
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                disabled={isGroupFull}
+                placeholder="Mời qua email"
+                aria-label="Mời qua email"
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink-primary placeholder:text-ink-secondary focus:outline-none disabled:opacity-50"
+              />
+              {inviteEmail.trim() && (
+                <button
+                  type="submit"
+                  disabled={isInviting || isGroupFull}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-ink-primary hover:bg-slate-800 disabled:opacity-50 px-3 text-xs font-bold text-white transition-colors cursor-pointer"
+                >
+                  {isInviting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>Gửi</span>
+                </button>
+              )}
+            </form>
+
+            {/* Row 3: Manage Companions Toggle (Organizer only) */}
+            {isOrganizer && (
+              <div className="border-t border-border-subtle pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsManageOpen((prev) => !prev)}
+                  aria-expanded={isManageOpen}
+                  className="flex w-full items-center justify-between rounded-xl px-1.5 py-2 text-xs font-bold text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <UserCog className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Quản lý bạn đồng hành ({displayedMembers.length})
+                    </span>
+                  </span>
+                  {isManageOpen ? (
+                    <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Members List Container */}
+        {showMembersList && (
+          <div className="space-y-3">
             {isLoading ? (
-              <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-2">
-                <Loader2 className="h-6 w-6 animate-spin text-ink-primary" />
+              <div className="py-8 flex flex-col items-center justify-center text-slate-400 gap-2">
+                <Loader2 className="h-5 w-5 animate-spin text-ink-primary" />
                 <p className="text-xs">Đang tải danh sách thành viên...</p>
               </div>
-            ) : members.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 text-xs">
-                Chưa có thành viên nào tham gia.
+            ) : displayedMembers.length === 0 ? (
+              <div className="py-6 text-center text-slate-500 text-xs">
+                {isOrganizer
+                  ? 'Chưa có bạn đồng hành nào khác.'
+                  : 'Chưa có thành viên nào tham gia.'}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1">
-                {members.map((member) => {
+              <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto pr-1">
+                {displayedMembers.map((member) => {
                   const isSelf = member.userId === currentUser?.id;
-                  const displayName = member.displayName || member.email?.split('@')[0] || 'Thành viên ViGo';
+                  const displayName =
+                    member.displayName || member.email?.split('@')[0] || 'Thành viên ViGo';
                   const initial = displayName.charAt(0).toUpperCase();
 
                   return (
                     <div
                       key={member.id}
-                      className="py-3 flex items-center justify-between gap-3 group"
+                      className="py-2.5 flex items-center justify-between gap-3 group"
                     >
-                      {/* Avatar & User Info */}
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         {member.avatarUrl ? (
                           <img
                             src={member.avatarUrl}
                             alt={displayName}
-                            className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0"
+                            className="w-9 h-9 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-ink-primary text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+                          <div className="w-9 h-9 rounded-full bg-ink-primary text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
                             {initial}
                           </div>
                         )}
@@ -386,17 +412,16 @@ export function TripMembersModal({
                         </div>
                       </div>
 
-                      {/* Role Badge or Role Selector */}
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {isOrganizer && !isSelf && member.role !== 'ORGANIZER' ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1">
                             <select
                               value={member.role}
                               disabled={isUpdatingRole}
                               onChange={(e) =>
                                 handleRoleChange(member.userId, e.target.value as TripRole)
                               }
-                              className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 focus:outline-none"
                             >
                               <option value="MEMBER">Thành viên</option>
                               <option value="VIEWER">Người xem</option>
@@ -412,9 +437,10 @@ export function TripMembersModal({
                               }
                               disabled={isRemoving}
                               title="Xóa thành viên"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                              aria-label={`Xóa ${displayName}`}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <X className="h-4 w-4" />
                             </button>
                           </div>
                         ) : (
@@ -431,7 +457,7 @@ export function TripMembersModal({
                             }
                             title="Báo cáo người dùng"
                             aria-label={`Báo cáo ${displayName}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                           >
                             <Flag className="h-3.5 w-3.5" />
                           </button>
@@ -471,8 +497,7 @@ export function TripMembersModal({
               </div>
             )}
 
-            {/* Bottom Actions: Leave Trip */}
-            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div className="text-[11px] text-slate-500 flex items-center gap-1">
                 <Shield className="h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -487,7 +512,7 @@ export function TripMembersModal({
                   type="button"
                   onClick={() => setConfirmingLeave(true)}
                   disabled={isLeaving}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>Rời chuyến đi</span>
@@ -524,115 +549,8 @@ export function TripMembersModal({
             )}
           </div>
         )}
-
-        {/* Tab 2: Invite by Email */}
-        {effectiveTab === 'invite' && canInvite && (
-          <form onSubmit={handleSendInvite} className="space-y-4">
-            {isGroupFull && (
-              <p className="text-xs font-semibold text-warning bg-warning-bg border border-warning/30 rounded-xl px-3 py-2">
-                Nhóm đã đạt tối đa {MAX_TRIP_MEMBERS} thành viên. Không thể gửi thêm lời mời qua email.
-              </p>
-            )}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Mail className="h-4 w-4 text-ink-primary" />
-                Địa chỉ email người nhận
-              </label>
-              <input
-                type="email"
-                required
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="vd: bạn_be@gmail.com"
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-              />
-              <p className="text-[11px] text-slate-500">
-                Hệ thống sẽ gửi thư mời kèm đường dẫn tham gia trực tiếp vào chuyến đi.
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800">
-                Vai trò khi tham gia
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label
-                  className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
-                    inviteRole === 'MEMBER'
-                      ? 'border-primary bg-secondary-soft/40 text-slate-900 shadow-sm'
-                      : 'border-slate-200 hover:border-slate-300 text-slate-600'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs flex items-center gap-1.5">
-                      <UserCheck className="h-4 w-4 text-ink-primary" />
-                      Thành viên
-                    </span>
-                    <input
-                      type="radio"
-                      name="role"
-                      value="MEMBER"
-                      checked={inviteRole === 'MEMBER'}
-                      onChange={() => setInviteRole('MEMBER')}
-                      className="accent-primary"
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Được quyền tạo hoạt động, bình chọn và thảo luận lịch trình.
-                  </p>
-                </label>
-
-                <label
-                  className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
-                    inviteRole === 'VIEWER'
-                      ? 'border-primary bg-secondary-soft/40 text-slate-900 shadow-sm'
-                      : 'border-slate-200 hover:border-slate-300 text-slate-600'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs flex items-center gap-1.5">
-                      <Eye className="h-4 w-4 text-slate-500" />
-                      Người xem
-                    </span>
-                    <input
-                      type="radio"
-                      name="role"
-                      value="VIEWER"
-                      checked={inviteRole === 'VIEWER'}
-                      onChange={() => setInviteRole('VIEWER')}
-                      className="accent-primary"
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Chỉ có quyền xem lịch trình, không được thêm hoặc xóa hoạt động.
-                  </p>
-                </label>
-              </div>
-            </div>
-
-            <div className="pt-2 flex items-center justify-end gap-2.5">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setActiveTab('members')}
-              >
-                Quay lại
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                disabled={isInviting || isGroupFull || !inviteEmail.trim()}
-                leftIcon={isInviting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                className="rounded-xl px-4 py-2"
-              >
-                {isInviting ? 'Đang gửi...' : 'Gửi lời mời'}
-              </Button>
-            </div>
-          </form>
-        )}
       </div>
+
       <ReportModal
         isOpen={Boolean(reportingMember)}
         onClose={() => setReportingMember(null)}
