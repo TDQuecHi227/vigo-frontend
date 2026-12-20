@@ -40,9 +40,9 @@ export function NotificationInbox({ page, onPageChange }: { page: number; onPage
     <section className="mx-auto w-full max-w-4xl space-y-6 pb-10" aria-labelledby="notifications-heading">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-deep-teal">Cập nhật từ các chuyến đi</p>
-          <h1 ref={title} id="notifications-heading" tabIndex={-1} className="mt-2 text-3xl font-bold tracking-tight text-ink focus:outline-none">Thông báo</h1>
-          <p aria-live="polite" className="mt-2 text-sm leading-6 text-coastal-slate">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-primary">Cập nhật từ các chuyến đi</p>
+          <h1 ref={title} id="notifications-heading" tabIndex={-1} className="mt-2 text-3xl font-bold tracking-tight text-ink-primary focus:outline-none">Thông báo</h1>
+          <p aria-live="polite" className="mt-2 text-sm leading-6 text-ink-secondary">
             {unreadCount == null ? 'Theo dõi lịch trình, thảo luận và chi phí của nhóm.'
               : unreadCount > 0 ? `Bạn có ${unreadCount} thông báo chưa đọc.` : 'Bạn đã đọc hết thông báo hiện tại.'}
           </p>
@@ -64,18 +64,18 @@ export function NotificationInbox({ page, onPageChange }: { page: number; onPage
       {unread.isError && <NotificationError error={unread.error} onRetry={() => void unread.refetch()} retrying={unread.isFetching} />}
       {actions.isError && <NotificationError error={actions.error} />}
 
-      <div className="overflow-hidden rounded-2xl border border-border-warm bg-white shadow-sm" aria-busy={inbox.isFetching}>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm px-4 py-4 sm:px-6">
-          <h2 className="text-sm font-bold text-ink">Hộp thư của bạn</h2>
-          <span className="text-xs text-coastal-slate">{total ? `${total.totalElements} thông báo` : inbox.isPending ? 'Đang tải…' : 'Chưa tải được hộp thư'}</span>
+      <div className="overflow-hidden rounded-2xl border border-border-default bg-white shadow-sm" aria-busy={inbox.isFetching}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default px-4 py-4 sm:px-6">
+          <h2 className="text-sm font-bold text-ink-primary">Hộp thư của bạn</h2>
+          <span className="text-xs text-ink-secondary">{total ? `${total.totalElements} thông báo` : inbox.isPending ? 'Đang tải…' : 'Chưa tải được hộp thư'}</span>
         </div>
         {inbox.isPending ? (
           <div role="status" className="space-y-4 p-6">
             <span className="sr-only">Đang tải thông báo</span>
             {[0, 1, 2].map((id) => (
               <div key={id} aria-hidden="true" className="flex animate-pulse gap-3">
-                <div className="size-10 rounded-xl bg-aqua-mist" />
-                <div className="flex-1 space-y-3"><div className="h-3 w-1/3 rounded bg-aqua-mist" /><div className="h-4 w-4/5 rounded bg-sand" /><div className="h-3 w-1/2 rounded bg-sand" /></div>
+                <div className="size-10 rounded-xl bg-secondary-soft" />
+                <div className="flex-1 space-y-3"><div className="h-3 w-1/3 rounded bg-secondary-soft" /><div className="h-4 w-4/5 rounded bg-surface" /><div className="h-3 w-1/2 rounded bg-surface" /></div>
               </div>
             ))}
           </div>
@@ -91,9 +91,9 @@ export function NotificationInbox({ page, onPageChange }: { page: number; onPage
           </ul>
         ) : (
           <div className="px-6 py-16 text-center">
-            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-aqua-mist text-deep-teal"><Bell size={28} /></span>
-            <h2 className="mt-5 text-lg font-bold text-ink">{page > 0 ? 'Trang này không còn thông báo' : 'Chưa có thông báo nào'}</h2>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-coastal-slate">
+            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary-soft text-ink-primary"><Bell size={28} /></span>
+            <h2 className="mt-5 text-lg font-bold text-ink-primary">{page > 0 ? 'Trang này không còn thông báo' : 'Chưa có thông báo nào'}</h2>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-secondary">
               {page > 0 ? 'Hộp thư có thể đã thay đổi. Quay lại trang đầu để xem cập nhật mới nhất.'
                 : 'Khi thành viên khác cập nhật chuyến đi, bình chọn hoặc thảo luận, bạn sẽ thấy thông báo tại đây.'}
             </p>
@@ -106,7 +106,7 @@ export function NotificationInbox({ page, onPageChange }: { page: number; onPage
         <nav aria-label="Phân trang thông báo" className="flex flex-wrap items-center justify-between gap-3">
           <Button size="sm" variant="secondary" className="min-h-11" disabled={page <= 0 || inbox.isFetching || actions.busy}
             onClick={() => changePage(page - 1)} leftIcon={<ChevronLeft size={16} />}>Trang trước</Button>
-          <span role="status" className="text-xs text-coastal-slate">Trang {page + 1}{total && total.totalPages >= page + 1 ? ` / ${total.totalPages}` : ''}</span>
+          <span role="status" className="text-xs text-ink-secondary">Trang {page + 1}{total && total.totalPages >= page + 1 ? ` / ${total.totalPages}` : ''}</span>
           <Button size="sm" variant="secondary" className="min-h-11" disabled={!total || page + 1 >= total.totalPages || inbox.isFetching || actions.busy}
             onClick={() => changePage(page + 1)} rightIcon={<ChevronRight size={16} />}>Trang sau</Button>
         </nav>
