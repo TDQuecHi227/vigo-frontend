@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation, useSearchParams, Link } from 'reac
 import { usePreviewInvitation, useAcceptInvitation } from '../hooks/useTrips';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { TripInvitationCard } from '../components/TripInvitationCard';
-import { Button } from '@/components/ui/Button';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { toast } from 'sonner';
 import { Compass, ArrowLeft, AlertTriangle } from 'lucide-react';
 
@@ -73,10 +73,10 @@ export default function TripInvitationPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen grid place-items-center bg-[#F8FAFC]">
+      <div className="min-h-screen grid place-items-center bg-surface">
         <div className="flex flex-col items-center gap-3">
-          <Compass className="h-8 w-8 text-deep-teal animate-spin" />
-          <p className="text-sm font-medium text-slate-500">Đang kiểm tra lời mời...</p>
+          <Compass className="h-8 w-8 text-primary animate-spin" />
+          <p className="text-sm font-medium text-ink-secondary">Đang kiểm tra lời mời...</p>
         </div>
       </div>
     );
@@ -84,19 +84,22 @@ export default function TripInvitationPage() {
 
   if (!token || isError || !preview) {
     return (
-      <div className="min-h-screen grid place-items-center bg-[#F8FAFC] px-4 text-center">
-        <div className="max-w-md bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-aqua-mist text-deep-teal">
-            <AlertTriangle className="h-7 w-7 text-deep-teal" />
+      <div className="min-h-screen flex flex-col justify-center items-center gap-6 bg-surface px-4 py-12 text-center">
+        <BrandLogo to={isAuthenticated ? '/home' : '/'} />
+        <div className="max-w-md w-full bg-card p-8 rounded-3xl border border-border-default shadow-sm space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-error-bg text-error">
+            <AlertTriangle className="h-7 w-7 text-error" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">Lời mời không hợp lệ hoặc không tồn tại</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-lg font-bold text-ink-primary">Lời mời không hợp lệ hoặc không tồn tại</h2>
+          <p className="text-xs text-ink-secondary">
             Liên kết mời có thể đã bị sai, thu hồi hoặc chuyến đi không còn tồn tại.
           </p>
-          <Link to={isAuthenticated ? '/home' : '/'}>
-            <Button variant="primary" size="sm" leftIcon={<ArrowLeft className="h-4 w-4" />}>
-              {isAuthenticated ? 'Về Trang Chủ' : 'Về Trang Giới Thiệu'}
-            </Button>
+          <Link
+            to={isAuthenticated ? '/home' : '/'}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>{isAuthenticated ? 'Về Trang Chủ' : 'Về Trang Giới Thiệu'}</span>
           </Link>
         </div>
       </div>
@@ -118,17 +121,20 @@ export default function TripInvitationPage() {
           : 'Lời mời này đã hết hạn sử dụng.';
 
     return (
-      <div className="min-h-screen grid place-items-center bg-[#F8FAFC] px-4 text-center">
-        <div className="max-w-md bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+      <div className="min-h-screen flex flex-col justify-center items-center gap-6 bg-surface px-4 py-12 text-center">
+        <BrandLogo to={isAuthenticated ? '/home' : '/'} />
+        <div className="max-w-md w-full bg-card p-8 rounded-3xl border border-border-default shadow-sm space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-warning-bg text-warning">
             <AlertTriangle className="h-7 w-7" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">{preview.tripName}</h2>
-          <p className="text-xs text-slate-500">{statusMessage} Vui lòng xin liên kết mời mới từ trưởng nhóm.</p>
-          <Link to={isAuthenticated ? '/home' : '/'}>
-            <Button variant="primary" size="sm" leftIcon={<ArrowLeft className="h-4 w-4" />}>
-              {isAuthenticated ? 'Về Trang Chủ' : 'Về Trang Giới Thiệu'}
-            </Button>
+          <h2 className="text-lg font-bold text-ink-primary">{preview.tripName}</h2>
+          <p className="text-xs text-ink-secondary">{statusMessage} Vui lòng xin liên kết mời mới từ trưởng nhóm.</p>
+          <Link
+            to={isAuthenticated ? '/home' : '/'}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>{isAuthenticated ? 'Về Trang Chủ' : 'Về Trang Giới Thiệu'}</span>
           </Link>
         </div>
       </div>
@@ -144,7 +150,8 @@ export default function TripInvitationPage() {
         : 'Đăng Nhập Để Tham Gia';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-12 px-4 sm:px-6">
+    <div className="min-h-screen bg-surface flex flex-col justify-center items-center gap-6 py-12 px-4 sm:px-6">
+      <BrandLogo to={isAuthenticated ? '/home' : '/'} />
       <div className="w-full max-w-xl space-y-4">
         <TripInvitationCard
           preview={preview}

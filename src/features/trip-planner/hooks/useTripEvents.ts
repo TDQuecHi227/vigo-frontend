@@ -8,11 +8,13 @@ const RECONNECT_DELAYS_MS = [2000, 5000, 10000, 10000, 10000];
 export function useTripEvents(
   tripId: string,
   onEvent: (event: TripEventPayload) => void,
-  onAccessDenied?: () => void
+  onAccessDenied?: () => void,
+  onReconnected?: () => void
 ): { isConnected: boolean } {
   const [isConnected, setIsConnected] = useState(false);
   const onEventRef = useRef(onEvent);
   const onAccessDeniedRef = useRef(onAccessDenied);
+  const onReconnectedRef = useRef(onReconnected);
 
   useEffect(() => {
     onEventRef.current = onEvent;
@@ -23,12 +25,17 @@ export function useTripEvents(
   }, [onAccessDenied]);
 
   useEffect(() => {
+    onReconnectedRef.current = onReconnected;
+  }, [onReconnected]);
+
+  useEffect(() => {
     if (!tripId) {
       return;
     }
 
     let cancelled = false;
     let attempt = 0;
+    let hasConnectedOnce = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let controller: AbortController | null = null;
 
@@ -77,8 +84,13 @@ export function useTripEvents(
           return;
         }
 
+        const wasReconnect = hasConnectedOnce;
+        hasConnectedOnce = true;
         attempt = 0;
         setIsConnected(true);
+        if (wasReconnect) {
+          onReconnectedRef.current?.();
+        }
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder('utf-8');

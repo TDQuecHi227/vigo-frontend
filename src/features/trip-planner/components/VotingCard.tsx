@@ -11,7 +11,9 @@ import {
   Send,
   Pencil,
   Trash2,
+  Flag,
 } from 'lucide-react';
+import { ReportModal } from '@/features/moderation/components/ReportModal';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
 import type { TripRole } from '@/features/trip/types/trip.types';
 import type { ItineraryItemResponse } from '../types/planner.types';
@@ -85,20 +87,20 @@ function getStatusBadge(vote: VoteResponse): {
   if (vote.resolutionState === 'CONFIRMED') {
     return {
       label: 'Đã chốt',
-      className: 'text-consensus-emerald',
+      className: 'text-success',
     };
   }
   if (vote.resolutionState === 'CANCELLED') {
     return {
       label: 'Đã hủy',
-      className: 'text-coastal-slate',
+      className: 'text-ink-secondary',
     };
   }
   switch (vote.nextAction) {
     case 'VOTING':
       return {
         label: vote.roundNumber > 1 ? `Vòng ${vote.roundNumber} • Đang bình chọn` : 'Đang bình chọn',
-        className: 'text-deep-teal-hover',
+        className: 'text-secondary-hover',
       };
     case 'AWAITING_RESOLUTION':
       return {
@@ -108,28 +110,28 @@ function getStatusBadge(vote: VoteResponse): {
     case 'CONFIRM_TOP_OPTION':
       return {
         label: 'Chờ chốt địa điểm',
-        className: 'text-consensus-emerald',
+        className: 'text-success',
       };
     case 'ORGANIZER_CHOOSE_TIED_OPTION':
       return {
         label: 'Hòa phiếu • Chờ chốt',
-        className: 'text-deep-teal',
+        className: 'text-ink-primary',
       };
     case 'ORGANIZER_CHOOSE_OPTION':
     case 'ORGANIZER_CHOOSE_OR_CANCEL':
       return {
         label: '0 phiếu • Chờ quyết định',
-        className: 'text-deep-teal',
+        className: 'text-ink-primary',
       };
     case 'REOPEN_ONCE':
       return {
         label: '0 phiếu • Có thể mở lại',
-        className: 'text-coastal-slate',
+        className: 'text-ink-secondary',
       };
     default:
       return {
         label: 'Đang xử lý',
-        className: 'text-coastal-slate',
+        className: 'text-ink-secondary',
       };
   }
 }
@@ -155,7 +157,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
   const { vote, item, dayLabel } = card;
   const isOrganizer = currentUserRole === 'ORGANIZER';
   const canVote = currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER';
-  const canEditDeadline = isOrganizer || currentUserId === vote.createdByUserId;
+  const canManagePollLifecycle = canVote && (isOrganizer || currentUserId === vote.createdByUserId);
 
   const isVotingOpen =
     vote.resolutionState === 'PENDING' &&
@@ -199,6 +201,11 @@ export const VotingCard: React.FC<VotingCardProps> = ({
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState('');
   const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
+  const [confirmingDeleteCommentId, setConfirmingDeleteCommentId] = useState<string | null>(null);
+  const [reportingComment, setReportingComment] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
 
   const effectiveConfirmOptionId = eligibleOptionIds.includes(selectedConfirmOptionId)
     ? selectedConfirmOptionId
@@ -278,7 +285,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
               {item.title}
             </h3>
             {item.placeId && !isConfirmed && (
-              <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded">
+              <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded">
                 Đổi địa điểm
               </span>
             )}
@@ -363,7 +370,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
               <span
                 aria-hidden="true"
                 className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 transition-all ${isSelectedWinning || isChosenForConfirm
-                  ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                  ? 'bg-success border-emerald-500 text-white shadow-sm'
                   : isMyVote
                     ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                     : canClickOption
@@ -408,7 +415,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
                       </span>
 
                       {isSelectedWinning && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded shrink-0">
                           <CheckCircle2 className="h-3 w-3" />
                           Đã chốt
                         </span>
@@ -448,7 +455,8 @@ export const VotingCard: React.FC<VotingCardProps> = ({
           <div className="space-y-1.5 max-h-44 overflow-y-auto no-scrollbar pr-0.5">
             {comments.map((c) => {
               const isAuthor = Boolean(currentUserId && c.authorUserId === currentUserId);
-              const canDelete = isAuthor || isOrganizer;
+              const canEditComment = canVote && isAuthor;
+              const canDelete = canVote && (isAuthor || isOrganizer);
               const isEditing = editingCommentId === c.id;
               const isCommentBusy = busyCommentId === c.id;
 
@@ -462,38 +470,79 @@ export const VotingCard: React.FC<VotingCardProps> = ({
                       <span className="font-bold text-slate-800 truncate">
                         {c.displayName}
                       </span>
-                      <span className="text-[10px] text-slate-400 shrink-0">
+                      <span className="text-[11px] text-slate-400 shrink-0">
                         {formatDeadlineDisplay(c.createdAt)}
                       </span>
                     </div>
 
-                    {!isEditing && (isAuthor || canDelete) && (
+                    {!isEditing && (!isAuthor || canEditComment || canDelete) && (
                       <div className="flex items-center gap-1 shrink-0">
-                        {isAuthor && (
+                        {!isAuthor && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReportingComment({
+                                id: c.id,
+                                label: c.content.slice(0, 60),
+                              })
+                            }
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-amber-50 hover:text-amber-600 transition-colors cursor-pointer"
+                            title="Báo cáo bình luận"
+                            aria-label="Báo cáo bình luận"
+                          >
+                            <Flag className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {canEditComment && (
                           <button
                             type="button"
                             disabled={isCommentBusy}
                             onClick={() => {
+                              setConfirmingDeleteCommentId(null);
                               setEditingCommentId(c.id);
                               setEditingCommentText(c.content);
                             }}
-                            className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer disabled:opacity-50"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                             title="Sửa bình luận"
+                            aria-label="Sửa bình luận"
                           >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil className="h-3.5 w-3.5" />
                           </button>
                         )}
-                        {canDelete && (
+                        {canDelete && confirmingDeleteCommentId === c.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={isCommentBusy}
+                              onClick={() => {
+                                setConfirmingDeleteCommentId(null);
+                                void handleDeleteCommentClick(c);
+                              }}
+                              className="inline-flex h-8 items-center justify-center rounded-lg bg-rose-600 px-2.5 text-[11px] font-bold text-white hover:bg-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              Xóa?
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isCommentBusy}
+                              onClick={() => setConfirmingDeleteCommentId(null)}
+                              className="inline-flex h-8 items-center justify-center rounded-lg px-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-200/70 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              Hủy
+                            </button>
+                          </div>
+                        ) : canDelete ? (
                           <button
                             type="button"
                             disabled={isCommentBusy}
-                            onClick={() => void handleDeleteCommentClick(c)}
-                            className="p-0.5 text-slate-400 hover:text-rose-600 cursor-pointer disabled:opacity-50"
+                            onClick={() => setConfirmingDeleteCommentId(c.id)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-50"
                             title="Xóa bình luận"
+                            aria-label="Xóa bình luận"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        )}
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -511,7 +560,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
                         type="button"
                         disabled={isCommentBusy || !editingCommentText.trim()}
                         onClick={() => void handleSaveCommentEdit(c)}
-                        className="text-[10.5px] font-bold bg-slate-900 text-white px-2 py-1 rounded-lg hover:bg-black cursor-pointer disabled:opacity-50"
+                        className="text-[11px] font-bold bg-slate-900 text-white px-2 py-1 rounded-lg hover:bg-black cursor-pointer disabled:opacity-50"
                       >
                         Lưu
                       </button>
@@ -522,7 +571,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
                           setEditingCommentId(null);
                           setEditingCommentText('');
                         }}
-                        className="text-[10.5px] text-slate-500 hover:text-slate-700 px-1 py-1 cursor-pointer"
+                        className="text-[11px] text-slate-500 hover:text-slate-700 px-1 py-1 cursor-pointer"
                       >
                         Hủy
                       </button>
@@ -551,7 +600,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
             <button
               type="submit"
               disabled={isSubmittingComment || !newComment.trim()}
-              className="p-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              className="p-1.5 rounded-xl bg-secondary hover:bg-secondary-hover text-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               title="Gửi bình luận"
             >
               {isSubmittingComment ? (
@@ -565,7 +614,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
       </div>
 
       {/* Inline Deadline Editor */}
-      {showDeadlineEditor && isVotingOpen && canEditDeadline && (
+      {showDeadlineEditor && isVotingOpen && canManagePollLifecycle && (
         <form
           onSubmit={handleSaveDeadline}
           className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2"
@@ -580,7 +629,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
           <button
             type="submit"
             disabled={isBusy}
-            className="text-[11px] font-bold bg-slate-900 text-white px-2.5 py-1.5 rounded-lg hover:bg-black cursor-pointer disabled:opacity-50"
+            className="text-[11px] font-bold bg-primary text-white px-2.5 py-1.5 rounded-lg hover:bg-primary-hover cursor-pointer disabled:opacity-50"
           >
             Lưu
           </button>
@@ -603,7 +652,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
           </span>
 
           <div className="flex items-center gap-1.5">
-            {canEditDeadline && (
+            {canManagePollLifecycle && (
               <button
                 type="button"
                 disabled={isBusy}
@@ -614,7 +663,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
                 <span>Đổi hạn</span>
               </button>
             )}
-            {isOrganizer && (
+            {canManagePollLifecycle && (
               <button
                 type="button"
                 disabled={isBusy}
@@ -633,19 +682,19 @@ export const VotingCard: React.FC<VotingCardProps> = ({
 
       {vote.resolutionState === 'PENDING' && vote.nextAction === 'AWAITING_RESOLUTION' && (
         <div className="pt-1">
-          {isOrganizer ? (
+          {canManagePollLifecycle ? (
             <button
               type="button"
               disabled={isBusy}
               onClick={() => void onCloseVote(vote)}
-              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-[12px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all cursor-pointer disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-[12px] font-bold bg-secondary hover:bg-secondary-hover text-white transition-all cursor-pointer disabled:opacity-50"
             >
               {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>Tổng kết kết quả bình chọn</span>
             </button>
           ) : (
             <p className="text-[11px] text-slate-500 text-center bg-slate-50 py-1.5 rounded-lg">
-              Đã hết giờ bình chọn • Chờ Trưởng nhóm tổng kết kết quả
+              Đã hết giờ bình chọn • Chờ Trưởng nhóm hoặc người tạo tổng kết kết quả
             </p>
           )}
         </div>
@@ -653,23 +702,25 @@ export const VotingCard: React.FC<VotingCardProps> = ({
 
       {isConfirmAction && (
         <div className="pt-1 space-y-2">
-          {isOrganizer ? (
+          {isOrganizer || (vote.nextAction === 'ORGANIZER_CHOOSE_OR_CANCEL' && canManagePollLifecycle) ? (
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={isBusy || !effectiveConfirmOptionId}
-                onClick={() =>
-                  void onConfirmVote(vote, item, effectiveConfirmOptionId)
-                }
-                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-[12px] font-bold bg-slate-900 hover:bg-black text-white transition-all shadow-sm cursor-pointer disabled:opacity-50"
-              >
-                {isBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : null}
-                <span>Thêm địa điểm vào lịch trình</span>
-              </button>
+              {isOrganizer && (
+                <button
+                  type="button"
+                  disabled={isBusy || !effectiveConfirmOptionId}
+                  onClick={() =>
+                    void onConfirmVote(vote, item, effectiveConfirmOptionId)
+                  }
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-[12px] font-bold bg-primary hover:bg-primary-hover text-white transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {isBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : null}
+                  <span>Thêm địa điểm vào lịch trình</span>
+                </button>
+              )}
 
-              {vote.nextAction === 'ORGANIZER_CHOOSE_OR_CANCEL' && (
+              {vote.nextAction === 'ORGANIZER_CHOOSE_OR_CANCEL' && canManagePollLifecycle && (
                 <button
                   type="button"
                   disabled={isBusy}
@@ -691,7 +742,7 @@ export const VotingCard: React.FC<VotingCardProps> = ({
 
       {vote.resolutionState === 'PENDING' && vote.nextAction === 'REOPEN_ONCE' && (
         <div className="pt-1">
-          {isOrganizer ? (
+          {canManagePollLifecycle ? (
             <form onSubmit={handleReopenSubmit} className="flex items-center gap-2">
               <input
                 type="datetime-local"
@@ -703,10 +754,10 @@ export const VotingCard: React.FC<VotingCardProps> = ({
               <button
                 type="submit"
                 disabled={isBusy}
-                className="inline-flex items-center gap-1 py-2 px-3 rounded-xl text-[12px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1 py-2 px-3 rounded-xl text-[12px] font-bold bg-secondary hover:bg-secondary-hover text-white transition-colors cursor-pointer disabled:opacity-50"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Mở lại vote</span>
+                <span>Mở lại bình chọn</span>
               </button>
             </form>
           ) : (
@@ -718,11 +769,19 @@ export const VotingCard: React.FC<VotingCardProps> = ({
       )}
 
       {isConfirmed && (
-        <div className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200/70 text-[11.5px] font-semibold text-emerald-700">
+        <div className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl bg-success-bg border border-success/30 text-[11.5px] font-semibold text-success">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>Đã chốt và lưu vào lịch trình</span>
         </div>
       )}
+
+      <ReportModal
+        isOpen={Boolean(reportingComment)}
+        onClose={() => setReportingComment(null)}
+        targetType="COMMENT"
+        targetId={reportingComment?.id ?? ''}
+        targetLabel={reportingComment?.label}
+      />
     </div>
   );
 };

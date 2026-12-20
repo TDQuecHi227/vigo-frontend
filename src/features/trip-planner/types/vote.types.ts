@@ -101,6 +101,7 @@ export interface CreateVoteRequest {
 }
 
 export type TripEventType =
+  | 'TRIP_UPDATED'
   | 'ITINERARY_UPDATED'
   | 'VOTE_UPDATED'
   | 'COMMENT_CREATED'
@@ -115,13 +116,15 @@ export interface TripEventPayload {
   tripId: string;
   entityId?: string;
   itemId?: string;
+  actorUserId?: string;
   action: string;
   version: number;
   occurredAt: string;
   affectedDayIds?: string[];
   affectedItemIds?: string[];
   removedItemIds?: string[];
-  nextVoteId?: string;
+  nextVoteId?: string | null;
+  changedFields?: string[];
 }
 
 export interface VoteCardViewModel {

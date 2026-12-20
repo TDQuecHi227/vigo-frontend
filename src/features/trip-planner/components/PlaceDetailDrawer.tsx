@@ -132,13 +132,13 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center flex-wrap gap-1.5">
               {suggestion.isCuratedLocal && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-deep-teal-hover bg-aqua-mist border border-aqua-splash px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-secondary-hover bg-secondary-soft border border-secondary px-2 py-0.5 rounded-full">
                   <Sparkles className="h-2.5 w-2.5" />
                   Gợi ý ViGo
                 </span>
               )}
               {mealSlotLabel && (
-                <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                   {mealSlotLabel}
                 </span>
               )}
@@ -185,7 +185,7 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
             {suggestion.matchReasons.map((reason) => (
               <span
                 key={reason}
-                className="bg-aqua-mist text-deep-teal-hover text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
+                className="bg-secondary-soft text-secondary-hover text-[11px] font-semibold px-2 py-0.5 rounded-full"
               >
                 {reason}
               </span>
@@ -204,7 +204,7 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
             {suggestion.specialties.map((dish) => (
               <span
                 key={dish}
-                className="text-[10.5px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md"
+                className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md"
               >
                 {dish}
               </span>
@@ -225,7 +225,7 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
               type="button"
               disabled={Boolean(attachingSuggestionKey)}
               onClick={() => onQuickAddSuggestion(item, suggestion)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-deep-teal hover:bg-deep-teal-hover text-white text-xs font-bold px-3 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold px-3 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               {isAttaching ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -302,12 +302,12 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
             >
               {stop.orderNumber}
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
               <Check className="h-2.5 w-2.5" />
               Đã thêm
             </span>
             {stop.place.isCuratedLocal && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-deep-teal-hover bg-aqua-mist border border-aqua-splash px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-secondary-hover bg-secondary-soft border border-secondary px-2 py-0.5 rounded-full">
                 <Sparkles className="h-2.5 w-2.5" />
                 Gợi ý ViGo
               </span>
@@ -365,7 +365,7 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
           {stop.place.specialties.map((dish) => (
             <span
               key={dish}
-              className="text-[10.5px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md"
+              className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md"
             >
               {dish}
             </span>
@@ -386,7 +386,7 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
             href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-aqua-mist hover:bg-aqua-splash/60 text-deep-teal-hover text-xs font-bold px-3 py-2 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-secondary-soft hover:bg-secondary/60 text-secondary-hover text-xs font-bold px-3 py-2 transition-colors"
           >
             <span>Chỉ đường</span>
             <ExternalLink className="h-3 w-3" />

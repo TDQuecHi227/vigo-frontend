@@ -8,23 +8,17 @@ import { parseVndInput, previewEqual } from '../utils/splitPreview';
 import {
   ArrowLeft,
   Bed,
-  Bus,
   Car,
   Check,
   ChevronDown,
   ChevronRight,
   FileText,
-  Fuel,
-  Landmark,
-  Plane,
   Receipt,
   ShoppingBag,
-  ShoppingCart,
   Ticket,
   User,
   Users,
   Utensils,
-  Wine,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -46,50 +40,20 @@ interface AddExpenseModalProps {
   onDelete?: () => Promise<void> | void;
 }
 
-type CategoryTileKey =
-  | 'ACTIVITY'
-  | 'FLIGHT'
-  | 'HOTEL'
-  | 'CAR_RENTAL'
-  | 'TRANSIT'
-  | 'FOOD'
-  | 'DRINKS'
-  | 'SIGHTSEEING'
-  | 'SHOPPING'
-  | 'GAS'
-  | 'GROCERIES'
-  | 'OTHER';
-
 type ParticipantMode = 'ALL' | 'CUSTOM_MEMBERS' | 'NONE';
 
 const CATEGORY_TILES: Array<{
-  key: CategoryTileKey;
+  key: ExpenseCategory;
   label: string;
-  beCategory: ExpenseCategory;
   icon: LucideIcon;
 }> = [
-  { key: 'FLIGHT', label: 'Chuyến bay', beCategory: 'TRANSPORT', icon: Plane },
-  { key: 'HOTEL', label: 'Chỗ ở', beCategory: 'HOTEL', icon: Bed },
-  { key: 'CAR_RENTAL', label: 'Xe thuê', beCategory: 'TRANSPORT', icon: Car },
-  { key: 'TRANSIT', label: 'Phương tiện công cộng', beCategory: 'TRANSPORT', icon: Bus },
-  { key: 'FOOD', label: 'Ẩm thực', beCategory: 'FOOD', icon: Utensils },
-  { key: 'DRINKS', label: 'Đồ uống', beCategory: 'FOOD', icon: Wine },
-  { key: 'SIGHTSEEING', label: 'Tham quan', beCategory: 'TICKETS', icon: Landmark },
-  { key: 'ACTIVITY', label: 'Hoạt động', beCategory: 'TICKETS', icon: Ticket },
-  { key: 'SHOPPING', label: 'Mua sắm', beCategory: 'SHOPPING', icon: ShoppingBag },
-  { key: 'GAS', label: 'Xăng', beCategory: 'TRANSPORT', icon: Fuel },
-  { key: 'GROCERIES', label: 'Hàng tạp hóa', beCategory: 'SHOPPING', icon: ShoppingCart },
-  { key: 'OTHER', label: 'Khác', beCategory: 'OTHER', icon: Receipt },
+  { key: 'HOTEL', label: 'Chỗ ở', icon: Bed },
+  { key: 'FOOD', label: 'Ăn uống', icon: Utensils },
+  { key: 'TRANSPORT', label: 'Di chuyển', icon: Car },
+  { key: 'TICKETS', label: 'Vé tham quan', icon: Ticket },
+  { key: 'SHOPPING', label: 'Mua sắm', icon: ShoppingBag },
+  { key: 'OTHER', label: 'Khác', icon: Receipt },
 ];
-
-const BE_TO_TILE: Record<ExpenseCategory, CategoryTileKey> = {
-  TICKETS: 'ACTIVITY',
-  FOOD: 'FOOD',
-  HOTEL: 'HOTEL',
-  TRANSPORT: 'TRANSIT',
-  SHOPPING: 'SHOPPING',
-  OTHER: 'OTHER',
-};
 
 function memberName(m: TripMemberResponse) {
   return m.displayName?.trim() || m.email?.split('@')[0] || '';
@@ -120,20 +84,20 @@ export function AddExpenseModal({
       isOpen={isOpen}
       onClose={handleClose}
       maxWidth="md"
-      className="!max-w-[460px] !overflow-visible"
+      className="!max-w-[460px]"
       title={
         <div className="relative flex items-center justify-center py-0.5 pl-12">
           {pickingCategory && (
             <button
               type="button"
               onClick={() => setPickingCategory(false)}
-              className="absolute left-0 p-1.5 rounded-full hover:bg-slate-100 text-[#212529] cursor-pointer"
+              className="absolute left-0 p-1.5 rounded-full hover:bg-slate-100 text-ink-primary cursor-pointer"
               aria-label="Quay lại"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
           )}
-          <h3 className="text-lg font-bold text-[#212529]">
+          <span className="text-lg font-bold text-ink-primary">
             {pickingCategory
               ? 'Chọn danh mục'
               : readOnly
@@ -141,7 +105,7 @@ export function AddExpenseModal({
                 : isEdit
                   ? 'Chỉnh sửa chi phí'
                   : 'Thêm chi phí'}
-          </h3>
+          </span>
         </div>
       }
     >
@@ -186,10 +150,10 @@ function ExpenseFormBody({
   const [amountInput, setAmountInput] = useState(
     initialExpense ? new Intl.NumberFormat('vi-VN').format(initialExpense.amount) : ''
   );
-  const [categoryTile, setCategoryTile] = useState<CategoryTileKey>(() => {
-    const beCat = initialExpense?.category ?? defaultValues?.category;
-    return beCat ? BE_TO_TILE[beCat] : 'ACTIVITY';
+  const [categoryTile, setCategoryTile] = useState<ExpenseCategory>(() => {
+    return initialExpense?.category ?? defaultValues?.category ?? 'TICKETS';
   });
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [title, setTitle] = useState(
     initialExpense?.description ?? defaultValues?.description ?? ''
   );
@@ -246,7 +210,7 @@ function ExpenseFormBody({
   });
 
   const activeCategory =
-    CATEGORY_TILES.find((c) => c.key === categoryTile) ?? CATEGORY_TILES[7];
+    CATEGORY_TILES.find((c) => c.key === categoryTile) ?? CATEGORY_TILES[5];
   const CategoryIcon = activeCategory.icon;
 
   const amountNumber = parseVndInput(amountInput);
@@ -287,7 +251,7 @@ function ExpenseFormBody({
       amount: amountNumber,
       payerId,
       splitMethod: 'EQUAL',
-      category: activeCategory.beCategory,
+      category: activeCategory.key,
       expenseDate: isoDate,
       itineraryItemId:
         initialExpense?.itineraryItemId ?? defaultValues?.itineraryItemId ?? undefined,
@@ -305,7 +269,7 @@ function ExpenseFormBody({
 
   if (pickingCategory) {
     return (
-      <div className="grid grid-cols-4 gap-2.5 pt-2">
+      <div className="grid grid-cols-3 gap-2.5 pt-2">
         {CATEGORY_TILES.map((cat) => {
           const Icon = cat.icon;
           const isSelected = cat.key === categoryTile;
@@ -319,12 +283,12 @@ function ExpenseFormBody({
               }}
               className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-[#E9ECEF] border-[#495057] text-[#212529]'
-                  : 'bg-[#F1F3F5] border-transparent hover:bg-[#E9ECEF] text-[#495057]'
+                  ? 'bg-secondary-soft border-ink-secondary text-ink-primary'
+                  : 'bg-surface border-transparent hover:bg-secondary-soft text-ink-secondary'
               }`}
             >
-              <Icon className="h-5 w-5 text-[#495057]" />
-              <span className="text-[11px] font-medium text-[#212529] text-center leading-tight">
+              <Icon className="h-5 w-5 text-ink-secondary" />
+              <span className="text-[11px] font-medium text-ink-primary text-center leading-tight">
                 {cat.label}
               </span>
             </button>
@@ -338,8 +302,8 @@ function ExpenseFormBody({
     <form onSubmit={handleSubmit} className="space-y-3 pt-1">
       <div className="space-y-3">
         {/* Hàng 1: Số tiền */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-[#495057]">
-          <span className="text-sm font-bold text-[#212529] select-none">₫</span>
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-ink-secondary">
+          <span className="text-sm font-bold text-ink-primary select-none">₫</span>
           <input
             type="text"
             inputMode="numeric"
@@ -348,7 +312,7 @@ function ExpenseFormBody({
             value={amountInput}
             onChange={handleAmountChange}
             placeholder="0"
-            className="w-full text-sm font-normal text-[#212529] placeholder:text-slate-400 focus:outline-none disabled:bg-transparent"
+            className="w-full text-sm font-normal text-ink-primary placeholder:text-slate-400 focus:outline-none disabled:bg-transparent"
           />
         </div>
 
@@ -358,21 +322,21 @@ function ExpenseFormBody({
           disabled={readOnly}
           onClick={() => setPickingCategory(true)}
           className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-left ${
-            readOnly ? 'cursor-default' : 'hover:border-[#495057] transition-colors cursor-pointer'
+            readOnly ? 'cursor-default' : 'hover:border-ink-secondary transition-colors cursor-pointer'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <CategoryIcon className="h-4 w-4 text-[#495057] shrink-0" />
-            <span className="text-sm font-normal text-[#212529] truncate">
+            <CategoryIcon className="h-4 w-4 text-ink-secondary shrink-0" />
+            <span className="text-sm font-normal text-ink-primary truncate">
               {activeCategory.label}
             </span>
           </div>
-          {!readOnly && <ChevronRight className="h-4 w-4 text-[#495057] shrink-0" />}
+          {!readOnly && <ChevronRight className="h-4 w-4 text-ink-secondary shrink-0" />}
         </button>
 
         {/* Hàng 3: Tên khoản chi / hoạt động */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-[#495057]">
-          <FileText className="h-4 w-4 text-[#495057] shrink-0" />
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-ink-secondary">
+          <FileText className="h-4 w-4 text-ink-secondary shrink-0" />
           <input
             type="text"
             required
@@ -381,7 +345,7 @@ function ExpenseFormBody({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Tên khoản chi (vd: Ăn sáng)"
-            className="w-full text-sm font-normal text-[#212529] placeholder:text-slate-400 focus:outline-none disabled:bg-transparent"
+            className="w-full text-sm font-normal text-ink-primary placeholder:text-slate-400 focus:outline-none disabled:bg-transparent"
           />
         </div>
 
@@ -392,12 +356,12 @@ function ExpenseFormBody({
             disabled={readOnly}
             onClick={() => setPayerDropdownOpen((prev) => !prev)}
             className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white ${
-              readOnly ? 'cursor-default' : 'hover:border-[#495057] transition-colors cursor-pointer'
+              readOnly ? 'cursor-default' : 'hover:border-ink-secondary transition-colors cursor-pointer'
             }`}
           >
             <div className="flex items-center gap-2.5 shrink-0">
-              <User className="h-4 w-4 text-[#495057]" />
-              <span className="text-sm font-bold text-[#212529]">Người trả</span>
+              <User className="h-4 w-4 text-ink-secondary" />
+              <span className="text-sm font-bold text-ink-primary">Người trả</span>
             </div>
             <div className="flex items-center gap-2 min-w-0">
               {(() => {
@@ -416,12 +380,12 @@ function ExpenseFormBody({
                 return (
                   <>
                     {selectedPayer && (
-                      <span className="w-6 h-6 rounded-full bg-[#ADB5BD] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-ink-muted text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                         {initial}
                       </span>
                     )}
-                    <span className="text-sm font-normal text-[#212529] truncate">{label}</span>
-                    {!readOnly && <ChevronDown className="h-4 w-4 text-[#495057] shrink-0" />}
+                    <span className="text-sm font-normal text-ink-primary truncate">{label}</span>
+                    {!readOnly && <ChevronDown className="h-4 w-4 text-ink-secondary shrink-0" />}
                   </>
                 );
               })()}
@@ -429,7 +393,7 @@ function ExpenseFormBody({
           </button>
 
           {payerDropdownOpen && (
-            <div className="absolute top-full right-0 mt-1 z-50 w-fit min-w-[210px] max-w-[75%] rounded-xl border border-slate-200 bg-white shadow-lg py-1.5 max-h-[144px] overflow-y-auto">
+            <div className="mt-1 rounded-xl border border-slate-200 bg-white py-1.5 max-h-[160px] overflow-y-auto">
               {members.map((m) => {
                 const name = memberName(m);
                 const label =
@@ -451,16 +415,16 @@ function ExpenseFormBody({
                       setPayerDropdownOpen(false);
                     }}
                     className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
-                      isSelected ? 'bg-[#F1F3F5]' : 'hover:bg-slate-50'
+                      isSelected ? 'bg-surface' : 'hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-[#ADB5BD] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-full bg-ink-muted text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {initial}
                       </span>
-                      <span className="text-sm font-normal text-[#212529] truncate">{label}</span>
+                      <span className="text-sm font-normal text-ink-primary truncate">{label}</span>
                     </div>
-                    {isSelected && <Check className="h-4 w-4 text-[#495057] shrink-0" />}
+                    {isSelected && <Check className="h-4 w-4 text-ink-secondary shrink-0" />}
                   </button>
                 );
               })}
@@ -480,23 +444,23 @@ function ExpenseFormBody({
               }`}
             >
               <div className="flex items-center gap-2.5 shrink-0">
-                <Users className="h-4 w-4 text-[#495057]" />
-                <span className="text-sm font-bold text-[#212529]">Người tham gia</span>
+                <Users className="h-4 w-4 text-ink-secondary" />
+                <span className="text-sm font-bold text-ink-primary">Người tham gia</span>
               </div>
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-normal text-[#212529] truncate">
+                <span className="text-sm font-normal text-ink-primary truncate">
                   {participantMode === 'ALL'
                     ? 'Mọi người'
                     : participantMode === 'NONE'
                       ? 'Không có'
                       : 'Cá nhân'}
                 </span>
-                {!readOnly && <ChevronDown className="h-4 w-4 text-[#495057] shrink-0" />}
+                {!readOnly && <ChevronDown className="h-4 w-4 text-ink-secondary shrink-0" />}
               </div>
             </button>
 
             {participantDropdownOpen && (
-              <div className="absolute top-full right-0 mt-1 z-50 w-fit min-w-[160px] rounded-xl border border-slate-200 bg-white shadow-lg py-1.5">
+              <div className="border-t border-slate-100 py-1.5">
                 {(
                   [
                     ['ALL', 'Mọi người'],
@@ -514,13 +478,13 @@ function ExpenseFormBody({
                         setParticipantDropdownOpen(false);
                       }}
                       className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
-                        isSelected ? 'bg-[#F1F3F5]' : 'hover:bg-slate-50'
+                        isSelected ? 'bg-surface' : 'hover:bg-slate-50'
                       }`}
                     >
-                      <span className="text-sm font-normal text-[#212529] whitespace-nowrap">
+                      <span className="text-sm font-normal text-ink-primary whitespace-nowrap">
                         {label}
                       </span>
-                      {isSelected && <Check className="h-4 w-4 text-[#495057] shrink-0" />}
+                      {isSelected && <Check className="h-4 w-4 text-ink-secondary shrink-0" />}
                     </button>
                   );
                 })}
@@ -550,16 +514,16 @@ function ExpenseFormBody({
                       <span
                         className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
                           isSelected
-                            ? 'bg-[#3B5BDB] border-[#3B5BDB] text-white'
+                            ? 'bg-secondary border-[#3B5BDB] text-white'
                             : 'bg-white border-slate-300'
                         }`}
                       >
                         {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                       </span>
-                      <span className="w-7 h-7 rounded-full bg-[#ADB5BD] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-full bg-ink-muted text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {initial}
                       </span>
-                      <span className="text-sm font-normal text-[#212529] truncate">{label}</span>
+                      <span className="text-sm font-normal text-ink-primary truncate">{label}</span>
                     </button>
                   );
                 })}
@@ -573,12 +537,12 @@ function ExpenseFormBody({
           )}
           {(participantMode === 'ALL' || participantMode === 'CUSTOM_MEMBERS') && (
             <div className="border-t border-slate-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
-              <span className="font-bold text-[#495057]">
+              <span className="font-bold text-ink-secondary">
                 {amountNumber > 0 && equalPreview.length > 0
                   ? `${formatVND(equalPreview[equalPreview.length - 1])}/người`
                   : '0₫/người'}
               </span>
-              <span className="font-normal text-[#495057]">{effectiveMembers.length} người</span>
+              <span className="font-normal text-ink-secondary">{effectiveMembers.length} người</span>
             </div>
           )}
         </div>
@@ -590,8 +554,8 @@ function ExpenseFormBody({
               readOnly ? 'cursor-default' : 'cursor-pointer'
             }`}
           >
-            <span className="font-bold text-[#495057]">Ngày:</span>
-            <span className="font-normal text-[#495057]">
+            <span className="font-bold text-ink-secondary">Ngày:</span>
+            <span className="font-normal text-ink-secondary">
               {(() => {
                 const parts = expenseDate.split('-');
                 if (parts.length === 3) {
@@ -602,7 +566,7 @@ function ExpenseFormBody({
             </span>
             {!readOnly && (
               <>
-                <ChevronDown className="h-3.5 w-3.5 text-[#495057]" />
+                <ChevronDown className="h-3.5 w-3.5 text-ink-secondary" />
                 <input
                   type="date"
                   value={expenseDate}
@@ -625,33 +589,61 @@ function ExpenseFormBody({
             type="button"
             size="sm"
             onClick={onClose}
-            className="rounded-xl px-5 py-2 font-bold bg-[#212529] hover:bg-[#343a40] text-white"
+            className="rounded-xl px-5 py-2 font-bold bg-primary hover:bg-primary-hover text-white"
           >
             Đóng
           </Button>
         ) : (
           <>
-            {initialExpense && onDelete && (
+            {initialExpense && onDelete && !confirmingDelete && (
               <button
                 type="button"
                 disabled={isSubmitting}
-                onClick={() => void onDelete()}
+                onClick={() => setConfirmingDelete(true)}
                 className="text-xs font-bold text-red-600 hover:text-red-700 disabled:opacity-50 cursor-pointer"
               >
                 Xóa chi phí
               </button>
             )}
-            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-              Hủy
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={!canSubmit}
-              className="rounded-xl px-5 py-2 font-bold bg-[#212529] hover:bg-[#343a40] text-white"
-            >
-              {isSubmitting ? 'Đang lưu...' : 'Lưu khoản chi'}
-            </Button>
+            {initialExpense && onDelete && confirmingDelete ? (
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-xs">
+                <span className="font-semibold text-red-900">Xóa khoản chi này?</span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isSubmitting}
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    Hủy
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    isLoading={isSubmitting}
+                    onClick={() => void onDelete()}
+                  >
+                    Xác nhận xóa
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={!canSubmit}
+                  className="rounded-xl px-5 py-2 font-bold bg-primary hover:bg-primary-hover text-white"
+                >
+                  {isSubmitting ? 'Đang lưu...' : 'Lưu khoản chi'}
+                </Button>
+              </>
+            )}
           </>
         )}
       </div>

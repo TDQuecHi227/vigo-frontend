@@ -6,7 +6,7 @@ export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_CAPTION = 500;
 export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 export const canUploadPhoto = (role?: TripRole) => role === 'ORGANIZER' || role === 'MEMBER';
-export const canDeletePhoto = (role: TripRole | undefined, userId: string | undefined, photo: TripPhoto) => !!role && !!userId && (role === 'ORGANIZER' || photo.uploaderUserId === userId);
+export const canDeletePhoto = (role: TripRole | undefined, userId: string | undefined, photo: TripPhoto) => !!userId && (role === 'ORGANIZER' || (role === 'MEMBER' && photo.uploaderUserId === userId));
 export function validatePhotoFile(file?: Pick<File, 'size' | 'type'> | null): string | null {
   if (!file || file.size <= 0) return 'Vui lòng chọn một ảnh có nội dung.';
   if (file.size > MAX_PHOTO_BYTES) return 'Ảnh không được vượt quá 10 MB.';

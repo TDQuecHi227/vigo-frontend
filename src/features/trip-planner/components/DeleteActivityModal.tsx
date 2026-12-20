@@ -155,7 +155,7 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
         {/* Loading Preview State */}
         {isLoadingPreview && (
           <div className="py-8 flex flex-col items-center justify-center gap-3 text-slate-500">
-            <Loader2 className="h-7 w-7 animate-spin text-deep-teal" />
+            <Loader2 className="h-7 w-7 animate-spin text-ink-primary" />
             <span className="text-xs font-medium">
               Đang kiểm tra dữ liệu hoạt động và bình chọn liên quan...
             </span>
@@ -266,6 +266,9 @@ export const DeleteActivityModal: React.FC<DeleteActivityModalProps> = ({
                     </span>
                   )}
                 </div>
+                <p className="text-[11px] text-amber-700">
+                  Các khoản chi liên kết (nếu có) vẫn được giữ lại và bỏ liên kết khỏi hoạt động này.
+                </p>
               </div>
             ) : (
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">

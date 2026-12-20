@@ -22,6 +22,7 @@ import { AddExpenseModal } from '@/features/finance/components/AddExpenseModal';
 import { SettlementBoard } from '@/features/finance/components/SettlementBoard';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { formatVND } from '@/utils/formatters';
 import { useUpdateTrip } from '@/features/trip/hooks/useTrips';
 import {
   ArrowLeft,
@@ -42,8 +43,10 @@ import {
   Trash2,
   DollarSign,
   PieChart,
+  Flag,
   type LucideIcon,
 } from 'lucide-react';
+import { ReportModal } from '@/features/moderation/components/ReportModal';
 import { toast } from 'sonner';
 
 interface TripBudgetSectionProps {
@@ -89,7 +92,8 @@ export function TripBudgetSection({
   const confirmSettlement = useConfirmSettlement(tripId);
   const rejectSettlement = useRejectSettlement(tripId);
 
-  const canWrite = currentUserRole !== 'VIEWER';
+  const canWrite = currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER';
+  const canEditBudget = currentUserRole === 'ORGANIZER';
   const canModifyExpense = (exp: Expense) =>
     canWrite &&
     (currentUserRole === 'ORGANIZER' ||
@@ -109,12 +113,17 @@ export function TripBudgetSection({
   const [isHistoryView, setIsHistoryView] = useState(false);
   const [isEditBudgetOpen, setIsEditBudgetOpen] = useState(false);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const [reportingExpense, setReportingExpense] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
   const [newBudgetInput, setNewBudgetInput] = useState(
-    estimatedBudget ? new Intl.NumberFormat('en-US').format(estimatedBudget) : '0'
+    estimatedBudget ? new Intl.NumberFormat('vi-VN').format(estimatedBudget) : '0'
   );
 
   const openEditBudgetModal = () => {
-    setNewBudgetInput(new Intl.NumberFormat('en-US').format(estimatedBudget ?? 0));
+    if (!canEditBudget) return;
+    setNewBudgetInput(new Intl.NumberFormat('vi-VN').format(estimatedBudget ?? 0));
     setIsEditBudgetOpen(true);
   };
 
@@ -123,9 +132,7 @@ export function TripBudgetSection({
     [balances, expenses]
   );
 
-  const formatCurrency = (val: number) => {
-    return `₫${new Intl.NumberFormat('en-US').format(val)}`;
-  };
+  const formatCurrency = (val: number) => formatVND(val);
 
   const formatDateDisplay = (dateStr: string) => {
     try {
@@ -210,6 +217,7 @@ export function TripBudgetSection({
 
   const handleSaveBudget = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canEditBudget) return;
     const rawNum = parseInt(newBudgetInput.replace(/\D/g, '') || '0', 10);
     if (rawNum <= 0) {
       toast.error('Vui lòng nhập ngân sách hợp lệ');
@@ -259,7 +267,7 @@ export function TripBudgetSection({
               setEditingExpense(null);
               setIsAddExpenseOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-deep-teal hover:bg-deep-teal-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Thêm chi phí</span>
@@ -295,14 +303,16 @@ export function TripBudgetSection({
           )}
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            <button
-              type="button"
-              onClick={openEditBudgetModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-sm"
-            >
-              <Pencil className="h-3.5 w-3.5 text-slate-600" />
-              <span>Đặt ngân sách</span>
-            </button>
+            {canEditBudget && (
+              <button
+                type="button"
+                onClick={openEditBudgetModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-800 text-xs font-bold transition-colors cursor-pointer shadow-sm"
+              >
+                <Pencil className="h-3.5 w-3.5 text-slate-600" />
+                <span>Đặt ngân sách</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -320,29 +330,33 @@ export function TripBudgetSection({
           <button
             type="button"
             onClick={() => setIsAnalyticsOpen(true)}
-            className="flex items-center gap-2 hover:text-deep-teal transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 hover:text-ink-primary transition-colors text-left cursor-pointer"
           >
             <FileText className="h-4 w-4 text-slate-500" />
             <span>Xem phân tích chi tiêu</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenMembersModal}
-            className="flex items-center gap-2 hover:text-deep-teal transition-colors text-left cursor-pointer"
-          >
-            <UserPlus className="h-4 w-4 text-slate-500" />
-            <span>Thêm bạn đồng hành</span>
-          </button>
+          {canWrite && (
+            <button
+              type="button"
+              onClick={onOpenMembersModal}
+              className="flex items-center gap-2 hover:text-ink-primary transition-colors text-left cursor-pointer"
+            >
+              <UserPlus className="h-4 w-4 text-slate-500" />
+              <span>Thêm bạn đồng hành</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={openEditBudgetModal}
-            className="flex items-center gap-2 hover:text-deep-teal transition-colors text-left cursor-pointer"
-          >
-            <Settings className="h-4 w-4 text-slate-500" />
-            <span>Cài đặt</span>
-          </button>
+          {canEditBudget && (
+            <button
+              type="button"
+              onClick={openEditBudgetModal}
+              className="flex items-center gap-2 hover:text-ink-primary transition-colors text-left cursor-pointer"
+            >
+              <Settings className="h-4 w-4 text-slate-500" />
+              <span>Cài đặt</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -400,11 +414,20 @@ export function TripBudgetSection({
               return (
                 <div
                   key={exp.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     setEditingExpense(exp);
                     setIsAddExpenseOpen(true);
                   }}
-                  className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 transition-all flex items-center justify-between gap-3 group/item shadow-sm cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setEditingExpense(exp);
+                      setIsAddExpenseOpen(true);
+                    }
+                  }}
+                  className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 transition-all flex items-center justify-between gap-3 group/item shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {/* Left: Icon + Title + Date/Category */}
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -438,6 +461,18 @@ export function TripBudgetSection({
                       {initial}
                     </div>
 
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setReportingExpense({ id: exp.id, label: exp.description });
+                      }}
+                      className="p-1 text-slate-400 hover:text-amber-600 transition-colors opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100 sm:group-focus-within/item:opacity-100 cursor-pointer"
+                      title="Báo cáo khoản chi"
+                    >
+                      <Flag className="h-4 w-4" />
+                    </button>
+
                     {editable && (
                       <button
                         type="button"
@@ -445,7 +480,7 @@ export function TripBudgetSection({
                           e.stopPropagation();
                           void handleDeleteExpense(exp.id, exp.description);
                         }}
-                        className="p-1 text-slate-300 hover:text-red-500 transition-colors opacity-0 group-hover/item:opacity-100 cursor-pointer"
+                        className="p-1 text-slate-400 hover:text-red-500 transition-colors opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100 sm:group-focus-within/item:opacity-100 cursor-pointer"
                         title="Xóa khoản chi"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -537,7 +572,7 @@ export function TripBudgetSection({
 
       {/* MODAL: Đặt ngân sách */}
       <Modal
-        isOpen={isEditBudgetOpen}
+        isOpen={isEditBudgetOpen && canEditBudget}
         onClose={() => setIsEditBudgetOpen(false)}
         maxWidth="sm"
         title="Đặt Ngân Sách Dự Tính"
@@ -550,13 +585,14 @@ export function TripBudgetSection({
             <div className="relative">
               <input
                 type="text"
+                inputMode="numeric"
                 required
                 value={newBudgetInput}
                 onChange={(e) => {
                   const raw = e.target.value.replace(/\D/g, '');
-                  setNewBudgetInput(raw ? new Intl.NumberFormat('en-US').format(parseInt(raw, 10)) : '');
+                  setNewBudgetInput(raw ? new Intl.NumberFormat('vi-VN').format(parseInt(raw, 10)) : '');
                 }}
-                className="w-full text-base font-bold text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-deep-teal/20"
+                className="w-full text-base font-bold text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
               <span className="absolute right-3.5 top-3 text-xs font-bold text-slate-400">
                 ₫
@@ -590,7 +626,7 @@ export function TripBudgetSection({
         maxWidth="md"
         title={
           <div className="flex items-center gap-2">
-            <PieChart className="h-5 w-5 text-deep-teal" />
+            <PieChart className="h-5 w-5 text-ink-primary" />
             <span className="text-lg font-bold text-slate-900">Phân Tích Chi Tiêu Nhóm</span>
           </div>
         }
@@ -618,7 +654,7 @@ export function TripBudgetSection({
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full bg-deep-teal rounded-full transition-all duration-300"
+                        className="h-full bg-primary rounded-full transition-all duration-300"
                         style={{ width: `${item.percentage}%` }}
                       />
                     </div>
@@ -629,6 +665,14 @@ export function TripBudgetSection({
           </div>
         </div>
       </Modal>
+
+      <ReportModal
+        isOpen={Boolean(reportingExpense)}
+        onClose={() => setReportingExpense(null)}
+        targetType="EXPENSE"
+        targetId={reportingExpense?.id ?? ''}
+        targetLabel={reportingExpense?.label}
+      />
     </div>
   );
 }
