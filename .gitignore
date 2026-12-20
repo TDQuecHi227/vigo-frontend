@@ -44,5 +44,4 @@ tests/
 # /debug.log
 # !.env.e2e.example
 # e2e/tools/__pycache__/
-e2e/
 playwright-report
