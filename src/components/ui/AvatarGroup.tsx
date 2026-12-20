@@ -25,7 +25,7 @@ export function AvatarGroup({
   const remaining = users.length - max;
 
   const sizeStyles = {
-    sm: 'h-7 w-7 text-[10px]',
+    sm: 'h-7 w-7 text-[11px]',
     md: 'h-8 w-8 text-xs',
     lg: 'h-10 w-10 text-sm',
   };
@@ -44,7 +44,7 @@ export function AvatarGroup({
       {remaining > 0 && (
         <div
           className={cn(
-            'relative inline-flex items-center justify-center rounded-full bg-aqua-foam font-bold text-coastal-slate ring-2 ring-white select-none hover:z-10',
+            'relative inline-flex items-center justify-center rounded-full bg-surface font-bold text-ink-secondary ring-2 ring-card select-none hover:z-10',
             sizeStyles[size]
           )}
           title={`${remaining} thành viên khác`}

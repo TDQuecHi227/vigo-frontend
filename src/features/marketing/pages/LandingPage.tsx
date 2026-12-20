@@ -1,143 +1,79 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/stores/authStore';
-import { cn } from '@/utils/cn';
-import {
-  beforeAfterComparisons,
-  groupWorkflowSteps,
-  sampleDestinations,
-  type DestinationSample,
-} from '../data/landingMockData';
+import { sampleDestinations, type DestinationSample } from '../data/landingMockData';
+import { LandingHeroSection } from '../components/LandingHeroSection';
+import { TravelerTypesSection } from '../components/TravelerTypesSection';
+import { CollaborationBentoSection } from '../components/CollaborationBentoSection';
 import { PlannerPreviewShowcase } from '../components/PlannerPreviewShowcase';
+import { HowItWorksSection } from '../components/HowItWorksSection';
+import { AllInOnePassSection } from '../components/AllInOnePassSection';
+import { FaqSection } from '../components/FaqSection';
 import { DestinationPreviewModal } from '../components/DestinationPreviewModal';
-import { LandingAmbientBackdrop } from '../components/LandingAmbientBackdrop';
-import { marketingCtaLinkClass, marketingSecondaryLinkClass } from '../components/marketingStyles';
+import { ScrollProgressBar } from '../components/ScrollProgressBar';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 export default function LandingPage() {
   const { isAuthenticated } = useAuthStore();
   const location = useLocation();
   const primaryStartRoute = isAuthenticated ? '/home' : '/register';
   const primaryStartState = isAuthenticated ? undefined : { returnTo: '/' };
-  const primaryStartLabel = isAuthenticated ? 'Vào bảng điều khiển' : 'Bắt đầu lên lịch';
+  const primaryStartLabel = isAuthenticated ? 'Vào bảng điều khiển' : 'Tạo chuyến đi ngay';
 
   const [selectedDestination, setSelectedDestination] = useState<DestinationSample | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const activeDestination = location.pathname === '/' ? selectedDestination : null;
 
   return (
-    <div className="relative isolate overflow-x-clip space-y-20 pb-20 text-ink">
-      <LandingAmbientBackdrop />
-      {/* 1. Hero + Interactive Preview Band with subtle Aqua Splash wash */}
-      <div className="bg-gradient-to-b from-aqua-splash/20 via-aqua-foam/70 to-transparent pt-8 sm:pt-12 pb-6 space-y-10 sm:space-y-12">
-        <section className="relative text-center space-y-5 max-w-4xl mx-auto px-4">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-ink leading-[1.18] text-balance">
-            Lưu giữ và sắp xếp mọi chuyến đi <span className="text-deep-teal">cùng hội bạn</span>
-          </h1>
+    <div className="relative isolate overflow-x-clip space-y-20 sm:space-y-24 pb-20 text-ink-primary">
+      <ScrollProgressBar />
 
-          <p className="text-base sm:text-lg text-coastal-slate max-w-xl mx-auto leading-relaxed text-pretty">
-            Từ lúc rủ rê chọn điểm đến, bỏ phiếu quán ngon đến khi chia đều tiền ăn uống — cả nhóm cùng làm chung trên một
-            trang duy nhất.
-          </p>
+      {/* 1. Hero + Value Strip + Problem Statement */}
+      <LandingHeroSection
+        primaryStartRoute={primaryStartRoute}
+        primaryStartState={primaryStartState}
+        primaryStartLabel={primaryStartLabel}
+      />
 
-          <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link
-              to={primaryStartRoute}
-              state={primaryStartState}
-              className={cn(marketingCtaLinkClass, 'w-full sm:w-auto min-h-14 py-3 px-8 text-base')}
-            >
-              {primaryStartLabel}
-            </Link>
+      {/* 2. Traveler Types (Cá nhân - Cặp đôi & Gia đình - Nhóm bạn thân) */}
+      <TravelerTypesSection
+        primaryStartRoute={primaryStartRoute}
+        primaryStartState={primaryStartState}
+      />
 
-            <Link
-              to="/#xem-truoc"
-              onClick={() => {
-                if (location.hash === '#xem-truoc') {
-                  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                  document.getElementById('xem-truoc')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
-                }
-              }}
-              className={cn(marketingSecondaryLinkClass, 'rounded-full w-full sm:w-auto min-h-14 py-3 px-6 text-base')}
-            >
-              Thử lịch mẫu bên dưới
-            </Link>
-          </div>
+      {/* 3. 2x2 Bento Grid (#tinh-nang) */}
+      <CollaborationBentoSection />
 
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-coastal-slate">
-            <span>Tạo lịch không giới hạn</span>
-            <span aria-hidden="true" className="hidden sm:inline text-border-input">•</span>
-            <span>Chia tiền sòng phẳng</span>
-            <span aria-hidden="true" className="hidden sm:inline text-border-input">•</span>
-            <span>Cả nhóm cùng sửa được</span>
-          </div>
-        </section>
+      {/* 4. Interactive Product Showcase (#xem-truoc) */}
+      <PlannerPreviewShowcase />
 
-        {/* 2. Interactive Preview */}
-        <PlannerPreviewShowcase />
-      </div>
+      {/* 5. 3-Step Zig-Zag How It Works (#cach-hoat-dong) */}
+      <HowItWorksSection
+        primaryStartRoute={primaryStartRoute}
+        primaryStartState={primaryStartState}
+      />
 
-      {/* 3. Before & After + 3-Step Group Workflow */}
-      <section id="tinh-nang" className="max-w-5xl mx-auto px-4 space-y-10 scroll-mt-24">
-        <div className="text-center space-y-3">
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-ink tracking-tight leading-[1.2] text-balance">
-            Thay đổi nhỏ giúp chuyến đi nhẹ nhàng hơn
-          </h2>
-          <p className="text-sm sm:text-base text-coastal-slate max-w-xl mx-auto leading-relaxed text-pretty">
-            Bớt cảnh lội lại tin nhắn cũ hay chỉnh sửa file bảng tính lắt nhắt, để thời gian tận hưởng chuyến đi cùng nhau.
-          </p>
-        </div>
+      {/* 6. Privacy & Free Web App Commitments */}
+      <ScrollReveal>
+        <AllInOnePassSection
+          primaryStartRoute={primaryStartRoute}
+          primaryStartState={primaryStartState}
+        />
+      </ScrollReveal>
 
-        <div id="so-sanh" className="overflow-hidden rounded-[24px] border border-border-warm bg-white divide-y divide-border-warm text-left scroll-mt-24">
-          <div className="hidden md:grid md:grid-cols-12 bg-aqua-foam px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-coastal-slate">
-            <div className="md:col-span-3">Công việc</div>
-            <div className="md:col-span-4">Chat nhóm &amp; Excel</div>
-            <div className="md:col-span-5 text-deep-teal">Trên ViGo</div>
-          </div>
-
-          {beforeAfterComparisons.map((row) => (
-            <div key={row.topic} className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 px-5 sm:px-6 pt-4 pb-2 md:py-5 items-start">
-              <h3 className="md:col-span-3 text-base font-extrabold text-ink leading-snug">{row.topic}</h3>
-              <p className="md:col-span-4 text-sm leading-relaxed text-coastal-slate text-pretty">
-                <span className="font-bold text-ink md:sr-only">Chat nhóm &amp; Excel: </span>
-                {row.before}
-              </p>
-              <p className="md:col-span-5 text-sm leading-relaxed text-ink font-medium text-pretty bg-aqua-foam/80 -mx-5 px-5 py-2.5 sm:-mx-6 sm:px-6 md:mx-0 md:p-0 md:bg-transparent">
-                <span className="font-bold text-deep-teal md:sr-only">Trên ViGo: </span>
-                {row.after}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="rounded-[28px] bg-aqua-foam border border-aqua-splash/60 p-6 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 text-left">
-          {groupWorkflowSteps.map((item, idx) => (
-            <div
-              key={item.step}
-              className={
-                idx === 1
-                  ? 'border-y md:border-y-0 md:border-x border-aqua-splash/60 py-5 md:py-0 md:px-6 space-y-1.5'
-                  : 'space-y-1.5'
-              }
-            >
-              <div className="text-xs font-bold uppercase tracking-wider text-deep-teal">{item.step}</div>
-              <h3 className="text-base font-extrabold text-ink leading-snug text-balance">{item.title}</h3>
-              <p className="text-sm text-coastal-slate leading-relaxed text-pretty">{item.description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. Sample Destinations */}
-      <section id="diem-den" className="max-w-5xl mx-auto px-4 space-y-8 scroll-mt-24">
-        <div className="text-left space-y-2">
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-ink tracking-tight leading-[1.2] text-balance">
+      {/* 7. Sample Destinations (#diem-den) */}
+      <section id="diem-den" className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8 scroll-mt-24">
+        <ScrollReveal className="space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-ink-primary tracking-tight leading-[1.2] text-balance">
             Những cung đường gợi ý cho nhóm bạn
           </h2>
-          <p className="text-sm sm:text-base text-coastal-slate max-w-xl leading-relaxed text-pretty">
-            Ngoài lịch trình Đà Lạt ở trên, ngó qua vài cung đường gợi ý khác để lấy cảm hứng trước khi tự xếp chuyến đi cho hội mình.
+          <p className="text-sm text-ink-secondary max-w-md leading-relaxed">
+            Bấm vào từng điểm đến để xem nhanh lịch trình 3 ngày 2 đêm mẫu trước khi tự tạo chuyến đi riêng.
           </p>
         </div>
 
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6 sm:overflow-visible">
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible">
           {sampleDestinations.map((dest) => {
             const smallImage =
               dest.imageSmall ?? (dest.image.includes('w=800') ? dest.image.replace('w=800', 'w=400') : undefined);
@@ -147,55 +83,34 @@ export default function LandingPage() {
                 type="button"
                 onClick={() => setSelectedDestination(dest)}
                 aria-label={`Xem lịch trình mẫu ${dest.name} (${dest.tagline})`}
-                className="group relative w-[74vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none h-64 overflow-hidden rounded-[20px] bg-aqua-mist shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2"
+                className="group relative w-[74vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none h-64 overflow-hidden rounded-[22px] bg-ink-primary shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {failedImages[dest.id] ? (
-                  <div className="absolute inset-0 bg-gradient-to-br from-deep-teal to-deep-teal-hover" />
+                  <div className="absolute inset-0 bg-primary" />
                 ) : (
                   <img
                     src={dest.image}
                     srcSet={smallImage ? `${smallImage} 400w, ${dest.image} 800w` : undefined}
                     sizes={smallImage ? '(max-width: 639px) 260px, (max-width: 1023px) 45vw, 240px' : undefined}
                     alt=""
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     loading="lazy"
                     onError={() => setFailedImages((prev) => ({ ...prev, [dest.id]: true }))}
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
-                <div className="absolute bottom-3 left-3 right-3 text-white space-y-0.5">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-primary/95 via-ink-primary/80 to-transparent pt-12 pb-4 px-4 text-white space-y-0.5">
                   <div className="text-base font-bold leading-snug truncate">{dest.name}</div>
-                  <div className="text-xs text-slate-200 leading-snug line-clamp-2">{dest.tagline}</div>
+                  <div className="text-xs text-white/90 leading-snug line-clamp-2">{dest.tagline}</div>
                 </div>
               </button>
             );
           })}
         </div>
+        </ScrollReveal>
       </section>
 
-      {/* 6. Bottom CTA */}
-      <section className="max-w-3xl mx-auto px-4">
-        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-aqua-foam via-white to-aqua-splash/30 text-ink p-8 sm:p-12 text-center space-y-6 shadow-xl border border-aqua-splash/70">
-          <div className="space-y-2">
-            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.2] text-ink text-balance">
-              Cùng bạn bè tạo nên chuyến đi đáng nhớ
-            </h2>
-            <p className="text-sm sm:text-base text-coastal-slate max-w-lg mx-auto leading-relaxed text-pretty">
-              {isAuthenticated
-                ? 'Mở bảng điều khiển để tiếp tục lịch trình cùng hội bạn.'
-                : 'Tạo chuyến đi đầu tiên trong vài phút, miễn phí cho cả nhóm.'}
-            </p>
-          </div>
-
-          <Link
-            to={primaryStartRoute}
-            state={primaryStartState}
-            className={cn(marketingCtaLinkClass, 'w-full sm:w-auto min-h-14 py-3 px-8 text-base')}
-          >
-            {primaryStartLabel}
-          </Link>
-        </div>
-      </section>
+      {/* 8. FAQ Accordion (#hoi-dap) */}
+      <FaqSection />
 
       {activeDestination && (
         <DestinationPreviewModal

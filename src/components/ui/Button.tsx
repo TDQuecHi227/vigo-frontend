@@ -30,25 +30,25 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles =
       'inline-flex items-center justify-center font-bold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer';
 
-    // Variant mapping based on Aqua Splash palette (DESIGN.md & design.json)
+    // Variant mapping based on DESIGN.md & src/index.css tokens
     const variantStyles = {
-      // Primary Full-Pill CTA: Soft Coral with Deep Ink text (5.05:1 AA)
-      cta: 'bg-soft-coral hover:bg-soft-coral-hover text-ink rounded-full shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] focus-visible:ring-deep-teal',
+      // Primary Full-Pill CTA: Primary Coral (#FF5A5F) with White text
+      cta: 'bg-primary hover:bg-primary-hover active:bg-primary-active text-white rounded-full shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] focus-visible:ring-primary',
 
-      // Authentication Submit Button: White surface with Authentication Link Blue text (gentle, no hover tint)
+      // Authentication Submit Button: White surface with Authentication Link Blue text (Stitch Auth standard)
       auth: 'bg-white hover:bg-white active:bg-white text-link-blue border-0 shadow-none rounded-full cursor-pointer focus-visible:ring-link-blue',
 
-      // Primary Workspace Action: Deep Teal
-      primary: 'bg-deep-teal hover:bg-deep-teal-hover text-white rounded-xl shadow-sm active:scale-[0.98] focus-visible:ring-deep-teal',
+      // Primary Workspace Action: Primary Coral (#FF5A5F)
+      primary: 'bg-primary hover:bg-primary-hover active:bg-primary-active text-white rounded-xl shadow-sm active:scale-[0.98] focus-visible:ring-primary',
 
-      // Secondary: Aqua Mist pill/rounded with Deep Teal text and Aqua Splash border
-      secondary: 'bg-aqua-mist hover:bg-aqua-splash/45 text-deep-teal border border-aqua-splash rounded-xl active:scale-[0.98] focus-visible:ring-deep-teal',
+      // Secondary: Secondary Soft Teal (#E6F7F6) with Secondary Hover text (#007A70)
+      secondary: 'bg-secondary-soft hover:bg-secondary/15 text-secondary-hover border border-secondary/35 rounded-xl active:scale-[0.98] focus-visible:ring-secondary',
 
       // Ghost
-      ghost: 'bg-transparent hover:bg-aqua-foam text-coastal-slate hover:text-ink rounded-xl focus-visible:ring-deep-teal',
+      ghost: 'bg-transparent hover:bg-surface text-ink-secondary hover:text-ink-primary rounded-xl focus-visible:ring-primary',
 
       // Destructive
-      danger: 'bg-rose-700 hover:bg-rose-800 text-white rounded-xl active:scale-[0.98] focus-visible:ring-rose-700',
+      danger: 'bg-error hover:bg-error/90 text-white rounded-xl active:scale-[0.98] focus-visible:ring-error',
     };
 
     // Sizing scale

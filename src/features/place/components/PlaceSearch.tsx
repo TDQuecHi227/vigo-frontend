@@ -74,7 +74,7 @@ export function PlaceSearch({ destination = '', latitude, longitude, category, f
           </div>
           {detailId === place.externalPlaceId && <PlaceDetails key={place.externalPlaceId} result={place} onSelect={choose} onPreview={onPreview} canSelect={canSelect} />}
         </li>)}</ul>}
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[10px] text-slate-500"><a className="underline" href="https://goong.io/" target="_blank" rel="noreferrer">Dữ liệu địa điểm: Goong Maps</a>
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500"><a className="underline" href="https://goong.io/" target="_blank" rel="noreferrer">Dữ liệu địa điểm: Goong Maps</a>
         {floating && <button type="button" className="inline-flex min-h-8 items-center gap-1 px-2 text-xs" onClick={() => { setOpen(false); input.current?.focus(); onClose?.(); }}><X size={12} />Đóng</button>}
       </div>
     </div>}

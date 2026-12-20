@@ -33,6 +33,7 @@ pnpm-debug.log*
 
 # Agent / local AI tooling
 .agent/
+.agents/
 .impeccable/config.local.json
 
 tests/
@@ -46,3 +47,5 @@ tests/
 # e2e/tools/__pycache__/
 e2e/
 playwright-report
+.impeccable/
+.taste-skill/

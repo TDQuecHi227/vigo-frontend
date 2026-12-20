@@ -40,7 +40,7 @@ export function RegisterModal() {
           void google.start();
         }}
         googleNote={(
-          <p className="text-center text-[11px] leading-4 text-text-secondary">
+          <p className="text-center text-[11px] leading-4 text-ink-secondary">
             Bằng việc tiếp tục, bạn đồng ý với{' '}
             <Link to="/terms" target="_blank" rel="noopener noreferrer" className="auth-link">
               Điều khoản
@@ -54,7 +54,7 @@ export function RegisterModal() {
         )}
       />
       {google.error && <div className="mb-4"><FormMessage>{google.error}</FormMessage></div>}
-      {google.isPending && <p role="status" className="mb-4 text-center text-xs text-text-secondary">Chọn tài khoản Google. ViGo sẽ tạo tài khoản nếu bạn chưa có.</p>}
+      {google.isPending && <p role="status" className="mb-4 text-center text-xs text-ink-secondary">Chọn tài khoản Google. ViGo sẽ tạo tài khoản nếu bạn chưa có.</p>}
       <form noValidate onSubmit={handleSubmit((values) => registration.mutate(values))} className="space-y-5">
         <fieldset disabled={isPending} className="min-w-0 space-y-3.5">
           <Input label="Họ và tên" placeholder="Nguyễn Minh Anh" autoComplete="name" leadingIcon={<UserRound size={18} />} error={errors.displayName?.message} {...register('displayName')} />
@@ -63,8 +63,8 @@ export function RegisterModal() {
           {password.length > 0 && <PasswordStrength password={password} />}
           <Input label="Nhập lại mật khẩu" placeholder="Nhập lại mật khẩu" isPassword autoComplete="new-password" leadingIcon={<LockKeyhole size={18} />} error={errors.confirmPassword?.message} {...register('confirmPassword')} />
           <div>
-            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-xs leading-5 text-text-secondary">
-              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-brand-link" aria-invalid={!!errors.acceptTerms} aria-describedby={errors.acceptTerms ? 'terms-error' : undefined} {...register('acceptTerms')} />
+            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-xs leading-5 text-ink-secondary">
+              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" aria-invalid={!!errors.acceptTerms} aria-describedby={errors.acceptTerms ? 'terms-error' : undefined} {...register('acceptTerms')} />
               <span>
                 Tôi đồng ý với{' '}
                 <Link
@@ -89,14 +89,14 @@ export function RegisterModal() {
                 của ViGo.
               </span>
             </label>
-            {errors.acceptTerms && <p id="terms-error" className="text-xs text-status-danger">{errors.acceptTerms.message}</p>}
+            {errors.acceptTerms && <p id="terms-error" className="text-xs text-error">{errors.acceptTerms.message}</p>}
           </div>
         </fieldset>
         {registration.isError && <FormMessage>{getAuthError(registration.error)}</FormMessage>}
         <p className="text-center text-xs leading-5 text-text-secondary">Sau khi đăng ký, nhập mã gửi qua email để kích hoạt tài khoản.</p>
         <Button type="submit" variant="auth" className="w-full" isLoading={registration.isPending} disabled={google.isPending}>Đăng ký</Button>
       </form>
-      <p className="mt-3 text-center text-xs text-text-secondary">Đã có tài khoản? <Link className="auth-link inline-flex min-h-11 items-center" to={loginTo} state={location.state}>Đăng nhập</Link></p>
+      <p className="mt-3 text-center text-xs text-ink-secondary">Đã có tài khoản? <Link className="auth-link inline-flex min-h-11 items-center" to={loginTo} state={location.state}>Đăng nhập</Link></p>
     </ModalDialogLayout>
   );
 }

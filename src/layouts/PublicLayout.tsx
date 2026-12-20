@@ -7,20 +7,20 @@ import { AquaLogo } from '@/components/ui/AquaLogo';
 import { cn } from '@/utils/cn';
 
 const NAV_ITEMS = [
-  { to: '/#xem-truoc', label: 'Xem thử' },
   { to: '/#tinh-nang', label: 'Tính năng' },
+  { to: '/#cach-hoat-dong', label: 'Cách hoạt động' },
   { to: '/#diem-den', label: 'Lịch trình mẫu' },
-  { to: '/support', label: 'Hỗ trợ' },
+  { to: '/#hoi-dap', label: 'Hỏi đáp' },
 ] as const;
 
 const footerLinkClass =
-  'inline-flex items-center min-h-[44px] py-1 hover:text-deep-teal hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2';
+  'inline-flex items-center min-h-[44px] py-1 hover:text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 
 const headerNavLinkClass =
-  'min-h-[44px] px-3 inline-flex items-center text-sm font-semibold text-coastal-slate hover:text-deep-teal hover:bg-aqua-mist/60 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2';
+  'min-h-[44px] px-3 inline-flex items-center text-sm font-semibold text-ink-secondary hover:text-primary hover:bg-primary-soft/70 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 
 const mobileNavLinkClass =
-  'min-h-[44px] px-3 flex items-center text-sm font-semibold text-ink hover:bg-aqua-foam hover:text-deep-teal rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal';
+  'min-h-[44px] px-3 flex items-center text-sm font-semibold text-ink-primary hover:bg-surface hover:text-primary rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 const PAGE_SCROLL_ROUTES = new Set(['/', '/terms', '/privacy', '/support']);
 const AUTH_MODAL_PATHS = new Set([
@@ -73,7 +73,7 @@ export function PublicLayout() {
 
   useEffect(() => {
     if (location.pathname !== '/') return;
-    const ids = ['xem-truoc', 'tinh-nang', 'diem-den'];
+    const ids = ['tinh-nang', 'cach-hoat-dong', 'diem-den', 'hoi-dap'];
     const elements = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
@@ -150,9 +150,15 @@ export function PublicLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-sand flex flex-col text-ink">
+    <div className="min-h-screen bg-page flex flex-col text-ink-primary">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink-primary focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
+      >
+        Chuyển đến nội dung chính
+      </a>
       {/* Sticky Header */}
-      <header ref={headerRef} className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-border-warm">
+      <header ref={headerRef} className="sticky top-0 z-40 w-full bg-card/95 backdrop-blur-md border-b border-border-subtle">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
           <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
             <button
@@ -162,7 +168,7 @@ export function PublicLayout() {
               aria-expanded={isMenuOpen}
               aria-controls="mobile-nav-drawer"
               aria-label={isMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
-              className="md:hidden min-h-[44px] min-w-[44px] grid place-items-center rounded-full text-coastal-slate hover:bg-aqua-foam hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal"
+              className="md:hidden min-h-[44px] min-w-[44px] grid place-items-center rounded-full text-ink-secondary hover:bg-surface hover:text-ink-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {isMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
@@ -171,7 +177,7 @@ export function PublicLayout() {
               to="/"
               aria-label="ViGo — Trang chủ"
               onClick={() => handleNavLinkClick('/')}
-              className="min-h-[44px] flex items-center gap-2 shrink-0 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marketing-accent focus-visible:ring-offset-2"
+              className="min-h-[44px] flex items-center gap-2 shrink-0 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <AquaLogo className="h-6 sm:h-9 aspect-[779/248] transition-transform group-hover:scale-105" />
             </Link>
@@ -190,7 +196,7 @@ export function PublicLayout() {
                   to={item.to}
                   aria-current={isCurrentPage ? 'page' : isActiveSection ? 'location' : undefined}
                   onClick={() => handleNavLinkClick(item.to)}
-                  className={cn(headerNavLinkClass, isActive && 'text-marketing-accent')}
+                  className={cn(headerNavLinkClass, isActive && 'text-primary')}
                 >
                   {item.label}
                 </Link>
@@ -211,7 +217,7 @@ export function PublicLayout() {
                 <Link
                   to="/login"
                   state={{ returnTo: `${location.pathname}${location.search}${location.hash}` }}
-                  className="text-xs sm:text-sm font-bold text-ink hover:text-deep-teal transition-colors px-2 sm:px-3 min-h-[44px] inline-flex items-center whitespace-nowrap rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2"
+                  className="text-xs sm:text-sm font-bold text-ink-primary hover:text-primary transition-colors px-2 sm:px-3 min-h-[44px] inline-flex items-center whitespace-nowrap rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   Đăng nhập
                 </Link>
@@ -234,7 +240,7 @@ export function PublicLayout() {
           <nav
             id="mobile-nav-drawer"
             aria-label="Điều hướng di động"
-            className="md:hidden absolute inset-x-0 top-full border-t border-border-warm bg-white px-4 py-3 space-y-1 shadow-lg"
+            className="md:hidden absolute inset-x-0 top-full border-t border-border-subtle bg-card px-4 py-3 space-y-1 shadow-lg"
           >
             {NAV_ITEMS.map((item, idx) => {
               const isHashRoute = item.to.includes('#');
@@ -249,7 +255,7 @@ export function PublicLayout() {
                   to={item.to}
                   aria-current={isCurrentPage ? 'page' : isActiveSection ? 'location' : undefined}
                   onClick={() => handleNavLinkClick(item.to)}
-                  className={cn(mobileNavLinkClass, isActive && 'text-marketing-accent')}
+                  className={cn(mobileNavLinkClass, isActive && 'text-primary')}
                 >
                   {item.label}
                 </Link>
@@ -265,25 +271,55 @@ export function PublicLayout() {
       </main>
 
       {/* Public Footer */}
-      <footer className="border-t border-border-warm bg-white pt-12 pb-[max(3rem,env(safe-area-inset-bottom))] text-coastal-slate text-xs sm:text-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-8 text-left">
-          <div className="space-y-3 col-span-2 md:col-span-1">
+      <footer className="border-t border-border-subtle bg-card pt-10 pb-[max(3rem,env(safe-area-inset-bottom))] text-ink-secondary text-xs sm:text-sm overflow-hidden">
+        {/* Mini Pre-Footer CTA Bar + Oversized Wordmark (WanderWise signature footer) */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border-subtle pb-6">
+            <p className="text-sm font-bold text-ink-primary">
+              Sẵn sàng cho chuyến đi tiếp theo cùng hội bạn?
+            </p>
+            <div className="flex items-center gap-3">
+              {isAuthenticated ? (
+                <Link
+                  to="/home"
+                  className={cn(marketingCtaLinkClass, 'min-h-[44px] px-5 text-xs sm:text-sm')}
+                >
+                  Vào bảng điều khiển
+                </Link>
+              ) : (
+                <Link
+                  to="/login"
+                  state={{ returnTo: `${location.pathname}${location.search}${location.hash}` }}
+                  className={cn(marketingCtaLinkClass, 'min-h-[44px] px-5 text-xs sm:text-sm')}
+                >
+                  Bắt đầu ngay →
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-center py-4 sm:py-6">
             <Link
               to="/"
               aria-label="ViGo — Trang chủ"
               onClick={() => handleNavLinkClick('/')}
-              className="inline-flex min-h-[44px] items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-teal focus-visible:ring-offset-2"
+              className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
-              <AquaLogo className="h-8 aspect-[779/248]" />
+              <AquaLogo className="h-16 sm:h-36 md:h-44 max-w-full w-auto aspect-[779/248]" />
             </Link>
-            <p className="text-xs text-coastal-slate leading-relaxed">
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-8 text-left">
+          <div className="col-span-2 md:col-span-1">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               Nơi hội bạn cùng lưu lại lịch trình, bỏ phiếu chọn quán ngon và chia đều chi phí nhẹ nhàng sau mỗi chuyến đi.
             </p>
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-xs font-bold text-ink uppercase tracking-wider">Khám phá</h2>
-            <ul className="text-xs text-coastal-slate">
+            <h2 className="text-xs font-bold text-ink-primary uppercase tracking-wider">Khám phá</h2>
+            <ul className="text-xs text-ink-secondary">
               <li>
                 <Link to="/#xem-truoc" onClick={() => handleNavLinkClick('/#xem-truoc')} className={footerLinkClass}>
                   Xem thử bảng lịch trình
@@ -298,24 +334,28 @@ export function PublicLayout() {
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-xs font-bold text-ink uppercase tracking-wider">Tính năng</h2>
-            <ul className="text-xs text-coastal-slate">
+            <h2 className="text-xs font-bold text-ink-primary uppercase tracking-wider">Tính năng</h2>
+            <ul className="text-xs text-ink-secondary">
               <li>
                 <Link to="/#tinh-nang" onClick={() => handleNavLinkClick('/#tinh-nang')} className={footerLinkClass}>
                   Bình chọn &amp; lịch trình
                 </Link>
               </li>
               <li>
-                <Link to="/#so-sanh" onClick={() => handleNavLinkClick('/#so-sanh')} className={footerLinkClass}>
-                  So sánh cách lên lịch
+                <Link
+                  to="/#xem-truoc"
+                  onClick={() => handleNavLinkClick('/#xem-truoc')}
+                  className={footerLinkClass}
+                >
+                  Thử bình chọn &amp; chia tiền
                 </Link>
               </li>
             </ul>
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-xs font-bold text-ink uppercase tracking-wider">Hỗ trợ &amp; Pháp lý</h2>
-            <ul className="text-xs text-coastal-slate">
+            <h2 className="text-xs font-bold text-ink-primary uppercase tracking-wider">Hỗ trợ &amp; Pháp lý</h2>
+            <ul className="text-xs text-ink-secondary">
               <li>
                 <Link to="/terms" className={footerLinkClass}>
                   Điều khoản dịch vụ
@@ -335,7 +375,7 @@ export function PublicLayout() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 mt-8 pt-6 border-t border-border-warm flex flex-col sm:flex-row items-center justify-between text-xs text-coastal-slate gap-2">
+        <div className="max-w-7xl mx-auto px-4 mt-8 pt-6 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between text-xs text-ink-secondary gap-2">
           <div>© 2026 ViGo. Cùng hội bạn lên lịch mỗi chuyến đi.</div>
           <div>Lịch trình • Bình chọn • Bản đồ theo ngày • Chia tiền nhóm</div>
         </div>

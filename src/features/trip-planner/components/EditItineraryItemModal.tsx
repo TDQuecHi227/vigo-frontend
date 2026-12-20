@@ -277,7 +277,7 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
           >
             {/* Quick minutes */}
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 Chọn nhanh
               </span>
               <div className="flex gap-1">
@@ -286,7 +286,7 @@ const EditItineraryItemModalBody: React.FC<EditItineraryItemModalBodyProps> = ({
                     key={qm}
                     type="button"
                     onClick={() => onChangeTime(`${parts.hour}:${qm}`)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${parts.minute === qm
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-colors cursor-pointer ${parts.minute === qm
                       ? 'bg-slate-700 text-white'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
                       }`}

@@ -67,7 +67,7 @@ export function OtpInput({ value, onChange, error, disabled }: OtpInputProps) {
           />
         ))}
       </div>
-      {error && <p role="alert" id={`${id}-error`} className="mt-1.5 text-xs text-status-danger">{error}</p>}
+      {error && <p role="alert" id={`${id}-error`} className="mt-1.5 text-xs text-error">{error}</p>}
     </fieldset>
   );
 }

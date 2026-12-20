@@ -1,12 +1,18 @@
+export type SystemRole = 'USER' | 'ADMIN' | string;
+
 export interface AuthUser {
   id: string;
   displayName: string;
   email: string;
   authProvider: 'LOCAL' | 'GOOGLE' | string;
   status: string;
-  systemRole: string;
+  systemRole: SystemRole;
   avatarUrl?: string;
   role?: string;
+}
+
+export function isSystemAdmin(user?: Pick<AuthUser, 'systemRole'> | null): boolean {
+  return user?.systemRole === 'ADMIN';
 }
 
 export interface UserProfile extends AuthUser {

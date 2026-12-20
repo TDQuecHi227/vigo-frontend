@@ -1,59 +1,64 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { HeroBanner } from '../components/HeroBanner';
-import { WorldPassportMap } from '../components/WorldPassportMap';
+import { useMemo, useState } from 'react';
+import { DashboardHeader } from '../components/DashboardHeader';
+import { OngoingTripPhotosStrip } from '../components/OngoingTripPhotosStrip';
 import { RecentTripsFeed } from '../components/RecentTripsFeed';
+import { JourneyStatsBanner } from '../components/JourneyStatsBanner';
 import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
-import { CreateTripModal } from '@/features/trip/components/CreateTripModal';
 import { useTrips } from '@/features/trip/hooks/useTrips';
-import { sampleDestinations } from '@/features/marketing/data/landingMockData';
+import { useDashboardShell } from '@/layouts/dashboardShellContext';
 
 export default function DashboardPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [prefillSample, setPrefillSample] = useState(() => {
-    const templateParam = searchParams.get('template');
-    return templateParam ? sampleDestinations.find((d) => d.id === templateParam) ?? null : null;
-  });
-  const [isCreateOpen, setIsCreateOpen] = useState(() => Boolean(prefillSample));
-  const { data } = useTrips();
-  const tripsCount = data?.content?.length || 0;
+  const shell = useDashboardShell();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [nowTs] = useState(() => Date.now());
 
-  const handleCloseCreate = () => {
-    setIsCreateOpen(false);
-    setPrefillSample(null);
-    if (searchParams.has('template')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('template');
-      setSearchParams(next, { replace: true });
-    }
-  };
+  const { data } = useTrips();
+  const trips = useMemo(() => shell?.trips ?? data?.content ?? [], [shell?.trips, data?.content]);
+
+  const activeTrip = useMemo(() => {
+    if (shell) return shell.activeTrip;
+    const upcoming = trips
+      .filter((t) => !t.endDate || new Date(t.endDate).getTime() >= nowTs)
+      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    return upcoming[0] ?? trips[0] ?? null;
+  }, [shell, trips, nowTs]);
 
   return (
-    <div className="space-y-10 pb-16">
-      {/* 1. Hero Promo Banner */}
-      <HeroBanner
-        onOpenCreateModal={() => setIsCreateOpen(true)}
-        totalTripsCount={tripsCount}
+    <div className="space-y-6">
+      <DashboardHeader
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onClearSearch={() => setSearchQuery('')}
+        onOpenMobileSidebar={() => shell?.openMobileSidebar()}
+        onOpenCreateModal={() => shell?.openCreateModal(null)}
       />
 
-      {/* 2. World Passport Travel Tracker */}
-      <WorldPassportMap />
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,560px)_1fr] gap-6 xl:gap-[30px] items-start">
+        {/* Left Primary Column */}
+        <div className="space-y-4 min-w-0">
+          <OngoingTripPhotosStrip trips={trips} />
 
-      {/* 3. Your Trips (Recent Trips Feed) */}
-      <RecentTripsFeed onOpenCreateModal={() => setIsCreateOpen(true)} />
+          <RecentTripsFeed
+            searchQuery={searchQuery}
+            onClearSearch={() => setSearchQuery('')}
+          />
 
-      {/* 4. Community Guides & Templates */}
-      <RecommendedTemplates />
+          <RecommendedTemplates
+            destination={activeTrip?.destination}
+            layout="list"
+            subtitle={
+              activeTrip?.destination
+                ? `Gợi ý lịch trình liên quan đến ${activeTrip.destination}`
+                : undefined
+            }
+          />
+        </div>
 
-      {/* Create Trip Modal */}
-      <CreateTripModal
-        key={prefillSample?.id ?? 'default'}
-        isOpen={isCreateOpen}
-        onClose={handleCloseCreate}
-        initialName={prefillSample ? `Chuyến đi ${prefillSample.name}` : undefined}
-        initialDestination={prefillSample?.name}
-      />
+        {/* Right Secondary Column: Full Vietnam Journey Map */}
+        <aside className="xl:sticky xl:top-6 min-w-0">
+          <JourneyStatsBanner trips={trips} />
+        </aside>
+      </div>
     </div>
   );
 }
-

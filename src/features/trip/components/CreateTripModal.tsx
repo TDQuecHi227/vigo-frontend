@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { differenceInCalendarDays } from 'date-fns';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
+import { VndInput } from '@/components/ui/VndInput';
 import { Button } from '@/components/ui/Button';
 import { useCreateTrip } from '../hooks/useTrips';
 import { placeApi } from '@/features/place/api/placeApi';
@@ -15,14 +17,39 @@ const createTripSchema = z
   .object({
     name: z.string().min(3, 'Tên chuyến đi phải có ít nhất 3 ký tự'),
     destination: z.string().min(2, 'Vui lòng chọn hoặc nhập điểm đến'),
-    startDate: z.string().min(1, 'Vui lòng chọn ngày bắt đầu'),
-    endDate: z.string().min(1, 'Vui lòng chọn ngày kết thúc'),
+    startDate: z
+      .string()
+      .min(1, 'Vui lòng chọn ngày bắt đầu')
+      .refine((val) => !Number.isNaN(new Date(`${val}T00:00:00`).getTime()), {
+        message: 'Ngày bắt đầu không hợp lệ',
+      }),
+    endDate: z
+      .string()
+      .min(1, 'Vui lòng chọn ngày kết thúc')
+      .refine((val) => !Number.isNaN(new Date(`${val}T00:00:00`).getTime()), {
+        message: 'Ngày kết thúc không hợp lệ',
+      }),
     estimatedBudget: z.number().min(0, 'Ngân sách phải lớn hơn hoặc bằng 0'),
   })
-  .refine((data) => new Date(data.endDate) >= new Date(data.startDate), {
-    message: 'Ngày kết thúc phải sau hoặc cùng ngày bắt đầu',
-    path: ['endDate'],
-  });
+  .refine(
+    (data) =>
+      new Date(`${data.endDate}T00:00:00`) >= new Date(`${data.startDate}T00:00:00`),
+    {
+      message: 'Ngày kết thúc phải sau hoặc cùng ngày bắt đầu',
+      path: ['endDate'],
+    }
+  )
+  .refine(
+    (data) =>
+      differenceInCalendarDays(
+        new Date(`${data.endDate}T00:00:00`),
+        new Date(`${data.startDate}T00:00:00`)
+      ) <= 59,
+    {
+      message: 'Chuyến đi tối đa 60 ngày',
+      path: ['endDate'],
+    }
+  );
 
 type CreateTripFormData = z.infer<typeof createTripSchema>;
 
@@ -65,6 +92,7 @@ export function CreateTripModal({
     handleSubmit,
     setValue,
     reset,
+    control,
     formState: { errors },
   } = useForm<CreateTripFormData>({
     resolver: zodResolver(createTripSchema),
@@ -88,6 +116,7 @@ export function CreateTripModal({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const startDateValue = useWatch({ control, name: 'startDate' });
   const debouncedQuery = useDebounce(destinationQuery, 300);
 
   // Search destination using BE Goong API
@@ -229,13 +258,13 @@ export function CreateTripModal({
               onFocus={() => {
                 if (destinationResults.length > 0) setIsDropdownOpen(true);
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 pl-10 pr-9 text-sm text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-deep-teal/20 focus:border-deep-teal ${errors.destination ? 'border-red-500' : 'border-slate-200'
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 pl-10 pr-9 text-sm text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary ${errors.destination ? 'border-red-500' : 'border-slate-200'
                 }`}
             />
             <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
 
             {isSearchingDest ? (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-deep-teal" />
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-ink-primary" />
             ) : destinationQuery ? (
               <button
                 type="button"
@@ -254,21 +283,21 @@ export function CreateTripModal({
           {/* Autocomplete Dropdown */}
           {isDropdownOpen && destinationResults.length > 0 && (
             <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-1.5 max-h-56 overflow-y-auto space-y-1 animate-in fade-in duration-100">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1">
-                Gợi ý điểm đến từ máy chủ ({destinationResults.length})
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1">
+                Gợi ý điểm đến ({destinationResults.length})
               </div>
               {destinationResults.map((dest, idx) => (
                 <button
                   key={dest.externalPlaceId || `${dest.name}-${idx}`}
                   type="button"
                   onClick={() => handleSelectDestination(dest)}
-                  className="w-full text-left p-2.5 hover:bg-aqua-foam/80 rounded-xl transition-colors flex items-start gap-2.5 group cursor-pointer"
+                  className="w-full text-left p-2.5 hover:bg-surface/80 rounded-xl transition-colors flex items-start gap-2.5 group cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-aqua-mist/70 text-deep-teal flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-deep-teal group-hover:text-white transition-colors">
+                  <div className="w-7 h-7 rounded-lg bg-secondary-soft/70 text-ink-primary flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-primary group-hover:text-white transition-colors">
                     <MapPin className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-slate-900 group-hover:text-deep-teal transition-colors truncate">
+                    <div className="text-sm font-semibold text-slate-900 group-hover:text-ink-primary transition-colors truncate">
                       {dest.name}
                     </div>
                     <div className="text-xs text-slate-500 truncate mt-0.5">
@@ -305,6 +334,7 @@ export function CreateTripModal({
           <Input
             label="Ngày kết thúc"
             type="date"
+            min={startDateValue || undefined}
             leadingIcon={<Calendar className="h-4 w-4" />}
             error={errors.endDate?.message}
             {...register('endDate')}
@@ -312,15 +342,21 @@ export function CreateTripModal({
         </div>
 
         {/* Estimated Budget */}
-        <Input
-          label="Ngân sách dự tính (VNĐ)"
-          type="number"
-          step="500000"
-          placeholder="10000000"
-          leadingIcon={<Wallet className="h-4 w-4" />}
-          error={errors.estimatedBudget?.message}
-          helperText="Chi phí ước tính ban đầu cho toàn bộ nhóm."
-          {...register('estimatedBudget', { valueAsNumber: true })}
+        <Controller
+          name="estimatedBudget"
+          control={control}
+          render={({ field }) => (
+            <VndInput
+              label="Ngân sách dự tính (VNĐ)"
+              placeholder="10.000.000"
+              leadingIcon={<Wallet className="h-4 w-4" />}
+              error={errors.estimatedBudget?.message}
+              helperText="Chi phí ước tính ban đầu cho toàn bộ nhóm."
+              value={field.value}
+              onBlur={field.onBlur}
+              onValueChange={(_raw, num) => field.onChange(num ?? 0)}
+            />
+          )}
         />
 
         {/* Submit Button */}
