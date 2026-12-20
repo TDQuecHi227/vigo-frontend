@@ -126,7 +126,7 @@ function DashboardTripCard({
           <div
             className={`inline-flex items-center gap-2 rounded-xl px-2.5 py-1 text-center leading-tight ${
               isHighlighted
-                ? 'bg-primary-hover text-white'
+                ? 'bg-primary text-white'
                 : 'bg-surface text-ink-primary border border-border-subtle'
             }`}
           >
@@ -382,7 +382,7 @@ export function RecentTripsFeed({
                 <button
                   type="button"
                   onClick={() => shell.openCreateModal(null)}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary-hover hover:bg-primary-active active:scale-[0.98] px-4 text-xs sm:text-sm font-bold text-white shadow-xs transition-[transform,background-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary hover:bg-primary-hover active:bg-primary-active active:scale-[0.98] px-4 text-xs sm:text-sm font-bold text-white shadow-xs transition-[transform,background-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Tạo chuyến đi mới</span>

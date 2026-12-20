@@ -94,7 +94,7 @@ export function DashboardHeader({
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="lg:hidden inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary-hover hover:bg-primary-active active:scale-[0.98] px-4 text-xs sm:text-sm font-bold text-white shadow-xs transition-[transform,background-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="lg:hidden inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover active:bg-primary-active active:scale-[0.98] px-4 text-xs sm:text-sm font-bold text-white shadow-xs transition-[transform,background-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Tạo chuyến đi</span>
