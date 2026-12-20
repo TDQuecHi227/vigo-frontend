@@ -18,7 +18,6 @@ import {
   Car,
   Bike,
   CalendarDays,
-  Search,
   X,
 } from 'lucide-react';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
@@ -223,7 +222,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   isRouteError: externalRouteError,
   selectedItemId = null,
   onSelectItem,
-  routeError: externalRouteErrorDetail, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces,
+  routeError: externalRouteErrorDetail, onRetryRoute, previewPlace, onClearPreview, onReloadPlaces,
   inspectedFoodSuggestion = null,
   onCloseInspectedFoodSuggestion,
   onQuickAddFoodSuggestion,
@@ -539,7 +538,6 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
 
         {/* Top Info, Scope Toggle & Vehicle Toggle */}
         <div className="absolute left-3 top-3 right-14 flex flex-wrap items-center gap-2 z-[400] pointer-events-none">
-          {onExplorePlaces && <button type="button" onClick={onExplorePlaces} className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-semibold text-slate-700 shadow-sm"><Search size={14} />Tìm địa điểm</button>}
           <div className="bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-sm text-[12px] font-bold text-slate-800 flex items-center gap-1.5 border border-slate-200/80 pointer-events-auto">
             <MapPin className="h-4 w-4 text-slate-700 shrink-0" />
             <span>
