@@ -8,7 +8,9 @@ import {
 } from 'react-router-dom';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { DashboardShellLayout } from '@/layouts/DashboardShellLayout';
+import { AdminShellLayout } from '@/layouts/AdminShellLayout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { AdminRoute } from '@/components/auth/AdminRoute';
 import LandingPage from '@/features/marketing/pages/LandingPage';
 import { TermsPage, PrivacyPage, SupportPage } from '@/features/marketing/pages/LegalPages';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage';
@@ -55,6 +57,10 @@ const TemplateLibraryPage = lazy(() => import('@/features/templates/pages/Templa
 const TemplateDetailPage = lazy(() => import('@/features/templates/pages/TemplateDetailPage'));
 const ProfilePage = lazy(() => import('@/features/auth/pages/ProfilePage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage'));
+const TripHistoryPage = lazy(() => import('@/features/dashboard/pages/TripHistoryPage'));
+const AdminUsersPage = lazy(() => import('@/features/admin/pages/AdminUsersPage'));
+const AdminTemplatesPage = lazy(() => import('@/features/admin/pages/AdminTemplatesPage'));
+const AdminReportsPage = lazy(() => import('@/features/admin/pages/AdminReportsPage'));
 
 function AuthQueryModal() {
   const [params] = useSearchParams();
@@ -120,11 +126,22 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardShellLayout />}>
             <Route path="/home" element={<DashboardPage />} />
+            <Route path="/trip-history" element={<TripHistoryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
           </Route>
           {/* Trip Planner 3-Column Master Workspace has its own specialized header */}
           <Route path="/trips/:tripId" element={<TripPlannerPage />} />
+        </Route>
+
+        {/* Admin Area (Requires systemRole === 'ADMIN') */}
+        <Route element={<AdminRoute />}>
+          <Route element={<AdminShellLayout />}>
+            <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/itinerary-templates" element={<AdminTemplatesPage />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
+          </Route>
         </Route>
 
         {/* Standalone Trip Invitation Landing Page */}

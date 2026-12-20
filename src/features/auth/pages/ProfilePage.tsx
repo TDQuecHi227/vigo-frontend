@@ -160,7 +160,7 @@ export default function ProfilePage() {
         <div className="space-y-1">
           <Link
             to="/home"
-            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-ink-primary-secondary hover:text-ink-primary transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-ink-secondary hover:text-ink-primary transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Quay lại Bảng điều khiển</span>
@@ -168,7 +168,7 @@ export default function ProfilePage() {
           <h1 className="text-2xl sm:text-3xl font-black text-ink-primary tracking-tight">
             Hồ Sơ &amp; Bảo Mật Tài Khoản
           </h1>
-          <p className="text-xs sm:text-sm text-ink-primary-secondary">
+          <p className="text-xs sm:text-sm text-ink-secondary">
             Quản lý thông tin cá nhân, mật khẩu và các thiết bị đang đăng nhập vào ViGo.
           </p>
         </div>
@@ -189,10 +189,10 @@ export default function ProfilePage() {
                   {profile?.displayName || user?.displayName || 'Người dùng ViGo'}
                 </h2>
                 <Badge variant={effectiveProvider === 'GOOGLE' ? 'orange' : 'neutral'}>
-                  {effectiveProvider === 'GOOGLE' ? 'Google Account' : 'Email & Mật khẩu'}
+                  {effectiveProvider === 'GOOGLE' ? 'Tài khoản Google' : 'Email & Mật khẩu'}
                 </Badge>
               </div>
-              <p className="text-xs text-ink-primary-secondary flex items-center gap-1.5">
+              <p className="text-xs text-ink-secondary flex items-center gap-1.5">
                 <span>{effectiveEmail}</span>
                 {profile?.emailVerifiedAt && (
                   <span className="inline-flex items-center gap-0.5 text-success font-semibold">
@@ -216,7 +216,7 @@ export default function ProfilePage() {
           </div>
 
           {isProfileLoading ? (
-            <div className="flex items-center gap-2 text-xs text-ink-primary-secondary py-2">
+            <div className="flex items-center gap-2 text-xs text-ink-secondary py-2">
               <Loader2 className="h-4 w-4 animate-spin text-ink-primary" aria-hidden="true" />
               <span>Đang tải hồ sơ...</span>
             </div>
@@ -261,7 +261,7 @@ export default function ProfilePage() {
         </div>
 
         {effectiveProvider === 'GOOGLE' ? (
-          <div className="p-4 rounded-2xl bg-page border border-border-subtle text-xs text-ink-primary-secondary leading-relaxed">
+          <div className="p-4 rounded-2xl bg-page border border-border-subtle text-xs text-ink-secondary leading-relaxed">
             Tài khoản của bạn đăng nhập bằng <strong className="text-ink-primary">Google</strong> nên không sử dụng mật khẩu riêng của ViGo. Bạn có thể quản lý bảo mật mật khẩu trực tiếp trong Tài khoản Google.
           </div>
         ) : (
@@ -308,7 +308,7 @@ export default function ProfilePage() {
             </fieldset>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <p className="text-xs text-ink-primary-secondary">
+              <p className="text-xs text-ink-secondary">
                 Đổi mật khẩu sẽ tự động đăng xuất tất cả thiết bị (bao gồm cả thiết bị này) để bảo vệ tài khoản.
               </p>
               <Button
@@ -333,7 +333,7 @@ export default function ProfilePage() {
               <Laptop className="h-4 w-4 text-ink-primary" aria-hidden="true" />
               <span>Phiên đăng nhập đang hoạt động ({sessions.length})</span>
             </div>
-            <p className="text-xs text-ink-primary-secondary">
+            <p className="text-xs text-ink-secondary">
               Kiểm tra các thiết bị đã đăng nhập và thu hồi nếu thấy truy cập lạ.
             </p>
           </div>
@@ -351,12 +351,12 @@ export default function ProfilePage() {
         </div>
 
         {isSessionsLoading ? (
-          <div className="flex items-center gap-2 text-xs text-ink-primary-secondary py-4">
+          <div className="flex items-center gap-2 text-xs text-ink-secondary py-4">
             <Loader2 className="h-4 w-4 animate-spin text-ink-primary" aria-hidden="true" />
             <span>Đang tải danh sách phiên đăng nhập...</span>
           </div>
         ) : sessions.length === 0 ? (
-          <p className="text-xs text-ink-primary-secondary py-2">Không có phiên đăng nhập nào.</p>
+          <p className="text-xs text-ink-secondary py-2">Không có phiên đăng nhập nào.</p>
         ) : (
           <div className="divide-y divide-border-subtle">
             {sessions.map((s) => (
@@ -378,7 +378,7 @@ export default function ProfilePage() {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-[11px] text-ink-primary-secondary">
+                  <p className="text-[11px] text-ink-secondary">
                     Đăng nhập: {formatDateTime(s.createdAt)} • Dùng gần nhất: {formatDateTime(s.lastUsedAt || s.createdAt)}
                   </p>
                 </div>

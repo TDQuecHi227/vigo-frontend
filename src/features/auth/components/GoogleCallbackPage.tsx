@@ -39,7 +39,7 @@ export function GoogleCallbackPage() {
             <BrandLogo />
           </div>
           <h1 className="text-lg font-bold text-ink-primary">Đăng nhập Google chưa hoàn tất</h1>
-          <p className="mt-2 text-sm text-ink-primary-secondary">{google.error ?? displayError}</p>
+          <p className="mt-2 text-sm text-ink-secondary">{google.error ?? displayError}</p>
           <div className="mt-6 space-y-2.5">
             <Button
               type="button"
@@ -71,7 +71,7 @@ export function GoogleCallbackPage() {
         <div className="flex justify-center">
           <BrandLogo />
         </div>
-        <div className="flex items-center justify-center gap-2.5 text-sm font-medium text-ink-primary-secondary">
+        <div className="flex items-center justify-center gap-2.5 text-sm font-medium text-ink-secondary">
           <Loader2 className="size-5 animate-spin text-ink-primary" aria-hidden="true" />
           <span>Đang hoàn tất đăng nhập Google…</span>
         </div>

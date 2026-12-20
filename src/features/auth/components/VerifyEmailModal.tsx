@@ -94,7 +94,7 @@ export function VerifyEmailModal() {
       </div>
 
       {verification.isPending && (
-        <p role="status" className="mb-4 text-center text-xs text-text-ink-secondary">
+        <p role="status" className="mb-4 text-center text-xs text-ink-secondary">
           Đang xác minh email của bạn…
         </p>
       )}

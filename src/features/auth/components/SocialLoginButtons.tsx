@@ -30,7 +30,7 @@ export function SocialLoginButtons({ onGoogleClick, isGoogleLoading, disabled, m
         </button>
         {googleNote}
       </div>
-      <div className="my-5 flex items-center gap-3 text-[11px] text-text-ink-secondary"><span className="h-px flex-1 bg-border-subtle" />{mode === 'register' ? 'hoặc đăng ký bằng email' : 'hoặc đăng nhập bằng email'}<span className="h-px flex-1 bg-border-subtle" /></div>
+      <div className="my-5 flex items-center gap-3 text-[11px] text-ink-secondary"><span className="h-px flex-1 bg-border-subtle" />{mode === 'register' ? 'hoặc đăng ký bằng email' : 'hoặc đăng nhập bằng email'}<span className="h-px flex-1 bg-border-subtle" /></div>
     </div>
   );
 }

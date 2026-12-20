@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { STORAGE_KEYS } from '@/config/constants';
+import { queryClient } from '@/lib/queryClient';
 import type { AuthSession, AuthUser } from '../types/auth.types';
 
 export type UserInfo = AuthUser;
@@ -108,6 +109,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER_INFO);
+    sessionStorage.removeItem('vigo_post_login_redirect');
+    queryClient.clear();
     set({
       user: null,
       accessToken: null,
@@ -120,6 +123,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER_INFO);
+    sessionStorage.removeItem('vigo_post_login_redirect');
+    queryClient.clear();
     set({
       user: null,
       accessToken: null,

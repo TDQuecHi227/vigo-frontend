@@ -47,7 +47,7 @@ export function ResetPasswordModal() {
           reset.mutate({ token, password: values.password });
         })}>
           <fieldset disabled={reset.isPending} className="min-w-0 space-y-4">
-            {env.ENABLE_MOCK && <div className="space-y-2"><OtpInput value={code} onChange={(value) => { setCode(value); setCodeError(''); }} error={codeError} /><p className="text-[11px] text-text-ink-secondary">Mã dùng thử: <span className="font-semibold tracking-widest">123456</span>. Không có email thật được gửi.</p></div>}
+            {env.ENABLE_MOCK && <div className="space-y-2"><OtpInput value={code} onChange={(value) => { setCode(value); setCodeError(''); }} error={codeError} /><p className="text-[11px] text-ink-secondary">Mã dùng thử: <span className="font-semibold tracking-widest">123456</span>. Không có email thật được gửi.</p></div>}
             <Input label="Mật khẩu mới" isPassword autoComplete="new-password" placeholder="Tạo mật khẩu mới" leadingIcon={<LockKeyhole size={18} />} error={errors.password?.message} {...register('password')} />
             {password.length > 0 && <PasswordStrength password={password} />}
             <Input label="Nhập lại mật khẩu mới" isPassword autoComplete="new-password" placeholder="Nhập lại mật khẩu mới" leadingIcon={<LockKeyhole size={18} />} error={errors.confirmPassword?.message} {...register('confirmPassword')} />
@@ -57,7 +57,7 @@ export function ResetPasswordModal() {
         </form>
       )}
       {!token && <div className="mt-4 space-y-3 text-center">
-        <p className="text-xs text-text-ink-secondary">Chưa nhận được {env.ENABLE_MOCK ? 'mã' : 'email'}? <button type="button" className="auth-link min-h-11 disabled:cursor-not-allowed disabled:text-text-ink-secondary disabled:no-underline" disabled={countdown > 0 || resend.isPending || reset.isPending} onClick={() => resend.mutate(email)}>{resend.isPending ? 'Đang gửi…' : countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại'}</button></p>
+        <p className="text-xs text-ink-secondary">Chưa nhận được {env.ENABLE_MOCK ? 'mã' : 'email'}? <button type="button" className="auth-link min-h-11 disabled:cursor-not-allowed disabled:text-ink-secondary disabled:no-underline" disabled={countdown > 0 || resend.isPending || reset.isPending} onClick={() => resend.mutate(email)}>{resend.isPending ? 'Đang gửi…' : countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại'}</button></p>
         {resend.isError && <FormMessage>{getAuthError(resend.error)}</FormMessage>}
         {resend.isSuccess && <p role="status" className="text-xs text-ink-primary-active">{env.ENABLE_MOCK ? 'Đã làm mới mã xem trước.' : 'Đã tiếp nhận yêu cầu. Vui lòng kiểm tra hộp thư.'}</p>}
       </div>}
