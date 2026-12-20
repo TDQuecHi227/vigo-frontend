@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
+import { getTripTimeBucket } from '@/features/dashboard/utils/tripTimeBucket';
 import { CreateTripModal } from '@/features/trip/components/CreateTripModal';
 import { useTrips } from '@/features/trip/hooks/useTrips';
 import type { TripResponse } from '@/features/trip/types/trip.types';
@@ -19,7 +20,6 @@ import {
 export function DashboardShellLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [prefillSample, setPrefillSample] = useState<DestinationSample | null>(() => {
@@ -42,8 +42,10 @@ export function DashboardShellLayout() {
       if (matched) return matched;
     }
     const upcoming = trips
-      .filter((t) => !t.endDate || new Date(t.endDate).getTime() >= nowTs)
-      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+      .map((t) => ({ trip: t, ...getTripTimeBucket(t, nowTs) }))
+      .filter((item) => item.status !== 'completed')
+      .sort((a, b) => a.startTs - b.startTs)
+      .map((item) => item.trip);
     return upcoming[0] ?? trips[0] ?? null;
   }, [trips, selectedTripId, nowTs]);
 
@@ -70,9 +72,6 @@ export function DashboardShellLayout() {
 
   const handleSelectTrip = (trip: TripResponse) => {
     setSelectedTripId(trip.id);
-    if (!isHomeRoute) {
-      navigate('/home');
-    }
   };
 
   const contextValue: DashboardShellContextValue = {
@@ -114,9 +113,9 @@ export function DashboardShellLayout() {
             </div>
           )}
 
-          <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10">
+          <main id="main-content" className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10">
             <Outlet />
-          </div>
+          </main>
 
           <footer className="border-t border-border-subtle bg-card py-5 px-4 sm:px-6 lg:px-8 text-xs text-ink-secondary">
             <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">

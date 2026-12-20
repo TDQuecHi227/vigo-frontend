@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/stores/authStore';
+import { authApi } from '@/features/auth/api/authApi';
 import { Avatar } from '@/components/ui/Avatar';
 import { AquaLogo } from '@/components/ui/AquaLogo';
-import { Button } from '@/components/ui/Button';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import {
+  BookOpen,
   LogOut,
   User,
   Shield,
@@ -91,7 +92,7 @@ export function AppHeaderLayout() {
               </button>
 
               <Link
-                to={isAuthenticated ? '/home' : '/login'}
+                to={isAuthenticated ? '/home' : '/'}
                 onClick={() => setIsMobileNavOpen(false)}
                 className="min-h-[44px] flex items-center gap-2 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
@@ -100,7 +101,7 @@ export function AppHeaderLayout() {
 
               <nav aria-label="Điều hướng chính" className="hidden md:flex items-center gap-6 text-sm font-semibold">
                 <NavLink
-                  to={isAuthenticated ? '/home' : '/login'}
+                  to={isAuthenticated ? '/home' : '/'}
                   className={({ isActive }) =>
                     `relative min-h-[44px] inline-flex items-center px-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded ${
                       isActive ? 'text-primary' : 'text-ink-secondary hover:text-ink-primary'
@@ -194,7 +195,8 @@ export function AppHeaderLayout() {
                             onClick={() => setIsDropdownOpen(false)}
                             className="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
-                            Lịch trình mẫu
+                            <BookOpen className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
+                            <span>Lịch trình mẫu</span>
                           </Link>
                           <Link
                             role="menuitem"
@@ -222,6 +224,7 @@ export function AppHeaderLayout() {
                             type="button"
                             onClick={() => {
                               setIsDropdownOpen(false);
+                              void authApi.logout().catch(() => undefined);
                               logout();
                               toast.success('Đã đăng xuất thành công!');
                               navigate('/');
@@ -244,14 +247,11 @@ export function AppHeaderLayout() {
                   >
                     Đăng nhập
                   </Link>
-                  <Link to="/register">
-                    <Button
-                      variant="cta"
-                      size="sm"
-                      className="text-xs sm:text-sm px-4 sm:px-5 py-2 font-bold shadow-sm min-h-[44px]"
-                    >
-                      Đăng ký miễn phí
-                    </Button>
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center justify-center rounded-full bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-xs sm:text-sm px-4 sm:px-5 py-2 font-bold shadow-sm min-h-[44px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  >
+                    Đăng ký miễn phí
                   </Link>
                 </div>
               )}
@@ -266,7 +266,7 @@ export function AppHeaderLayout() {
               className="md:hidden border-t border-border-subtle bg-card px-4 py-3 space-y-1 shadow-md"
             >
               <NavLink
-                to={isAuthenticated ? '/home' : '/login'}
+                to={isAuthenticated ? '/home' : '/'}
                 onClick={() => setIsMobileNavOpen(false)}
                 className={({ isActive }) =>
                   `flex min-h-[44px] items-center rounded-xl px-3 text-sm font-semibold transition-colors ${
