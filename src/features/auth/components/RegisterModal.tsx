@@ -1,11 +1,10 @@
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { Check, LockKeyhole, Mail, UserRound } from 'lucide-react';
+import { LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ModalDialogLayout } from '@/layouts/ModalDialogLayout';
-import { env } from '@/config/env';
 import { sampleDestinations } from '@/features/marketing/data/landingMockData';
 import { registerSchema, type RegisterValues } from '../schemas/auth.schemas';
 import { useRegister } from '../hooks/useAuth';
@@ -21,18 +20,11 @@ export function RegisterModal() {
   const templateId = searchParams.get('template');
   const selectedSample = templateId ? sampleDestinations.find((d) => d.id === templateId) : undefined;
   const loginTo = templateId ? `/login?template=${encodeURIComponent(templateId)}` : '/login';
-  const { register, control, handleSubmit, formState: { errors }, getValues } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), mode: 'onTouched', defaultValues: { acceptTerms: false, password: '' } });
+  const { register, control, handleSubmit, formState: { errors } } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), mode: 'onTouched', defaultValues: { acceptTerms: false, password: '' } });
   const password = useWatch({ control, name: 'password', defaultValue: '' });
   const registration = useRegister();
   const google = useGoogleAuth();
   const isPending = registration.isPending || google.isPending;
-  if (registration.isSuccess) return (
-    <ModalDialogLayout dialogClassName="no-scrollbar" title={env.ENABLE_MOCK ? 'Bạn đã hoàn tất bản xem trước' : 'Chỉ còn một bước nữa!'} description={env.ENABLE_MOCK ? 'Thông tin hợp lệ. Chưa có tài khoản thật nào được tạo.' : 'Xác minh email để bắt đầu hành trình cùng ViGo.'}>
-      <div className="mb-5 grid place-items-center"><span className="grid size-16 place-items-center rounded-full bg-success-bg text-success"><Check size={30} /></span></div>
-      <FormMessage info>{env.ENABLE_MOCK ? 'Bạn có thể quay lại đăng nhập để tiếp tục khám phá giao diện.' : `Hướng dẫn xác minh đã được gửi tới ${getValues('email').trim()}. Hãy kiểm tra cả thư mục thư rác.`}</FormMessage>
-      <Link to={loginTo} state={location.state} className="auth-submit-link mt-5">Quay lại đăng nhập</Link>
-    </ModalDialogLayout>
-  );
   return (
     <ModalDialogLayout dialogClassName="no-scrollbar" title="Hành trình bắt đầu từ đây" description="Tạo tài khoản để cùng bạn bè lên kế hoạch chuyến đi.">
       {selectedSample && (
@@ -101,6 +93,7 @@ export function RegisterModal() {
           </div>
         </fieldset>
         {registration.isError && <FormMessage>{getAuthError(registration.error)}</FormMessage>}
+        <p className="text-center text-xs leading-5 text-text-secondary">Sau khi đăng ký, nhập mã gửi qua email để kích hoạt tài khoản.</p>
         <Button type="submit" variant="auth" className="w-full" isLoading={registration.isPending} disabled={google.isPending}>Đăng ký</Button>
       </form>
       <p className="mt-3 text-center text-xs text-ink-secondary">Đã có tài khoản? <Link className="auth-link inline-flex min-h-11 items-center" to={loginTo} state={location.state}>Đăng nhập</Link></p>

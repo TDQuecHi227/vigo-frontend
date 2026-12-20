@@ -8,6 +8,7 @@ import type {
   RegisterRequest,
   SessionInfo,
   UserProfile,
+  VerifyEmailRequest,
 } from '../types/auth.types';
 
 async function post<T>(path: string, data: unknown): Promise<T> {
@@ -22,7 +23,7 @@ export const authApi = {
   register: (data: RegisterRequest) => post<AuthUser>('register', data),
   forgotPassword: (email: string) => post<null>('forgot-password', { email }),
   resetPassword: (token: string, newPassword: string) => post<null>('reset-password', { token, newPassword }),
-  verifyEmail: (token: string) => post<null>('verify-email', { token }),
+  verifyEmail: (data: VerifyEmailRequest) => post<null>('verify-email', data),
   resendVerification: (email: string) => post<null>('resend-verification', { email }),
   logout: () => post<null>('logout', {}),
   async getMe() {
@@ -56,6 +57,10 @@ export const authApi = {
   },
   logoutAll: () => post<null>('logout-all', {}),
 };
+
+export function getAuthErrorCode(error: unknown): string | undefined {
+  return isAxiosError<ApiError>(error) ? error.response?.data?.code : undefined;
+}
 
 export function getAuthError(error: unknown): string {
   if (isAxiosError<ApiError>(error)) {
