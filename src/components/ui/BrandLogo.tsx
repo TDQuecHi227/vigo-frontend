@@ -20,7 +20,7 @@ export function BrandLogo({ className, imgClassName, to = '/' }: BrandLogoProps)
     >
       <AquaLogo
         className={cn(
-          'h-8 sm:h-9 aspect-[779/248] transition-transform group-hover:scale-105',
+          'h-8 sm:h-9 aspect-[670/216] transition-transform group-hover:scale-105',
           imgClassName
         )}
       />

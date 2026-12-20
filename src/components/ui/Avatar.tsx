@@ -17,7 +17,7 @@ export function Avatar({
   ...props
 }: AvatarProps) {
   const sizeStyles = {
-    sm: 'h-7 w-7 text-[10px]',
+    sm: 'h-7 w-7 text-[11px]',
     md: 'h-8 w-8 text-xs',
     lg: 'h-10 w-10 text-sm',
     xl: 'h-12 w-12 text-base',

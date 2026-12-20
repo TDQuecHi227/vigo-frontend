@@ -22,7 +22,7 @@
 
   --text-primary: #222222;
   --text-secondary: #717171;
-  --text-muted: #B0B0B0;
+  --text-muted: #717171;
 
   /* Semantic */
   --status-success: #1E8E3E;
@@ -238,6 +238,30 @@ input[type='search']::-ms-clear {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
+}
+
+/* Thin custom scrollbar fitted inside rounded containers */
+.vigo-thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(113, 113, 113, 0.32) transparent;
+}
+
+.vigo-thin-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.vigo-thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 8px 0;
+}
+
+.vigo-thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(113, 113, 113, 0.28);
+  border-radius: 9999px;
+}
+
+.vigo-thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(113, 113, 113, 0.5);
 }
 
 @keyframes vigo-route-draw {
