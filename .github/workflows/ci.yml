@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -32,8 +34,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check code quality
+      - name: Check code quality (ESLint)
         run: npm run lint --if-present
+
+      - name: Code duplication check (jscpd)
+        run: npx --yes jscpd src --ignore "**/*.test.*,**/dist/**" --reporters console --silent --threshold 3
+
+      - name: Secret scan (gitleaks on HEAD)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: "true"
+        with:
+          args: detect --source . --log-opts="-1" --no-banner -v
 
       - name: Build frontend
         run: npm run build
