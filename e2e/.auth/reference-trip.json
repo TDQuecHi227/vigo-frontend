@@ -1,0 +1,23 @@
+{
+  "id": "6af3da9177b38c3e063afeac",
+  "name": "Kiểm tra đổi ngày",
+  "roles": {
+    "organizer": "ORGANIZER",
+    "member": "MEMBER",
+    "viewer": "VIEWER"
+  },
+  "itineraryItemIds": [
+    "6af3dabf77b38c3e063afeb1",
+    "6af3dc3477b38c3e063afebd"
+  ],
+  "itineraryItems": [
+    {
+      "id": "6af3dabf77b38c3e063afeb1",
+      "title": "Ăn sáng"
+    },
+    {
+      "id": "6af3dc3477b38c3e063afebd",
+      "title": "Cafe"
+    }
+  ]
+}
