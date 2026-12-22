@@ -214,17 +214,36 @@ function ExpenseFormBody({
   const CategoryIcon = activeCategory.icon;
 
   const amountNumber = parseVndInput(amountInput);
-  const effectiveMembers =
-    participantMode === 'ALL'
-      ? members
-      : members.filter((m) => selectedUserIds.includes(m.userId));
+  const effectiveMembers = members.filter((m) => selectedUserIds.includes(m.userId));
   const equalPreview = previewEqual(amountNumber, effectiveMembers.length);
 
+  const selfId = currentUserId || payerId || members[0]?.userId || '';
+
+  const handleSelectParticipantMode = (mode: ParticipantMode) => {
+    setParticipantMode(mode);
+    if (mode === 'CUSTOM_MEMBERS') {
+      setSelectedUserIds(selfId ? [selfId] : []);
+    } else if (mode === 'ALL') {
+      setSelectedUserIds(members.map((m) => m.userId));
+    }
+    setParticipantDropdownOpen(false);
+  };
+
   const toggleMember = (userId: string) => {
-    if (selectedUserIds.includes(userId)) {
-      setSelectedUserIds(selectedUserIds.filter((id) => id !== userId));
-    } else {
-      setSelectedUserIds([...selectedUserIds, userId]);
+    const isCurrentlySelected = selectedUserIds.includes(userId);
+    const nextIds = isCurrentlySelected
+      ? selectedUserIds.filter((id) => id !== userId)
+      : [...selectedUserIds, userId];
+
+    setSelectedUserIds(nextIds);
+
+    if (nextIds.length === 1 && nextIds[0] === selfId) {
+      setParticipantMode('CUSTOM_MEMBERS');
+    } else if (
+      nextIds.length === members.length ||
+      (!isCurrentlySelected && userId !== selfId)
+    ) {
+      setParticipantMode('ALL');
     }
   };
 
@@ -237,7 +256,7 @@ function ExpenseFormBody({
     !isSubmitting &&
     title.trim().length > 0 &&
     amountNumber > 0 &&
-    (participantMode !== 'CUSTOM_MEMBERS' || effectiveMembers.length > 0);
+    (participantMode === 'NONE' || effectiveMembers.length > 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -260,9 +279,7 @@ function ExpenseFormBody({
           ? payerId
             ? [payerId]
             : members.slice(0, 1).map((m) => m.userId)
-          : participantMode === 'ALL'
-            ? members.map((m) => m.userId)
-            : effectiveMembers.map((m) => m.userId),
+          : effectiveMembers.map((m) => m.userId),
     };
     await onSubmit(payload);
   };
@@ -452,7 +469,7 @@ function ExpenseFormBody({
                   {participantMode === 'ALL'
                     ? 'Mọi người'
                     : participantMode === 'NONE'
-                      ? 'Không có'
+                      ? 'Không chia sẻ'
                       : 'Cá nhân'}
                 </span>
                 {!readOnly && <ChevronDown className="h-4 w-4 text-ink-secondary shrink-0" />}
@@ -460,39 +477,28 @@ function ExpenseFormBody({
             </button>
 
             {participantDropdownOpen && (
-              <div className="border-t border-slate-100 py-1.5">
+              <div className="absolute right-2 top-full z-30 mt-1 w-44 rounded-xl border border-slate-100 bg-white py-1.5 shadow-xl">
                 {(
                   [
-                    ['ALL', 'Mọi người'],
                     ['CUSTOM_MEMBERS', 'Cá nhân'],
-                    ['NONE', 'Không có'],
+                    ['ALL', 'Mọi người'],
+                    ['NONE', 'Không chia sẻ'],
                   ] as const
-                ).map(([mode, label]) => {
-                  const isSelected = participantMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => {
-                        setParticipantMode(mode);
-                        setParticipantDropdownOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
-                        isSelected ? 'bg-surface' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className="text-sm font-normal text-ink-primary whitespace-nowrap">
-                        {label}
-                      </span>
-                      {isSelected && <Check className="h-4 w-4 text-ink-secondary shrink-0" />}
-                    </button>
-                  );
-                })}
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => handleSelectParticipantMode(mode)}
+                    className="w-full px-4 py-2 text-left text-sm font-normal text-ink-primary hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {participantMode === 'CUSTOM_MEMBERS' && (
+          {(participantMode === 'ALL' || participantMode === 'CUSTOM_MEMBERS') && (
             <>
               <div className="px-3.5 pb-2.5 space-y-1.5 max-h-[144px] overflow-y-auto">
                 {members.map((m) => {
@@ -514,7 +520,7 @@ function ExpenseFormBody({
                       <span
                         className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
                           isSelected
-                            ? 'bg-secondary border-[#3B5BDB] text-white'
+                            ? 'bg-[#3B5BDB] border-[#3B5BDB] text-white'
                             : 'bg-white border-slate-300'
                         }`}
                       >
