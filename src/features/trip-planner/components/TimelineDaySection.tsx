@@ -506,26 +506,34 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
       data-day-id={day.id}
       className="day-container space-y-4 scroll-mt-6 select-none"
     >
-      {/* 1. Day Header Bar: Chevron + Title + Badge + More Options */}
-      <div className="flex items-center justify-between py-1 group">
+      {/* 1. Day Header Bar: Chevron + Title + Collapsed Summary + More Options */}
+      <div className="flex items-start justify-between gap-2 py-1 group">
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="flex items-center gap-2.5 text-left cursor-pointer hover:opacity-85 transition-opacity"
+          className="flex min-w-0 flex-1 items-start gap-2.5 text-left cursor-pointer hover:opacity-85 transition-opacity"
         >
-          {isCollapsed ? (
-            <ChevronRight className="h-5 w-5 text-slate-700 transition-transform" />
-          ) : (
-            <ChevronDown className="h-5 w-5 text-slate-700 transition-transform" />
-          )}
-
-          <h3 className="text-[17px] sm:text-[18px] font-bold text-slate-900 tracking-tight">
-            {day.label || formatDayDisplay(day.date, day.dayNumber || dayIndex + 1)}
-          </h3>
-
-          <span className="text-[11px] font-bold text-secondary-hover bg-secondary-soft border border-secondary/70 px-2.5 py-0.5 rounded-full">
-            {sortedItems.length} hoạt động
+          <span className="mt-1 shrink-0">
+            {isCollapsed ? (
+              <ChevronRight className="h-5 w-5 text-slate-700 transition-transform" />
+            ) : (
+              <ChevronDown className="h-5 w-5 text-slate-700 transition-transform" />
+            )}
           </span>
+
+          <div className="min-w-0">
+            <h3 className="text-[17px] sm:text-[18px] font-bold text-slate-900 tracking-tight">
+              {day.label || formatDayDisplay(day.date, day.dayNumber || dayIndex + 1)}
+            </h3>
+            {isCollapsed && sortedItems.length > 0 && (
+              <p className="mt-0.5 truncate text-xs sm:text-[13px] font-medium text-slate-500">
+                {sortedItems
+                  .map((item) => item.placeName?.trim() || item.title.trim())
+                  .filter(Boolean)
+                  .join(' • ')}
+              </p>
+            )}
+          </div>
         </button>
 
         {canWriteItinerary && (

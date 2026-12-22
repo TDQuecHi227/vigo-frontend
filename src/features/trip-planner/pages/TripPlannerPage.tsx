@@ -45,7 +45,6 @@ import type {
   VoteResponse,
 } from '../types/vote.types';
 import { hasCoordinates } from '@/features/place/utils/placePresentation';
-import { PlaceExplorer } from '@/features/place/components/PlaceExplorer';
 import { PlaceSearch } from '@/features/place/components/PlaceSearch';
 import { placeKeys, resolvedPlaceOptions } from '@/features/place/hooks/usePlaceSearch';
 import { dayRouteOptions } from '../hooks/useDayRoute';
@@ -64,7 +63,11 @@ import { TripPlannerHeader } from '../components/TripPlannerHeader';
 import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
 import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
 import { TimelineDaySection } from '../components/TimelineDaySection';
-import { CollaborationRightPanel } from '../components/CollaborationRightPanel';
+import {
+  CollaborationRightPanel,
+  CollaborationRightPanelTopBar,
+} from '../components/CollaborationRightPanel';
+import type { MapStyleId } from '../constants/mapStyles';
 import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
 import { EditItineraryItemModal } from '../components/EditItineraryItemModal';
 import { EditTripDateRangeModal } from '../components/EditTripDateRangeModal';
@@ -277,6 +280,7 @@ export default function TripPlannerPage() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'itinerary' | 'poll' | 'map' | 'budget'>('itinerary');
   const [rightPanelTab, setRightPanelTab] = useState<'poll' | 'map'>('map');
+  const [mapStyle, setMapStyle] = useState<MapStyleId>('google-standard');
   const [focusedCommentItemId, setFocusedCommentItemId] = useState<string | null>(null);
   const [photoTarget, setPhotoTarget] = useState<{ tripId: string; itemId: string } | null>(null);
   const [editingCostItem, setEditingCostItem] = useState<ItineraryItemResponse | null>(null);
@@ -1722,51 +1726,64 @@ export default function TripPlannerPage() {
   }
 
   return (
-    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-surface text-ink-primary antialiased overflow-hidden selection:bg-primary-soft selection:text-ink-primary">
-      {/* 1. Master Workspace Header */}
-      <TripPlannerHeader
-        tripId={tripId}
-        tripName={customTripName ?? trip?.name ?? 'Hành trình ViGo'}
-        startDate={trip?.startDate}
-        endDate={trip?.endDate}
-        currentUserRole={currentUserRole}
-        canEditTrip={currentUserRole === 'ORGANIZER'}
-        isEditLocked={isTripEditLocked}
-        onUpdateName={async (newName) => {
-          setCustomTripName(newName);
-          try {
-            const updatedTrip = await updateTripAsync({
-              tripId,
-              data: {
-                name: newName,
-                expectedCollaborationVersion: trip?.collaborationVersion ?? 0,
-              },
-            });
-            queryClient.setQueryData<TripResponse | undefined>(
-              TRIP_KEYS.detail(tripId),
-              updatedTrip
-            );
-            setCustomTripName(null);
-          } catch (err) {
-            setCustomTripName(null);
-            await queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(tripId) });
-            throw err;
-          }
-        }}
-        onOpenEditDateRange={
-          currentUserRole === 'ORGANIZER'
-            ? () => setIsDateRangeModalOpen(true)
-            : undefined
-        }
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-      />
+    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-surface text-ink-primary antialiased overflow-hidden pb-14 lg:pb-0 selection:bg-primary-soft selection:text-ink-primary">
+      {/* 1. Top Row: Workspace Header (left) + Fixed-Width Map/Poll Tab Bar (right) */}
+      <div className="flex items-center w-full shrink-0">
+        <div className="flex-1 min-w-0">
+          <TripPlannerHeader
+            tripId={tripId}
+            tripName={customTripName ?? trip?.name ?? 'Hành trình ViGo'}
+            startDate={trip?.startDate}
+            endDate={trip?.endDate}
+            currentUserRole={currentUserRole}
+            canEditTrip={currentUserRole === 'ORGANIZER'}
+            isEditLocked={isTripEditLocked}
+            onUpdateName={async (newName) => {
+              setCustomTripName(newName);
+              try {
+                const updatedTrip = await updateTripAsync({
+                  tripId,
+                  data: {
+                    name: newName,
+                    expectedCollaborationVersion: trip?.collaborationVersion ?? 0,
+                  },
+                });
+                queryClient.setQueryData<TripResponse | undefined>(
+                  TRIP_KEYS.detail(tripId),
+                  updatedTrip
+                );
+                setCustomTripName(null);
+              } catch (err) {
+                setCustomTripName(null);
+                await queryClient.invalidateQueries({ queryKey: TRIP_KEYS.detail(tripId) });
+                throw err;
+              }
+            }}
+            onOpenEditDateRange={
+              currentUserRole === 'ORGANIZER'
+                ? () => setIsDateRangeModalOpen(true)
+                : undefined
+            }
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
+        </div>
 
-      {/* 2. 3-Column Layout Container */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden h-[calc(100vh-3.5rem)] pb-14 lg:pb-0">
-        {/* Left Area: Sub-Navigation Rail + Center Canvas (Cols 1 & 2) */}
+        <CollaborationRightPanelTopBar
+          className="hidden lg:flex lg:w-[40%] xl:w-[42%] lg:min-w-[360px] lg:max-w-[540px] shrink-0 border-l border-slate-200"
+          activeTab={rightPanelTab}
+          onActiveTabChange={setRightPanelTab}
+          pendingCount={voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length}
+          mapStyle={mapStyle}
+          onMapStyleChange={setMapStyle}
+        />
+      </div>
+
+      {/* 2. Bottom Row: Sidebar + Center Canvas (left) | Expandable Map/Poll Body (right) */}
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+        {/* Left Body: Sub-Navigation Rail + Center Canvas (Cols 1 & 2) */}
         <div
-          className={`flex-1 min-w-0 h-full border-r border-slate-200 overflow-hidden bg-white ${
+          className={`flex-1 min-w-0 h-full lg:border-r lg:border-slate-200 overflow-hidden bg-white ${
             mobileTab === 'itinerary' || mobileTab === 'budget' ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -1819,9 +1836,13 @@ export default function TripPlannerPage() {
               onScroll={handleScroll}
               className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-6"
             >
-              {/* BẢNG Ý TƯỞNG */}
-              <PlaceExplorer destination={trip?.destination || ''} onOpen={() => setIsExploreOpen(true)} />
-              <div id="explore-section">
+              {/* BẢNG Ý TƯỞNG / KHÁM PHÁ */}
+              <div id="explore-section" className="space-y-4 scroll-mt-4">
+                <div className="pb-2 border-b border-slate-100">
+                  <h2 className="text-[24px] font-extrabold text-slate-900 tracking-tight">
+                    Khám phá
+                  </h2>
+                </div>
                 <RecommendedTemplates compact destination={trip?.destination} days={days.length} budget={trip?.estimatedBudget} />
               </div>
 
@@ -1960,10 +1981,16 @@ export default function TripPlannerPage() {
           </section>
         </div>
 
-        {/* CỘT 3: Collaboration Right Panel (Discussion & Interactive Map) */}
-        <CollaborationRightPanel
-          className={
-            mobileTab === 'map' || mobileTab === 'poll' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'
+      {/* CỘT 3: Collaboration Right Panel (Discussion & Interactive Map) */}
+      <CollaborationRightPanel
+        isSidebarCollapsed={isSidebarCollapsed}
+        hideDesktopHeader
+        mapStyle={mapStyle}
+        onMapStyleChange={setMapStyle}
+        className={
+            mobileTab === 'map' || mobileTab === 'poll'
+              ? 'flex flex-1 min-h-0 lg:flex-none lg:h-full'
+              : 'hidden lg:flex lg:h-full'
           }
           tripId={tripId}
           currentDay={currentDay}

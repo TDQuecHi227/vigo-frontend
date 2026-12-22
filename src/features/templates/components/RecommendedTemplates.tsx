@@ -39,7 +39,7 @@ export function RecommendedTemplates({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className={`${compact ? 'text-lg' : 'text-xl'} font-bold tracking-tight text-ink-primary`}>
-            {compact ? 'Ý tưởng cho hành trình' : 'Khám phá'}
+            {compact ? 'Lịch trình mẫu' : 'Khám phá'}
           </h2>
           {subtitle && (
             <p className="mt-0.5 text-sm text-ink-secondary">{subtitle}</p>

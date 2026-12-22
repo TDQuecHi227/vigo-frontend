@@ -27,6 +27,132 @@ import { VotingCard } from './VotingCard';
 import { InteractiveMapPreview, type MapControlsProps } from './InteractiveMapPreview';
 import { MAP_STYLE_OPTIONS, type MapStyleId } from '../constants/mapStyles';
 
+export interface CollaborationRightPanelTopBarProps {
+  activeTab: 'poll' | 'map';
+  onActiveTabChange: (tab: 'poll' | 'map') => void;
+  pendingCount: number;
+  mapStyle: MapStyleId;
+  onMapStyleChange: (style: MapStyleId) => void;
+  className?: string;
+}
+
+export const CollaborationRightPanelTopBar: React.FC<CollaborationRightPanelTopBarProps> = ({
+  activeTab,
+  onActiveTabChange,
+  pendingCount,
+  mapStyle,
+  onMapStyleChange,
+  className = '',
+}) => {
+  const [isLayerMenuOpen, setIsLayerMenuOpen] = useState(false);
+  const layerMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isLayerMenuOpen) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      if (layerMenuRef.current && !layerMenuRef.current.contains(event.target as Node)) {
+        setIsLayerMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [isLayerMenuOpen]);
+
+  return (
+    <div
+      className={`h-14 px-3 bg-white border-b border-border-default flex items-center justify-between shrink-0 shadow-sm z-20 ${className}`}
+    >
+      {/* Segmented Control Pill */}
+      <div className="flex items-center gap-1 bg-secondary-soft p-1 rounded-xl w-full max-w-[270px]">
+        <button
+          onClick={() => onActiveTabChange('map')}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] transition-all cursor-pointer ${
+            activeTab === 'map'
+              ? 'bg-white text-ink-primary font-bold shadow-sm'
+              : 'text-ink-secondary hover:text-ink-primary font-medium'
+          }`}
+        >
+          <span>Bản đồ</span>
+        </button>
+
+        <button
+          onClick={() => onActiveTabChange('poll')}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer ${
+            activeTab === 'poll'
+              ? 'bg-white text-ink-primary font-bold shadow-sm'
+              : 'text-ink-secondary hover:text-ink-primary font-medium'
+          }`}
+        >
+          <span>Thảo luận ({pendingCount})</span>
+        </button>
+      </div>
+
+      {/* Action Pills */}
+      <div className="flex items-center gap-1.5">
+        {activeTab === 'map' && (
+          <div ref={layerMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsLayerMenuOpen((prev) => !prev)}
+              className={`w-8 h-8 flex items-center justify-center rounded-full border shadow-sm transition-colors cursor-pointer ${
+                isLayerMenuOpen
+                  ? 'text-ink-primary bg-secondary-soft border-secondary'
+                  : 'text-ink-secondary hover:text-ink-primary bg-white border-border-default hover:bg-surface'
+              }`}
+              title="Lớp bản đồ"
+              aria-label="Lớp bản đồ"
+              aria-expanded={isLayerMenuOpen}
+            >
+              <Layers className="h-3.5 w-3.5" />
+            </button>
+
+            {isLayerMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-border-default shadow-lg p-1.5 z-50">
+                <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-secondary">
+                  Màu &amp; lớp bản đồ
+                </div>
+                {MAP_STYLE_OPTIONS.map((option) => {
+                  const selected = mapStyle === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => {
+                        onMapStyleChange(option.id);
+                        onActiveTabChange('map');
+                        setIsLayerMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-secondary-soft text-ink-primary'
+                          : 'hover:bg-surface text-ink-secondary hover:text-ink-primary'
+                      }`}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full border border-border-default shrink-0"
+                        style={{ backgroundColor: option.swatch }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[12px] font-semibold leading-tight">
+                          {option.label}
+                        </div>
+                        <div className="text-[11px] text-ink-secondary truncate">
+                          {option.description}
+                        </div>
+                      </div>
+                      {selected && <Check className="h-3.5 w-3.5 text-ink-primary shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 interface CollaborationRightPanelProps extends MapControlsProps {
   tripId?: string;
   currentDay?: ItineraryDay;
@@ -43,6 +169,10 @@ interface CollaborationRightPanelProps extends MapControlsProps {
   onActiveTabChange?: (tab: 'poll' | 'map') => void;
   focusedCommentItemId?: string | null;
   onClearFocusedCommentItem?: () => void;
+  isSidebarCollapsed?: boolean;
+  hideDesktopHeader?: boolean;
+  mapStyle?: MapStyleId;
+  onMapStyleChange?: (style: MapStyleId) => void;
   className?: string;
   voteCards: VoteCardViewModel[];
   placesById: Record<string, ResolvedPlaceResponse>;
@@ -104,6 +234,10 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
   onActiveTabChange,
   focusedCommentItemId = null,
   onClearFocusedCommentItem,
+  isSidebarCollapsed = false,
+  hideDesktopHeader = false,
+  mapStyle: controlledMapStyle,
+  onMapStyleChange,
   className = '',
   voteCards,
   placesById,
@@ -139,20 +273,12 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
   const [showConfirmed, setShowConfirmed] = useState(false);
   const [focusedCommentText, setFocusedCommentText] = useState('');
   const [isSendingFocusedComment, setIsSendingFocusedComment] = useState(false);
-  const [mapStyle, setMapStyle] = useState<MapStyleId>('google-standard');
-  const [isLayerMenuOpen, setIsLayerMenuOpen] = useState(false);
-  const layerMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isLayerMenuOpen) return;
-    const handleMouseDown = (event: MouseEvent) => {
-      if (layerMenuRef.current && !layerMenuRef.current.contains(event.target as Node)) {
-        setIsLayerMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleMouseDown);
-    return () => document.removeEventListener('mousedown', handleMouseDown);
-  }, [isLayerMenuOpen]);
+  const [internalMapStyle, setInternalMapStyle] = useState<MapStyleId>('google-standard');
+  const mapStyle = controlledMapStyle ?? internalMapStyle;
+  const setMapStyle = (style: MapStyleId) => {
+    setInternalMapStyle(style);
+    onMapStyleChange?.(style);
+  };
 
   const canInteract = currentUserRole === 'ORGANIZER' || currentUserRole === 'MEMBER';
   const isViewer = currentUserRole === 'VIEWER';
@@ -190,96 +316,21 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
 
   return (
     <section
-      className={`w-full lg:w-[40%] xl:w-[42%] lg:min-w-[360px] lg:max-w-[540px] shrink-0 bg-surface flex flex-col h-full overflow-hidden relative border-t lg:border-t-0 select-none ${className}`}
+      className={`w-full shrink-0 bg-surface flex flex-col h-full overflow-hidden relative border-t lg:border-t-0 select-none transition-[width,min-width,max-width] duration-350 ease-in-out ${
+        isSidebarCollapsed
+          ? 'lg:w-[calc(40%+168px)] xl:w-[calc(42%+184px)] lg:min-w-[528px] lg:max-w-[724px]'
+          : 'lg:w-[40%] xl:w-[42%] lg:min-w-[360px] lg:max-w-[540px]'
+      } ${className}`}
     >
       {/* Top Header Bar with Segmented Control & Tools */}
-      <div className="h-14 px-3 bg-white border-b border-border-default flex items-center justify-between shrink-0 shadow-sm z-20">
-        {/* Segmented Control Pill */}
-        <div className="flex items-center gap-1 bg-secondary-soft p-1 rounded-xl w-full max-w-[270px]">
-          <button
-            onClick={() => setActiveTab('map')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] transition-all cursor-pointer ${activeTab === 'map'
-              ? 'bg-white text-ink-primary font-bold shadow-sm'
-              : 'text-ink-secondary hover:text-ink-primary font-medium'
-              }`}
-          >
-            <span>Bản đồ</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('poll')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer ${activeTab === 'poll'
-              ? 'bg-white text-ink-primary font-bold shadow-sm'
-              : 'text-ink-secondary hover:text-ink-primary font-medium'
-              }`}
-          >
-            <span>Thảo luận ({pendingCards.length})</span>
-          </button>
-        </div>
-
-        {/* Action Pills */}
-        <div className="flex items-center gap-1.5">
-          {activeTab === 'map' && (
-            <div ref={layerMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setIsLayerMenuOpen((prev) => !prev)}
-                className={`w-8 h-8 flex items-center justify-center rounded-full border shadow-sm transition-colors cursor-pointer ${
-                  isLayerMenuOpen
-                    ? 'text-ink-primary bg-secondary-soft border-secondary'
-                    : 'text-ink-secondary hover:text-ink-primary bg-white border-border-default hover:bg-surface'
-                }`}
-                title="Lớp bản đồ"
-                aria-label="Lớp bản đồ"
-                aria-expanded={isLayerMenuOpen}
-              >
-                <Layers className="h-3.5 w-3.5" />
-              </button>
-
-              {isLayerMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-border-default shadow-lg p-1.5 z-50">
-                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-secondary">
-                    Màu &amp; lớp bản đồ
-                  </div>
-                  {MAP_STYLE_OPTIONS.map((option) => {
-                    const selected = mapStyle === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => {
-                          setMapStyle(option.id);
-                          setActiveTab('map');
-                          setIsLayerMenuOpen(false);
-                        }}
-                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                          selected
-                            ? 'bg-secondary-soft text-ink-primary'
-                            : 'hover:bg-surface text-ink-secondary hover:text-ink-primary'
-                        }`}
-                      >
-                        <span
-                          className="w-4 h-4 rounded-full border border-border-default shrink-0"
-                          style={{ backgroundColor: option.swatch }}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[12px] font-semibold leading-tight">
-                            {option.label}
-                          </div>
-                          <div className="text-[11px] text-ink-secondary truncate">
-                            {option.description}
-                          </div>
-                        </div>
-                        {selected && <Check className="h-3.5 w-3.5 text-ink-primary shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      <CollaborationRightPanelTopBar
+        activeTab={activeTab}
+        onActiveTabChange={setActiveTab}
+        pendingCount={pendingCards.length}
+        mapStyle={mapStyle}
+        onMapStyleChange={setMapStyle}
+        className={hideDesktopHeader ? 'lg:hidden' : ''}
+      />
 
       {/* Tab Content: Voting / Discussion */}
       {activeTab === 'poll' && (
