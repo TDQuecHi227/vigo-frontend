@@ -3,7 +3,8 @@ import { DashboardHeader } from '../components/DashboardHeader';
 import { OngoingTripPhotosStrip } from '../components/OngoingTripPhotosStrip';
 import { RecentTripsFeed } from '../components/RecentTripsFeed';
 import { JourneyStatsBanner } from '../components/JourneyStatsBanner';
-import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
+import { ActiveTripItineraryPreview } from '../components/ActiveTripItineraryPreview';
+import { ActiveTripFinanceCard } from '../components/ActiveTripFinanceCard';
 import { useTrips } from '@/features/trip/hooks/useTrips';
 import { useDashboardShell } from '@/layouts/dashboardShellContext';
 
@@ -33,32 +34,37 @@ export default function DashboardPage() {
         onOpenCreateModal={() => shell?.openCreateModal(null)}
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,560px)_1fr] gap-6 xl:gap-[30px] items-start">
-        {/* Left Primary Column */}
-        <div className="space-y-4 min-w-0">
-          <OngoingTripPhotosStrip trips={trips} />
+      <main id="main-content" className="space-y-6">
+        {/* Top Row: Stories + Upcoming Trips (left 560px) | Vietnam Map (right) */}
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,560px)_1fr] gap-6 xl:gap-[30px] items-start">
+          <div className="space-y-4 min-w-0">
+            <OngoingTripPhotosStrip trips={trips} />
 
-          <RecentTripsFeed
-            searchQuery={searchQuery}
-            onClearSearch={() => setSearchQuery('')}
-          />
+            <RecentTripsFeed
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery('')}
+            />
+          </div>
 
-          <RecommendedTemplates
-            destination={activeTrip?.destination}
-            layout="list"
-            subtitle={
-              activeTrip?.destination
-                ? `Gợi ý lịch trình liên quan đến ${activeTrip.destination}`
-                : undefined
-            }
-          />
+          <aside className="min-w-0">
+            <JourneyStatsBanner trips={trips} />
+          </aside>
         </div>
 
-        {/* Right Secondary Column: Full Vietnam Journey Map */}
-        <aside className="xl:sticky xl:top-6 min-w-0">
-          <JourneyStatsBanner trips={trips} />
-        </aside>
-      </div>
+        {/* Bottom Row: Wider Itinerary Preview (left) | Compact Trip Finance Summary (right 350px) */}
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_350px] gap-6 xl:gap-[30px] items-start">
+          <div className="min-w-0">
+            <ActiveTripItineraryPreview trip={activeTrip} />
+          </div>
+
+          <aside className="min-w-0">
+            <ActiveTripFinanceCard
+              key={activeTrip?.id ?? 'none'}
+              trip={activeTrip}
+            />
+          </aside>
+        </div>
+      </main>
     </div>
   );
 }

@@ -125,7 +125,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('explore-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'overview'
-                  ? 'bg-primary text-white shadow-sm'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Khám phá"
@@ -143,28 +143,11 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                     scrollToSection('explore-section');
                   }}
                   className="p-1 cursor-pointer"
-                  title="Khám phá cộng đồng"
+                  title="Lịch trình mẫu"
                 >
                   <div
                     className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === 'community'
-                      ? 'bg-primary scale-125'
-                      : 'bg-slate-300 hover:bg-slate-500'
-                      }`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection('overview');
-                    setActiveSubItem('places');
-                    scrollToSection('places-section');
-                  }}
-                  className="p-1 cursor-pointer"
-                  title="Điểm đến đề xuất"
-                >
-                  <div
-                    className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === 'places'
-                      ? 'bg-primary scale-125'
+                      ? 'bg-slate-900 scale-125'
                       : 'bg-slate-300 hover:bg-slate-500'
                       }`}
                   />
@@ -183,7 +166,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   >
                     <div
                       className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === cl.id
-                        ? 'bg-primary scale-125'
+                        ? 'bg-slate-900 scale-125'
                         : 'bg-slate-300 hover:bg-slate-500'
                         }`}
                     />
@@ -203,7 +186,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('itinerary-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'itinerary'
-                  ? 'bg-primary text-white shadow-sm'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Hành trình"
@@ -230,7 +213,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                         scrollToSection(`day-${day.id}`);
                       }}
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] transition-all cursor-pointer ${isSelected
-                        ? 'bg-primary text-white font-bold shadow-sm'
+                        ? 'bg-slate-900 text-white font-bold shadow-sm'
                         : 'bg-slate-100 border border-slate-200/60 text-slate-700 hover:bg-slate-200 hover:text-slate-900 font-medium'
                         }`}
                       title={dayLabel}
@@ -253,7 +236,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                   scrollToSection('budget-section');
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${activeSection === 'budget'
-                  ? 'bg-primary text-white shadow-sm'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 title="Ngân sách"
@@ -274,7 +257,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
               >
                 <div
                   className={`w-1.5 h-1.5 rounded-full transition-all ${activeSubItem === 'budget-detail'
-                    ? 'bg-primary scale-125'
+                    ? 'bg-slate-900 scale-125'
                     : 'bg-slate-300 hover:bg-slate-500'
                     }`}
                 />
@@ -303,7 +286,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             <div className="space-y-1.5">
               <div
                 className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 transition-colors ${activeSection === 'overview'
-                  ? 'bg-primary text-white'
+                  ? 'bg-slate-900 text-white'
                   : 'text-slate-900'
                   }`}
               >
@@ -349,21 +332,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
                       : 'font-normal text-slate-500 hover:text-slate-800'
                       }`}
                   >
-                    Khám phá cộng đồng
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveSection('overview');
-                      setActiveSubItem('places');
-                      scrollToSection('places-section');
-                    }}
-                    className={`py-1 text-left transition-colors cursor-pointer whitespace-nowrap ${activeSubItem === 'places'
-                      ? 'font-bold text-slate-900'
-                      : 'font-normal text-slate-500 hover:text-slate-800'
-                      }`}
-                  >
-                    Điểm đến đề xuất
+                    Lịch trình mẫu
                   </button>
                   {customLists.map((cl) => (
                     <div
@@ -418,7 +387,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             <div className="space-y-1.5">
               <div
                 className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 transition-colors ${activeSection === 'itinerary'
-                  ? 'bg-primary text-white'
+                  ? 'bg-slate-900 text-white'
                   : 'text-slate-900'
                   }`}
               >
@@ -481,7 +450,7 @@ export const TripSidebarNavigation: React.FC<TripSidebarNavigationProps> = ({
             <div className="space-y-1.5">
               <div
                 className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 transition-colors ${activeSection === 'budget'
-                  ? 'bg-primary text-white'
+                  ? 'bg-slate-900 text-white'
                   : 'text-slate-900'
                   }`}
               >
