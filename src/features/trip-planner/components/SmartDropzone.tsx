@@ -54,14 +54,14 @@ export const SmartDropzone: React.FC<SmartDropzoneProps> = ({
       className={`w-full px-5 py-6 rounded-2xl border-[1.5px] border-dashed transition-all flex flex-col items-center justify-center text-center group select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
         isDragOver
           ? 'border-secondary bg-secondary-soft ring-4 ring-secondary/20 scale-[1.01]'
-          : 'border-secondary/45 bg-secondary-soft/55 hover:border-secondary'
+          : 'border-slate-300 bg-slate-50 hover:border-secondary hover:bg-secondary-soft/55'
       }`}
     >
       <div
         className={`w-10 h-10 rounded-full flex items-center justify-center mb-2.5 transition-all pointer-events-none ${
           isDragOver
             ? 'bg-secondary text-white scale-110'
-            : 'bg-secondary-soft text-secondary group-hover:bg-secondary group-hover:text-white'
+            : 'bg-slate-200/80 text-slate-500 group-hover:bg-secondary group-hover:text-white'
         }`}
       >
         <MapPin className="h-5 w-5" />

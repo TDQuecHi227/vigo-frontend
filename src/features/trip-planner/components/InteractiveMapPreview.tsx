@@ -4,8 +4,6 @@ import { useDayRoute } from '../hooks/useDayRoute';
 import { routeMatches } from '../utils/routeStops';
 import { hasCoordinates, placeMapUrl, type Coordinates } from '@/features/place/utils/placePresentation';
 import { MAP_STYLE_CONFIGS, DAY_PIN_COLORS, type MapStyleId, type TileLayerSpec } from '../constants/mapStyles';
-import { MapRouteSummary } from './MapRouteSummary';
-import { MapStopList } from './MapStopList';
 import { PlaceDetailDrawer } from './PlaceDetailDrawer';
 import {
   Loader2,
@@ -62,6 +60,7 @@ interface InteractiveMapPreviewProps extends MapControlsProps {
   isRouteError?: boolean;
   selectedItemId?: string | null;
   onSelectItem?: (itemId: string, dayId: string) => void;
+  topRightActions?: React.ReactNode;
 }
 
 export interface MapStop {
@@ -222,6 +221,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   isRouteError: externalRouteError,
   selectedItemId = null,
   onSelectItem,
+  topRightActions,
   routeError: externalRouteErrorDetail, onRetryRoute, previewPlace, onClearPreview, onReloadPlaces,
   inspectedFoodSuggestion = null,
   onCloseInspectedFoodSuggestion,
@@ -293,8 +293,9 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   const routeData = routeMatches(candidateRoute, currentDay, vehicle, placesById) ? candidateRoute : undefined;
   const isRouteLoading = shouldUseInternalQuery ? routeQuery.isFetching : Boolean(externalRouteLoading);
   const isRouteError = shouldUseInternalQuery ? routeQuery.isError : Boolean(externalRouteError);
-  const routeError = shouldUseInternalQuery ? routeQuery.error : externalRouteErrorDetail;
-  const retryRoute = shouldUseInternalQuery ? () => void routeQuery.refetch() : onRetryRoute;
+  void externalRouteErrorDetail;
+  void onRetryRoute;
+  void onReloadPlaces;
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -529,12 +530,35 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   const hasDetailDrawer = Boolean(inspectedFoodSuggestion || selectedStop);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-3 bg-slate-50 relative">
-      {tileStatus !== 'ready' && <p role="status" className="shrink-0 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-600">{tileStatus === 'fallback' ? 'Đang dùng nền bản đồ dự phòng. Điểm dừng và tuyến đường vẫn theo dữ liệu chuyến đi.' : 'Chưa tải được nền bản đồ. Bạn vẫn có thể xem các điểm dừng, thông tin tuyến và liên kết bản đồ bên dưới.'}</p>}
-      {previewPlace && !inspectedFoodSuggestion && <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs"><div className="min-w-0 flex-1"><p className="break-words font-bold text-slate-800">{previewPlace.name}</p><p className="mt-1 leading-5 text-slate-600">Ghim xem trước · Chưa thêm vào lịch trình</p>{hasCoordinates(previewPlace) && <a className="mt-1 inline-block min-h-8 py-2 font-semibold text-orange-800" href={placeMapUrl(previewPlace)} target="_blank" rel="noreferrer">Mở Google Maps</a>}</div><button type="button" aria-label="Đóng ghim xem trước" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-orange-100" onClick={onClearPreview}><X size={16} /></button></div>}
-      <div className="min-h-80 flex-1 shrink-0 rounded-2xl border border-slate-200 relative overflow-hidden shadow-inner bg-slate-100">
+    <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-slate-100">
+      <div className="flex-1 min-h-0 w-full relative overflow-hidden bg-slate-100">
         {/* Leaflet Map Container */}
-        <div ref={mapContainerRef} className="w-full h-full min-h-80 z-0" aria-label="Bản đồ địa điểm của chuyến đi" />
+        <div ref={mapContainerRef} className="w-full h-full z-0" aria-label="Bản đồ địa điểm của chuyến đi" />
+
+        {tileStatus !== 'ready' && (
+          <p role="status" className="absolute left-3 right-14 bottom-16 z-[400] rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3 py-2 text-xs leading-5 text-slate-600 shadow-sm">
+            {tileStatus === 'fallback'
+              ? 'Đang dùng nền bản đồ dự phòng. Điểm dừng và tuyến đường vẫn theo dữ liệu chuyến đi.'
+              : 'Chưa tải được nền bản đồ. Bạn vẫn có thể xem các điểm dừng và liên kết bản đồ.'}
+          </p>
+        )}
+
+        {previewPlace && !inspectedFoodSuggestion && (
+          <div role="status" className="absolute left-3 right-14 top-16 z-[400] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50/95 backdrop-blur-sm p-3 text-xs shadow-sm">
+            <div className="min-w-0 flex-1">
+              <p className="break-words font-bold text-slate-800">{previewPlace.name}</p>
+              <p className="mt-1 leading-5 text-slate-600">Ghim xem trước · Chưa thêm vào lịch trình</p>
+              {hasCoordinates(previewPlace) && (
+                <a className="mt-1 inline-block min-h-8 py-1 font-semibold text-orange-800" href={placeMapUrl(previewPlace)} target="_blank" rel="noreferrer">
+                  Mở Google Maps
+                </a>
+              )}
+            </div>
+            <button type="button" aria-label="Đóng ghim xem trước" className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-orange-100 cursor-pointer" onClick={onClearPreview}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
 
         {/* Top Info, Scope Toggle & Vehicle Toggle */}
         <div className="absolute left-3 top-3 right-14 flex flex-wrap items-center gap-2 z-[400] pointer-events-none">
@@ -612,7 +636,8 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
         </div>
 
         {/* Map Floating Controls */}
-        <div className="absolute right-3 top-3 flex flex-col gap-1.5 z-[400]">
+        <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5 z-[400]">
+          {topRightActions}
           <button
             type="button"
             onClick={() => mapRef.current?.zoomIn()}
@@ -736,8 +761,6 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
           onOpenComments={onOpenItemComments}
         />
       </div>
-      <MapRouteSummary scope={mapScope} stops={activeStops} route={routeData} loading={isRouteLoading} error={isRouteError ? routeError || new Error('Chưa tính được tuyến đường. Vui lòng thử lại.') : undefined} vehicle={vehicle} onRetry={retryRoute} />
-      <MapStopList stops={activeStops} selectedItemId={selectedItemId} onSelect={onSelectItem} currentDay={currentDay} allDays={allDays} scope={mapScope} onReload={onReloadPlaces} />
     </div>
   );
 };
