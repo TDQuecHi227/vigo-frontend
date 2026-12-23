@@ -63,10 +63,7 @@ import { TripPlannerHeader } from '../components/TripPlannerHeader';
 import { TripSidebarNavigation } from '../components/TripSidebarNavigation';
 import { RecommendedTemplates } from '@/features/templates/components/RecommendedTemplates';
 import { TimelineDaySection } from '../components/TimelineDaySection';
-import {
-  CollaborationRightPanel,
-  CollaborationRightPanelTopBar,
-} from '../components/CollaborationRightPanel';
+import { CollaborationRightPanel } from '../components/CollaborationRightPanel';
 import type { MapStyleId } from '../constants/mapStyles';
 import { AddItineraryItemModal } from '../components/AddItineraryItemModal';
 import { EditItineraryItemModal } from '../components/EditItineraryItemModal';
@@ -239,6 +236,11 @@ export default function TripPlannerPage() {
   const [previewPlace, setPreviewPlace] = useState<ResolvedPlaceResponse | null>(null);
   const [inspectedFoodSuggestion, setInspectedFoodSuggestion] =
     useState<InspectedFoodSuggestion | null>(null);
+  const [inspectedSearchPlace, setInspectedSearchPlace] = useState<{
+    item: ItineraryItemResponse;
+    place: ResolvedPlaceResponse;
+  } | null>(null);
+  const [isProposingSearchPlace, setIsProposingSearchPlace] = useState(false);
   const [attachingSuggestionKey, setAttachingSuggestionKey] = useState<string | null>(null);
   const [isExploreOpen, setIsExploreOpen] = useState(false);
 
@@ -769,12 +771,14 @@ export default function TripPlannerPage() {
   }));
   const handlePreviewPlace = (place: ResolvedPlaceResponse) => {
     setInspectedFoodSuggestion(null);
+    setInspectedSearchPlace(null);
     setPreviewPlace(place); setIsExploreOpen(false); setRightPanelTab('map');
     if (window.innerWidth < 1024) setMobileTab('map');
   };
 
   const handleSelectItemFromTimeline = useCallback((itemId: string, dayId: string) => {
     setInspectedFoodSuggestion(null);
+    setInspectedSearchPlace(null);
     setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
@@ -786,6 +790,7 @@ export default function TripPlannerPage() {
 
   const handleSelectItemFromMap = useCallback((itemId: string, dayId: string) => {
     setInspectedFoodSuggestion(null);
+    setInspectedSearchPlace(null);
     setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
@@ -1334,6 +1339,7 @@ export default function TripPlannerPage() {
 
   const handleInspectFoodSuggestion = useCallback((payload: InspectedFoodSuggestion) => {
     setSelectedItemId(null);
+    setInspectedSearchPlace(null);
     setInspectedFoodSuggestion(payload);
     setPreviewPlace(
       toResolvedPlaceFromSuggestion(
@@ -1346,6 +1352,71 @@ export default function TripPlannerPage() {
       setMobileTab('map');
     }
   }, []);
+
+  const handleInspectSearchPlace = useCallback(
+    (item: ItineraryItemResponse, selectedPlace: SelectedPlaceData) => {
+      const immediatePlace: ResolvedPlaceResponse = {
+        id: selectedPlace.externalPlaceId || `preview-${Date.now()}`,
+        externalPlaceId: selectedPlace.externalPlaceId || '',
+        name: selectedPlace.title,
+        address: selectedPlace.address,
+        latitude: selectedPlace.latitude ?? null,
+        longitude: selectedPlace.longitude ?? null,
+        categories: selectedPlace.category ? [selectedPlace.category] : [],
+        imageUrl: selectedPlace.imageUrl ?? null,
+      };
+      setSelectedItemId(null);
+      setInspectedFoodSuggestion(null);
+      setInspectedSearchPlace({ item, place: immediatePlace });
+      setPreviewPlace(immediatePlace);
+      setRightPanelTab('map');
+      if (window.innerWidth < 1024) {
+        setMobileTab('map');
+      }
+      if (selectedPlace.externalPlaceId) {
+        void queryClient
+          .fetchQuery(resolvedPlaceOptions(selectedPlace.externalPlaceId))
+          .then((resolved) => {
+            setInspectedSearchPlace((prev) =>
+              prev && prev.place.externalPlaceId === resolved.externalPlaceId
+                ? { item: prev.item, place: resolved }
+                : prev
+            );
+            setPreviewPlace((prev) =>
+              prev && prev.externalPlaceId === resolved.externalPlaceId
+                ? resolved
+                : prev
+            );
+          })
+          .catch(() => {
+            // Keep immediate preview info if details lookup fails
+          });
+      }
+    },
+    [queryClient]
+  );
+
+  const handleProposeInspectedSearchPlace = useCallback(
+    async (item: ItineraryItemResponse, place: ResolvedPlaceResponse) => {
+      setIsProposingSearchPlace(true);
+      try {
+        await handleProposePlaceToVote(item.id, {
+          placeId: place.id && place.id !== place.externalPlaceId ? place.id : undefined,
+          externalPlaceId: place.externalPlaceId || undefined,
+          name: place.name,
+        });
+        setInspectedSearchPlace(null);
+        setPreviewPlace(null);
+        setRightPanelTab('poll');
+        if (window.innerWidth < 1024) {
+          setMobileTab('poll');
+        }
+      } finally {
+        setIsProposingSearchPlace(false);
+      }
+    },
+    [handleProposePlaceToVote]
+  );
 
   const handleProposeFoodSuggestionToVote = useCallback(
     async (item: ItineraryItemResponse, suggestion: FoodSuggestionItem) => {
@@ -1726,10 +1797,14 @@ export default function TripPlannerPage() {
   }
 
   return (
-    <div className="w-full max-w-[1920px] mx-auto h-screen flex flex-col bg-surface text-ink-primary antialiased overflow-hidden pb-14 lg:pb-0 selection:bg-primary-soft selection:text-ink-primary">
-      {/* 1. Top Row: Workspace Header (left) + Fixed-Width Map/Poll Tab Bar (right) */}
-      <div className="flex items-center w-full shrink-0">
-        <div className="flex-1 min-w-0">
+    <div className="w-full h-screen flex flex-col lg:flex-row bg-surface text-ink-primary antialiased overflow-hidden pb-14 lg:pb-0 selection:bg-primary-soft selection:text-ink-primary">
+      {/* Left Column: Header + (Sidebar + Center Canvas) */}
+      <div
+        className={`flex flex-col lg:flex-none lg:shrink-0 min-w-0 lg:h-full lg:border-r lg:border-slate-200 overflow-hidden bg-white ${
+          mobileTab === 'itinerary' || mobileTab === 'budget' ? 'flex-1 lg:flex-none' : 'flex-none'
+        }`}
+      >
+        <div className="shrink-0">
           <TripPlannerHeader
             tripId={tripId}
             tripName={customTripName ?? trip?.name ?? 'Hành trình ViGo'}
@@ -1769,21 +1844,9 @@ export default function TripPlannerPage() {
           />
         </div>
 
-        <CollaborationRightPanelTopBar
-          className="hidden lg:flex lg:w-[40%] xl:w-[42%] lg:min-w-[360px] lg:max-w-[540px] shrink-0 border-l border-slate-200"
-          activeTab={rightPanelTab}
-          onActiveTabChange={setRightPanelTab}
-          pendingCount={voteCards.filter((c) => c.vote.resolutionState === 'PENDING').length}
-          mapStyle={mapStyle}
-          onMapStyleChange={setMapStyle}
-        />
-      </div>
-
-      {/* 2. Bottom Row: Sidebar + Center Canvas (left) | Expandable Map/Poll Body (right) */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
         {/* Left Body: Sub-Navigation Rail + Center Canvas (Cols 1 & 2) */}
         <div
-          className={`flex-1 min-w-0 h-full lg:border-r lg:border-slate-200 overflow-hidden bg-white ${
+          className={`flex-1 min-h-0 overflow-hidden bg-white ${
             mobileTab === 'itinerary' || mobileTab === 'budget' ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -1829,7 +1892,7 @@ export default function TripPlannerPage() {
           )}
 
           {/* CỘT 2: Main Workspace Canvas */}
-          <section className="flex-1 bg-white flex flex-col h-full overflow-hidden">
+          <section className="flex-1 lg:flex-none lg:w-[680px] xl:w-[740px] lg:shrink-0 bg-white flex flex-col h-full overflow-hidden">
             {/* Scrollable Work Area */}
             <div
               ref={scrollContainerRef}
@@ -1839,7 +1902,7 @@ export default function TripPlannerPage() {
               {/* BẢNG Ý TƯỞNG / KHÁM PHÁ */}
               <div id="explore-section" className="space-y-4 scroll-mt-4">
                 <div className="pb-2 border-b border-slate-100">
-                  <h2 className="text-[24px] font-extrabold text-slate-900 tracking-tight">
+                  <h2 className="text-[36px] font-extrabold text-slate-900 tracking-tight leading-tight">
                     Khám phá
                   </h2>
                 </div>
@@ -1856,12 +1919,12 @@ export default function TripPlannerPage() {
                       onClick={() => setIsTabletSidebarOpen(true)}
                       aria-label="Mở mục lục lịch trình"
                       title="Mục lục"
-                      className="hidden lg:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-primary hover:bg-card transition-colors cursor-pointer"
+                      className="hidden lg:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-2.5 py-1.5 text-sm font-semibold text-ink-primary hover:bg-card transition-colors cursor-pointer"
                     >
                       <Menu className="h-4 w-4" aria-hidden="true" />
                       <span>Mục lục</span>
                     </button>
-                    <h2 className="text-[24px] font-extrabold text-slate-900 tracking-tight">
+                    <h2 className="text-[36px] font-extrabold text-slate-900 tracking-tight leading-tight">
                       Lịch trình
                     </h2>
                   </div>
@@ -1870,14 +1933,14 @@ export default function TripPlannerPage() {
                     <button
                       type="button"
                       onClick={() => setIsDateRangeModalOpen(true)}
-                      className="flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 text-sm font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm transition-colors cursor-pointer"
                       title="Nhấn để đổi khoảng ngày chuyến đi"
                     >
                       <Calendar className="h-3.5 w-3.5 text-slate-500" />
                       <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
                     </button>
                   ) : (
-                    <div className="flex items-center gap-1.5 bg-slate-100/90 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm">
+                    <div className="flex items-center gap-1.5 bg-slate-100/90 text-slate-700 text-sm font-semibold px-3 py-1.5 rounded-xl border border-slate-200/60 shadow-sm">
                       <Calendar className="h-3.5 w-3.5 text-slate-500" />
                       <span>{formatTripDateRangeShort(trip?.startDate, trip?.endDate, days)}</span>
                     </div>
@@ -1923,6 +1986,8 @@ export default function TripPlannerPage() {
                         }}
                         routeLegsByFromItemId={routeLegsByDayId[day.id]}
                         routeVehicle={routeVehicle}
+                        onRouteVehicleChange={setRouteVehicle}
+                        placesById={placesById}
                         selectedItemId={selectedItemId}
                         onSelectItem={(itemId) => handleSelectItemFromTimeline(itemId, day.id)}
                         commentsByItemId={commentsByItemId}
@@ -1949,6 +2014,7 @@ export default function TripPlannerPage() {
                         }}
                         onPreviewPlace={handlePreviewPlace}
                         onAttachPlaceToItem={handleAttachPlaceToItem}
+                        onInspectSearchPlace={handleInspectSearchPlace}
                         destinationQuery={trip?.destination || ''}
                         latitude={effectiveLat}
                         longitude={effectiveLon}
@@ -1980,17 +2046,16 @@ export default function TripPlannerPage() {
             </div>
           </section>
         </div>
+      </div>
 
-      {/* CỘT 3: Collaboration Right Panel (Discussion & Interactive Map) */}
+      {/* CỘT 3: Collaboration Right Panel (Full-Height Interactive Map & Discussion Drawer) */}
       <CollaborationRightPanel
-        isSidebarCollapsed={isSidebarCollapsed}
-        hideDesktopHeader
         mapStyle={mapStyle}
         onMapStyleChange={setMapStyle}
         className={
             mobileTab === 'map' || mobileTab === 'poll'
-              ? 'flex flex-1 min-h-0 lg:flex-none lg:h-full'
-              : 'hidden lg:flex lg:h-full'
+              ? 'flex flex-1 min-h-0 lg:h-full'
+              : 'hidden lg:flex lg:flex-1 lg:h-full'
           }
           tripId={tripId}
           currentDay={currentDay}
@@ -2013,6 +2078,22 @@ export default function TripPlannerPage() {
           onReloadPlaces={() => void ensurePlacesLoaded(hydratedDays.flatMap((day) => day.items.map((item) => item.placeId).filter((id): id is string => !!id)))}
           inspectedFoodSuggestion={inspectedFoodSuggestion}
           onCloseInspectedFoodSuggestion={() => setInspectedFoodSuggestion(null)}
+          previewSearchPlace={
+            inspectedSearchPlace
+              ? {
+                  item: inspectedSearchPlace.item,
+                  place: inspectedSearchPlace.place,
+                  hasPendingPoll: (votesByItemId[inspectedSearchPlace.item.id] || []).some(
+                    (v) => v.resolutionState === 'PENDING'
+                  ),
+                  isBusy: isProposingSearchPlace,
+                }
+              : null
+          }
+          onClosePreviewSearchPlace={() => setInspectedSearchPlace(null)}
+          onProposeSearchPlace={(item, place) =>
+            void handleProposeInspectedSearchPlace(item, place)
+          }
           onQuickAddFoodSuggestion={(targetItem, suggestion) =>
             void handleQuickAddFoodSuggestion(targetItem, suggestion)
           }
@@ -2062,7 +2143,6 @@ export default function TripPlannerPage() {
           onUpdateComment={handleUpdateComment}
           onDeleteComment={handleDeleteComment}
         />
-      </div>
 
       {/* Mobile Bottom Navigation Bar (< lg) */}
       <nav

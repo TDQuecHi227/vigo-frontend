@@ -9,7 +9,15 @@ import { notificationErrorMessage } from '../utils/notificationPresentation';
 import { NotificationError } from './NotificationError';
 import { NotificationRow } from './NotificationRow';
 
-export function NotificationInbox({ page, onPageChange }: { page: number; onPageChange: (page: number) => void }) {
+export function NotificationInbox({
+  page,
+  onPageChange,
+  inModal = false,
+}: {
+  page: number;
+  onPageChange: (page: number) => void;
+  inModal?: boolean;
+}) {
   const userId = useAuthStore((state) => state.user?.id || '');
   const inbox = useNotificationList(page);
   const unread = useUnreadNotifications();
@@ -37,22 +45,29 @@ export function NotificationInbox({ page, onPageChange }: { page: number; onPage
   function changePage(next: number) { onPageChange(next); title.current?.focus(); }
 
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6 pb-10" aria-labelledby="notifications-heading">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section
+      className={inModal ? 'w-full space-y-4' : 'mx-auto w-full max-w-4xl space-y-6 pb-10'}
+      aria-labelledby={inModal ? undefined : 'notifications-heading'}
+    >
+      <div className={inModal ? 'flex flex-wrap items-center justify-between gap-3' : 'flex flex-wrap items-start justify-between gap-4'}>
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-primary">Cập nhật từ các chuyến đi</p>
-          <h1 ref={title} id="notifications-heading" tabIndex={-1} className="mt-2 text-3xl font-bold tracking-tight text-ink-primary focus:outline-none">Thông báo</h1>
-          <p aria-live="polite" className="mt-2 text-sm leading-6 text-ink-secondary">
+          {!inModal && (
+            <>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-primary">Cập nhật từ các chuyến đi</p>
+              <h1 ref={title} id="notifications-heading" tabIndex={-1} className="mt-2 text-3xl font-bold tracking-tight text-ink-primary focus:outline-none">Thông báo</h1>
+            </>
+          )}
+          <p aria-live="polite" className={inModal ? 'text-sm leading-6 text-ink-secondary' : 'mt-2 text-sm leading-6 text-ink-secondary'}>
             {unreadCount == null ? 'Theo dõi lịch trình, thảo luận và chi phí của nhóm.'
               : unreadCount > 0 ? `Bạn có ${unreadCount} thông báo chưa đọc.` : 'Bạn đã đọc hết thông báo hiện tại.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" className="min-h-11" disabled={refreshing || actions.busy}
+          <Button size="sm" variant="secondary" className={inModal ? 'min-h-9' : 'min-h-11'} disabled={refreshing || actions.busy}
             onClick={refresh} leftIcon={<RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />}>
             Làm mới
           </Button>
-          <Button size="sm" className="min-h-11"
+          <Button size="sm" className={inModal ? 'min-h-9' : 'min-h-11'}
             disabled={unreadCount == null || unreadCount === 0 || actions.busy || inbox.isPending || inbox.isError}
             isLoading={actions.isPending && actions.variables?.kind === 'all'}
             leftIcon={<CheckCheck size={15} />} onClick={markAllRead}>
