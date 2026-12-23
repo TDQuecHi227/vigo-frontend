@@ -222,6 +222,9 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
   routeError, onRetryRoute, previewPlace, onClearPreview, onExplorePlaces, onReloadPlaces,
   inspectedFoodSuggestion,
   onCloseInspectedFoodSuggestion,
+  previewSearchPlace,
+  onClosePreviewSearchPlace,
+  onProposeSearchPlace,
   onQuickAddFoodSuggestion,
   onProposeFoodSuggestionToVote,
   attachingSuggestionKey,
@@ -767,6 +770,9 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
               onReloadPlaces,
               inspectedFoodSuggestion,
               onCloseInspectedFoodSuggestion,
+              previewSearchPlace,
+              onClosePreviewSearchPlace,
+              onProposeSearchPlace,
               onQuickAddFoodSuggestion,
               onProposeFoodSuggestionToVote,
               attachingSuggestionKey,
@@ -789,15 +795,15 @@ export const CollaborationRightPanel: React.FC<CollaborationRightPanelProps> = (
               onDrop={handleMapDrop}
               className={`absolute inset-3 z-[500] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-center p-6 backdrop-blur-sm transition-all ${
                 isOverMapDropzone
-                  ? 'border-primary bg-white/95 ring-4 ring-primary/15 scale-[1.01]'
-                  : 'border-secondary bg-white/85'
+                  ? 'border-secondary bg-secondary-soft/80 ring-4 ring-secondary/20 scale-[1.01]'
+                  : 'border-slate-300 bg-white/85'
               }`}
             >
               <div
                 className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 transition-colors pointer-events-none ${
                   isOverMapDropzone
-                    ? 'bg-primary text-white'
-                    : 'bg-secondary-soft text-secondary'
+                    ? 'bg-secondary text-white'
+                    : 'bg-slate-200/80 text-slate-500'
                 }`}
               >
                 <MapPin className="h-6 w-6" aria-hidden="true" />

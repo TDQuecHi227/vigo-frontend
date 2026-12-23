@@ -4,17 +4,12 @@ import { useDayRoute } from '../hooks/useDayRoute';
 import { routeMatches } from '../utils/routeStops';
 import { hasCoordinates, placeMapUrl, type Coordinates } from '@/features/place/utils/placePresentation';
 import { MAP_STYLE_CONFIGS, DAY_PIN_COLORS, type MapStyleId, type TileLayerSpec } from '../constants/mapStyles';
-import { PlaceDetailDrawer } from './PlaceDetailDrawer';
+import { PlaceDetailDrawer, type PreviewSearchPlaceData } from './PlaceDetailDrawer';
 import {
-  Loader2,
-  Navigation,
-  ExternalLink,
   MapPin,
   ZoomIn,
   ZoomOut,
   LocateFixed,
-  Car,
-  Bike,
   CalendarDays,
   X,
 } from 'lucide-react';
@@ -33,6 +28,12 @@ export interface MapControlsProps {
   onExplorePlaces?: () => void; onReloadPlaces?: () => void;
   inspectedFoodSuggestion?: InspectedFoodSuggestion | null;
   onCloseInspectedFoodSuggestion?: () => void;
+  previewSearchPlace?: PreviewSearchPlaceData | null;
+  onClosePreviewSearchPlace?: () => void;
+  onProposeSearchPlace?: (
+    item: ItineraryItemResponse,
+    place: ResolvedPlaceResponse
+  ) => void;
   onQuickAddFoodSuggestion?: (
     item: ItineraryItemResponse,
     suggestion: FoodSuggestionItem
@@ -84,46 +85,6 @@ function isValidCoord(lat?: number | null, lng?: number | null): boolean {
     Number.isFinite(lng) &&
     Math.abs(lng) <= 180
   );
-}
-
-function formatDistance(meters: number): string {
-  if (!Number.isFinite(meters) || meters <= 0) return '0 m';
-  if (meters < 1000) return `${Math.round(meters)} m`;
-  return `${(meters / 1000).toFixed(1)} km`;
-}
-
-function formatDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '0 phút';
-  const totalMinutes = Math.max(1, Math.round(seconds / 60));
-  const hours = Math.floor(totalMinutes / 60);
-  const mins = totalMinutes % 60;
-  if (hours === 0) return `${mins} phút`;
-  if (mins === 0) return `${hours} giờ`;
-  return `${hours} giờ ${mins} phút`;
-}
-
-function buildGoogleMapsUrl(stops: MapStop[]): string | null {
-  if (stops.length === 0) return null;
-  if (stops.length === 1) {
-    const { latitude, longitude } = stops[0].place;
-    return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
-  }
-  const first = stops[0].place;
-  const last = stops[stops.length - 1].place;
-  const middle = stops.slice(1, -1).slice(0, 9);
-  const params = new URLSearchParams({
-    api: '1',
-    origin: `${first.latitude},${first.longitude}`,
-    destination: `${last.latitude},${last.longitude}`,
-    travelmode: 'driving',
-  });
-  if (middle.length > 0) {
-    params.set(
-      'waypoints',
-      middle.map((s) => `${s.place.latitude},${s.place.longitude}`).join('|')
-    );
-  }
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 function buildMarkerIcon(stop: MapStop, isSelected: boolean): L.DivIcon {
@@ -225,6 +186,9 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   routeError: externalRouteErrorDetail, onRetryRoute, previewPlace, onClearPreview, onReloadPlaces,
   inspectedFoodSuggestion = null,
   onCloseInspectedFoodSuggestion,
+  previewSearchPlace = null,
+  onClosePreviewSearchPlace,
+  onProposeSearchPlace,
   onQuickAddFoodSuggestion,
   onProposeFoodSuggestionToVote,
   attachingSuggestionKey = null,
@@ -240,7 +204,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   const selectedItemIdRef = useRef<string | null>(selectedItemId);
   const onSelectItemRef = useRef(onSelectItem);
 
-  const [internalVehicle, setInternalVehicle] = useState<'car' | 'bike'>('car');
+  const [internalVehicle] = useState<'car' | 'bike'>('car');
   const [mapScope, setMapScope] = useState<'day' | 'all'>('day');
   const [tileStatus, setTileStatus] = useState<'ready' | 'fallback' | 'error'>('ready');
 
@@ -253,10 +217,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
   }, [onSelectItem]);
 
   const vehicle = controlledVehicle ?? internalVehicle;
-  const setVehicle = (next: 'car' | 'bike') => {
-    setInternalVehicle(next);
-    onVehicleChange?.(next);
-  };
+  void onVehicleChange;
 
   const dayStops: MapStop[] = useMemo(() => {
     if (!currentDay) return [];
@@ -282,17 +243,12 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     return dayStops;
   }, [mapScope, allDaysStopsGrouped, dayStops]);
 
-  const googleMapsUrl = useMemo(
-    () => buildGoogleMapsUrl(mapScope === 'day' ? dayStops : activeStops),
-    [mapScope, dayStops, activeStops]
-  );
-
   const shouldUseInternalQuery = externalRouteData === undefined && externalRouteLoading === undefined;
   const routeQuery = useDayRoute(tripId, currentDay, vehicle, placesById, shouldUseInternalQuery && mapScope === 'day');
   const candidateRoute = shouldUseInternalQuery ? routeQuery.data : externalRouteData;
   const routeData = routeMatches(candidateRoute, currentDay, vehicle, placesById) ? candidateRoute : undefined;
-  const isRouteLoading = shouldUseInternalQuery ? routeQuery.isFetching : Boolean(externalRouteLoading);
-  const isRouteError = shouldUseInternalQuery ? routeQuery.isError : Boolean(externalRouteError);
+  void externalRouteLoading;
+  void externalRouteError;
   void externalRouteErrorDetail;
   void onRetryRoute;
   void onReloadPlaces;
@@ -527,7 +483,6 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
     () => (selectedItemId ? routeData?.legs.find((l) => l.toItemId === selectedItemId) : undefined),
     [routeData?.legs, selectedItemId]
   );
-  const hasDetailDrawer = Boolean(inspectedFoodSuggestion || selectedStop);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-slate-100">
@@ -543,7 +498,7 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
           </p>
         )}
 
-        {previewPlace && !inspectedFoodSuggestion && (
+        {previewPlace && !inspectedFoodSuggestion && !previewSearchPlace && (
           <div role="status" className="absolute left-3 right-14 top-16 z-[400] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50/95 backdrop-blur-sm p-3 text-xs shadow-sm">
             <div className="min-w-0 flex-1">
               <p className="break-words font-bold text-slate-800">{previewPlace.name}</p>
@@ -600,39 +555,6 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
               </button>
             </div>
           )}
-
-          {mapScope === 'day' && dayStops.length >= 2 && (
-            <div className="bg-white/95 backdrop-blur-sm p-0.5 rounded-xl shadow-sm border border-slate-200/80 flex items-center gap-0.5 pointer-events-auto">
-              <button
-                type="button"
-                onClick={() => setVehicle('car')}
-                aria-pressed={vehicle === 'car'}
-                className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                  vehicle === 'car'
-                    ? 'bg-primary text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-                title="Định tuyến ô tô"
-              >
-                <Car className="h-3 w-3" />
-                <span>Ô tô</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setVehicle('bike')}
-                aria-pressed={vehicle === 'bike'}
-                className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                  vehicle === 'bike'
-                    ? 'bg-primary text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-                title="Định tuyến xe máy"
-              >
-                <Bike className="h-3 w-3" />
-                <span>Xe máy</span>
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Map Floating Controls */}
@@ -667,83 +589,9 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
           </button>
         </div>
 
-        {/* Bottom Distance & Duration Summary Bar */}
-        {!hasDetailDrawer && (
-        <div className="absolute left-3 right-3 bottom-3 bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl shadow-md text-[12px] text-slate-700 flex flex-wrap items-center justify-between gap-2 border border-slate-200/80 z-[400]">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            {mapScope === 'day' && isRouteLoading ? (
-              <Loader2 className="h-4 w-4 text-slate-700 animate-spin shrink-0" />
-            ) : (
-              <Navigation className="h-4 w-4 text-slate-700 shrink-0" />
-            )}
-
-            {mapScope === 'all' ? (
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                {activeDaysWithStops.length === 0 ? (
-                  <span className="font-semibold text-slate-800">
-                    Chưa có địa điểm có tọa độ trong chuyến đi
-                  </span>
-                ) : (
-                  activeDaysWithStops.map((g, idx) => (
-                    <span
-                      key={g.day.id}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 shrink-0"
-                    >
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: g.color }}
-                      />
-                      <span>
-                        N{g.day.dayNumber || idx + 1} ({g.stops.length})
-                      </span>
-                    </span>
-                  ))
-                )}
-              </div>
-            ) : (
-              <span className="font-semibold text-slate-800 truncate">
-                {dayStops.length === 0
-                  ? 'Chưa có địa điểm có tọa độ trong ngày này'
-                  : dayStops.length === 1
-                    ? 'Thêm ít nhất 2 địa điểm để tính tuyến đường'
-                    : isRouteLoading
-                      ? 'Đang tính toán lộ trình...'
-                      : routeData && routeData.legs.length > 0
-                        ? `${routeData.legs.length} chặng • ${formatDistance(
-                            routeData.totalDistanceMeters
-                          )} • ${formatDuration(routeData.totalDurationSeconds)}`
-                        : isRouteError
-                          ? 'Đang hiển thị đường nối trực tiếp'
-                          : `${dayStops.length} điểm dừng sẵn sàng`}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {mapScope === 'day' && routeData && routeData.legs.length > 0 && (
-              <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
-                {vehicle === 'bike' ? 'Xe máy' : 'Ô tô'}
-              </span>
-            )}
-
-            {googleMapsUrl && (
-              <a
-                href={googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-primary hover:text-secondary-hover bg-secondary-soft hover:bg-secondary-soft/80 border border-secondary/80 px-2.5 py-1 rounded-lg transition-colors"
-                title="Mở chỉ đường trên Google Maps"
-              >
-                <span>Google Maps</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-          </div>
-        </div>
-        )}
-
         <PlaceDetailDrawer
           inspectedSuggestion={inspectedFoodSuggestion}
+          previewSearchPlace={previewSearchPlace}
           selectedStop={selectedStop}
           incomingLeg={incomingLeg}
           canWrite={canWriteItinerary}
@@ -752,12 +600,16 @@ export const InteractiveMapPreview: React.FC<InteractiveMapPreviewProps> = ({
             if (inspectedFoodSuggestion) {
               onCloseInspectedFoodSuggestion?.();
               onClearPreview?.();
+            } else if (previewSearchPlace) {
+              onClosePreviewSearchPlace?.();
+              onClearPreview?.();
             } else {
               onClearSelectedItem?.();
             }
           }}
           onQuickAddSuggestion={onQuickAddFoodSuggestion}
           onProposeSuggestionToVote={onProposeFoodSuggestionToVote}
+          onProposeSearchPlace={onProposeSearchPlace}
           onOpenComments={onOpenItemComments}
         />
       </div>

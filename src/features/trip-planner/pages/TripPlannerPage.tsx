@@ -236,6 +236,11 @@ export default function TripPlannerPage() {
   const [previewPlace, setPreviewPlace] = useState<ResolvedPlaceResponse | null>(null);
   const [inspectedFoodSuggestion, setInspectedFoodSuggestion] =
     useState<InspectedFoodSuggestion | null>(null);
+  const [inspectedSearchPlace, setInspectedSearchPlace] = useState<{
+    item: ItineraryItemResponse;
+    place: ResolvedPlaceResponse;
+  } | null>(null);
+  const [isProposingSearchPlace, setIsProposingSearchPlace] = useState(false);
   const [attachingSuggestionKey, setAttachingSuggestionKey] = useState<string | null>(null);
   const [isExploreOpen, setIsExploreOpen] = useState(false);
 
@@ -766,12 +771,14 @@ export default function TripPlannerPage() {
   }));
   const handlePreviewPlace = (place: ResolvedPlaceResponse) => {
     setInspectedFoodSuggestion(null);
+    setInspectedSearchPlace(null);
     setPreviewPlace(place); setIsExploreOpen(false); setRightPanelTab('map');
     if (window.innerWidth < 1024) setMobileTab('map');
   };
 
   const handleSelectItemFromTimeline = useCallback((itemId: string, dayId: string) => {
     setInspectedFoodSuggestion(null);
+    setInspectedSearchPlace(null);
     setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
@@ -783,6 +790,7 @@ export default function TripPlannerPage() {
 
   const handleSelectItemFromMap = useCallback((itemId: string, dayId: string) => {
     setInspectedFoodSuggestion(null);
+    setInspectedSearchPlace(null);
     setPreviewPlace(null);
     setSelectedItemId(itemId);
     setSelectedDayId(dayId);
@@ -1331,6 +1339,7 @@ export default function TripPlannerPage() {
 
   const handleInspectFoodSuggestion = useCallback((payload: InspectedFoodSuggestion) => {
     setSelectedItemId(null);
+    setInspectedSearchPlace(null);
     setInspectedFoodSuggestion(payload);
     setPreviewPlace(
       toResolvedPlaceFromSuggestion(
@@ -1343,6 +1352,71 @@ export default function TripPlannerPage() {
       setMobileTab('map');
     }
   }, []);
+
+  const handleInspectSearchPlace = useCallback(
+    (item: ItineraryItemResponse, selectedPlace: SelectedPlaceData) => {
+      const immediatePlace: ResolvedPlaceResponse = {
+        id: selectedPlace.externalPlaceId || `preview-${Date.now()}`,
+        externalPlaceId: selectedPlace.externalPlaceId || '',
+        name: selectedPlace.title,
+        address: selectedPlace.address,
+        latitude: selectedPlace.latitude ?? null,
+        longitude: selectedPlace.longitude ?? null,
+        categories: selectedPlace.category ? [selectedPlace.category] : [],
+        imageUrl: selectedPlace.imageUrl ?? null,
+      };
+      setSelectedItemId(null);
+      setInspectedFoodSuggestion(null);
+      setInspectedSearchPlace({ item, place: immediatePlace });
+      setPreviewPlace(immediatePlace);
+      setRightPanelTab('map');
+      if (window.innerWidth < 1024) {
+        setMobileTab('map');
+      }
+      if (selectedPlace.externalPlaceId) {
+        void queryClient
+          .fetchQuery(resolvedPlaceOptions(selectedPlace.externalPlaceId))
+          .then((resolved) => {
+            setInspectedSearchPlace((prev) =>
+              prev && prev.place.externalPlaceId === resolved.externalPlaceId
+                ? { item: prev.item, place: resolved }
+                : prev
+            );
+            setPreviewPlace((prev) =>
+              prev && prev.externalPlaceId === resolved.externalPlaceId
+                ? resolved
+                : prev
+            );
+          })
+          .catch(() => {
+            // Keep immediate preview info if details lookup fails
+          });
+      }
+    },
+    [queryClient]
+  );
+
+  const handleProposeInspectedSearchPlace = useCallback(
+    async (item: ItineraryItemResponse, place: ResolvedPlaceResponse) => {
+      setIsProposingSearchPlace(true);
+      try {
+        await handleProposePlaceToVote(item.id, {
+          placeId: place.id && place.id !== place.externalPlaceId ? place.id : undefined,
+          externalPlaceId: place.externalPlaceId || undefined,
+          name: place.name,
+        });
+        setInspectedSearchPlace(null);
+        setPreviewPlace(null);
+        setRightPanelTab('poll');
+        if (window.innerWidth < 1024) {
+          setMobileTab('poll');
+        }
+      } finally {
+        setIsProposingSearchPlace(false);
+      }
+    },
+    [handleProposePlaceToVote]
+  );
 
   const handleProposeFoodSuggestionToVote = useCallback(
     async (item: ItineraryItemResponse, suggestion: FoodSuggestionItem) => {
@@ -1912,6 +1986,8 @@ export default function TripPlannerPage() {
                         }}
                         routeLegsByFromItemId={routeLegsByDayId[day.id]}
                         routeVehicle={routeVehicle}
+                        onRouteVehicleChange={setRouteVehicle}
+                        placesById={placesById}
                         selectedItemId={selectedItemId}
                         onSelectItem={(itemId) => handleSelectItemFromTimeline(itemId, day.id)}
                         commentsByItemId={commentsByItemId}
@@ -1938,6 +2014,7 @@ export default function TripPlannerPage() {
                         }}
                         onPreviewPlace={handlePreviewPlace}
                         onAttachPlaceToItem={handleAttachPlaceToItem}
+                        onInspectSearchPlace={handleInspectSearchPlace}
                         destinationQuery={trip?.destination || ''}
                         latitude={effectiveLat}
                         longitude={effectiveLon}
@@ -2001,6 +2078,22 @@ export default function TripPlannerPage() {
           onReloadPlaces={() => void ensurePlacesLoaded(hydratedDays.flatMap((day) => day.items.map((item) => item.placeId).filter((id): id is string => !!id)))}
           inspectedFoodSuggestion={inspectedFoodSuggestion}
           onCloseInspectedFoodSuggestion={() => setInspectedFoodSuggestion(null)}
+          previewSearchPlace={
+            inspectedSearchPlace
+              ? {
+                  item: inspectedSearchPlace.item,
+                  place: inspectedSearchPlace.place,
+                  hasPendingPoll: (votesByItemId[inspectedSearchPlace.item.id] || []).some(
+                    (v) => v.resolutionState === 'PENDING'
+                  ),
+                  isBusy: isProposingSearchPlace,
+                }
+              : null
+          }
+          onClosePreviewSearchPlace={() => setInspectedSearchPlace(null)}
+          onProposeSearchPlace={(item, place) =>
+            void handleProposeInspectedSearchPlace(item, place)
+          }
           onQuickAddFoodSuggestion={(targetItem, suggestion) =>
             void handleQuickAddFoodSuggestion(targetItem, suggestion)
           }

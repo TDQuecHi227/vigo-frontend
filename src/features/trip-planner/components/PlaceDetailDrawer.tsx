@@ -8,7 +8,6 @@ import {
   MessageCircle,
   Navigation,
   Plus,
-  Sparkles,
   Star,
   Vote,
   X,
@@ -32,8 +31,16 @@ export interface PlaceDetailStop {
   place: ResolvedPlaceResponse & { latitude: number; longitude: number };
 }
 
+export interface PreviewSearchPlaceData {
+  item: ItineraryItemResponse;
+  place: ResolvedPlaceResponse;
+  hasPendingPoll: boolean;
+  isBusy?: boolean;
+}
+
 interface PlaceDetailDrawerProps {
   inspectedSuggestion?: InspectedFoodSuggestion | null;
+  previewSearchPlace?: PreviewSearchPlaceData | null;
   selectedStop?: PlaceDetailStop | null;
   incomingLeg?: RouteLegResponse;
   canWrite?: boolean;
@@ -46,6 +53,10 @@ interface PlaceDetailDrawerProps {
   onProposeSuggestionToVote?: (
     item: ItineraryItemResponse,
     suggestion: FoodSuggestionItem
+  ) => void;
+  onProposeSearchPlace?: (
+    item: ItineraryItemResponse,
+    place: ResolvedPlaceResponse
   ) => void;
   onOpenComments?: (itemId: string) => void;
 }
@@ -82,6 +93,7 @@ function buildDirectionsUrl(lat?: number | null, lng?: number | null): string | 
 
 export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
   inspectedSuggestion,
+  previewSearchPlace,
   selectedStop,
   incomingLeg,
   canWrite = false,
@@ -89,15 +101,118 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
   onClose,
   onQuickAddSuggestion,
   onProposeSuggestionToVote,
+  onProposeSearchPlace,
   onOpenComments,
 }) => {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
-  if (!inspectedSuggestion && !selectedStop) {
+  if (!inspectedSuggestion && !previewSearchPlace && !selectedStop) {
     return null;
   }
 
   const fallbackFoodImage = getCategoryImage(['food']);
+
+  if (previewSearchPlace) {
+    const { item, place, hasPendingPoll, isBusy = false } = previewSearchPlace;
+    const cardKey = `search:${place.externalPlaceId || place.id}`;
+    const fallbackPlaceImg = getCategoryImage(place.categories);
+    const imgSrc =
+      place.imageUrl && !failedImages[cardKey] ? place.imageUrl : fallbackPlaceImg;
+    const priceText = formatPriceLevel(place.priceLevel);
+    const directionsUrl = buildDirectionsUrl(place.latitude, place.longitude);
+
+    return (
+      <div
+        role="region"
+        aria-label={`Chi tiết ${place.name}`}
+        className="absolute left-3 right-3 bottom-3 z-[450] rounded-2xl border border-slate-200 bg-white/98 backdrop-blur-md shadow-xl p-3.5 max-h-[58%] overflow-y-auto space-y-2.5"
+      >
+        <div className="flex items-start gap-3">
+          <img
+            src={imgSrc}
+            alt={place.name}
+            onError={() =>
+              setFailedImages((prev) =>
+                prev[cardKey] ? prev : { ...prev, [cardKey]: true }
+              )
+            }
+            className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-100 bg-slate-100"
+          />
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center flex-wrap gap-1.5">
+              {typeof place.rating === 'number' && place.rating > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-1.5 py-0.5 rounded-md">
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  {place.rating.toFixed(1)}
+                </span>
+              )}
+              {priceText && (
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-md">
+                  {priceText}
+                </span>
+              )}
+            </div>
+            <h4 className="text-sm font-bold text-slate-900 leading-snug">
+              {place.name}
+            </h4>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng chi tiết địa điểm"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {place.description && (
+          <p className="text-xs text-slate-700 leading-relaxed line-clamp-2">
+            {place.description}
+          </p>
+        )}
+
+        {place.address && (
+          <p className="text-[11px] text-slate-500 flex items-start gap-1.5 leading-snug">
+            <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{place.address}</span>
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          {canWrite && onProposeSearchPlace && (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => onProposeSearchPlace(item, place)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold px-3 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {isBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Vote className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{hasPendingPoll ? 'Thêm vào bình chọn' : 'Mở bình chọn'}</span>
+            </button>
+          )}
+
+          {directionsUrl && (
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-2 transition-colors"
+            >
+              <span>Chỉ đường</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (inspectedSuggestion) {
     const { item, suggestion, mealSlotLabel, anchorName } = inspectedSuggestion;
@@ -131,12 +246,6 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center flex-wrap gap-1.5">
-              {suggestion.isCuratedLocal && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-secondary-hover bg-secondary-soft border border-secondary px-2 py-0.5 rounded-full">
-                  <Sparkles className="h-2.5 w-2.5" />
-                  Gợi ý ViGo
-                </span>
-              )}
               {mealSlotLabel && (
                 <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                   {mealSlotLabel}
@@ -306,12 +415,6 @@ export const PlaceDetailDrawer: React.FC<PlaceDetailDrawerProps> = ({
               <Check className="h-2.5 w-2.5" />
               Đã thêm
             </span>
-            {stop.place.isCuratedLocal && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-secondary-hover bg-secondary-soft border border-secondary px-2 py-0.5 rounded-full">
-                <Sparkles className="h-2.5 w-2.5" />
-                Gợi ý ViGo
-              </span>
-            )}
           </div>
           <h4 className="text-sm font-bold text-slate-900 leading-snug">
             {stop.place.name || stop.item.title}
