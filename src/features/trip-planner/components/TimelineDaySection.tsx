@@ -522,11 +522,11 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
           </span>
 
           <div className="min-w-0">
-            <h3 className="text-[17px] sm:text-[18px] font-bold text-slate-900 tracking-tight">
+            <h3 className="text-[24px] font-bold text-slate-900 tracking-tight leading-snug">
               {day.label || formatDayDisplay(day.date, day.dayNumber || dayIndex + 1)}
             </h3>
             {isCollapsed && sortedItems.length > 0 && (
-              <p className="mt-0.5 truncate text-xs sm:text-[13px] font-medium text-slate-500">
+              <p className="mt-0.5 truncate text-base font-medium text-slate-500">
                 {sortedItems
                   .map((item) => item.placeName?.trim() || item.title.trim())
                   .filter(Boolean)
@@ -648,18 +648,18 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         <button
                           type="button"
                           onClick={() => onEditTime?.(item)}
-                          className="font-bold text-slate-900 hover:text-slate-600 text-sm sm:text-[15px] cursor-pointer transition-colors"
+                          className="font-bold text-slate-900 hover:text-slate-600 text-base cursor-pointer transition-colors"
                           title="Nhấn để chỉnh sửa hoạt động"
                         >
                           {item.startTime || '08:00'} – {item.endTime || '09:30'}
                         </button>
                       ) : (
-                        <span className="font-bold text-slate-900 text-sm sm:text-[15px]">
+                        <span className="font-bold text-slate-900 text-base">
                           {item.startTime || '08:00'} – {item.endTime || '09:30'}
                         </span>
                       )}
                       <span className="text-slate-300">•</span>
-                      <span className="min-w-0 max-w-full break-words text-slate-700 font-medium text-sm">
+                      <span className="min-w-0 max-w-full break-words text-slate-700 font-medium text-base">
                         {item.title}
                       </span>
                       {item.flexible && (
@@ -752,7 +752,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                                         setActiveItemMenuId(null);
                                         onMoveItemToDay(item, target.id);
                                       }}
-                                      className="w-full text-left px-3 py-1.5 hover:bg-secondary-soft hover:text-ink-primary truncate cursor-pointer text-[11.5px]"
+                                      className="w-full text-left px-3 py-1.5 hover:bg-secondary-soft hover:text-ink-primary truncate cursor-pointer text-sm"
                                     >
                                       {target.label}
                                     </button>
@@ -798,7 +798,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                             : 'bg-surface hover:bg-slate-200/70'
                         }`}
                       >
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-snug truncate">
+                        <h4 className="text-base font-semibold text-slate-900 leading-snug truncate">
                           {item.placeName || item.title}
                         </h4>
                         <div className="flex items-center gap-2 shrink-0">
@@ -855,7 +855,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <h4
                             onClick={() => item.placeId && onSelectItem?.(item.id)}
-                            className={`text-[15px] font-bold text-slate-900 leading-snug transition-colors ${
+                            className={`text-base font-bold text-slate-900 leading-snug transition-colors ${
                               item.placeId ? 'hover:text-ink-primary cursor-pointer' : ''
                             }`}
                           >

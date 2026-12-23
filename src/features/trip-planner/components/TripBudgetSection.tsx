@@ -256,7 +256,7 @@ export function TripBudgetSection({
     <div className="space-y-6 pb-12 scroll-mt-6" id="budget-section">
       {/* 1. Header: Title + CTA */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl sm:text-[28px] font-black text-slate-900 tracking-tight">
+        <h2 className="text-[36px] font-black text-slate-900 tracking-tight leading-tight">
           Lập ngân sách
         </h2>
 
@@ -267,7 +267,7 @@ export function TripBudgetSection({
               setEditingExpense(null);
               setIsAddExpenseOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Thêm chi phí</span>
@@ -284,7 +284,7 @@ export function TripBudgetSection({
           </div>
 
           {balances && (
-            <div className="flex items-center gap-4 flex-wrap text-xs font-semibold text-slate-600">
+            <div className="flex items-center gap-4 flex-wrap text-sm font-semibold text-slate-600">
               <span>
                 Số dư của bạn:{' '}
                 <span
@@ -365,7 +365,7 @@ export function TripBudgetSection({
         <button
           type="button"
           onClick={() => setIsExpensesCollapsed(!isExpensesCollapsed)}
-          className="flex items-center gap-2 text-base sm:text-lg font-bold text-slate-900 cursor-pointer select-none group"
+          className="flex items-center gap-2 text-[24px] font-bold text-slate-900 cursor-pointer select-none group"
         >
           {isExpensesCollapsed ? (
             <ChevronUp className="h-5 w-5 text-slate-600 group-hover:text-slate-900 transition-transform" />
@@ -373,10 +373,10 @@ export function TripBudgetSection({
             <ChevronDown className="h-5 w-5 text-slate-600 group-hover:text-slate-900 transition-transform" />
           )}
           <span>Chi phí</span>
-          <span className="text-xs font-normal text-slate-400">({expenses.length})</span>
+          <span className="text-sm font-normal text-slate-400">({expenses.length})</span>
         </button>
 
-        <div className="flex items-center gap-1.5 text-xs text-slate-600">
+        <div className="flex items-center gap-1.5 text-sm text-slate-600">
           <span className="font-medium text-slate-500">Xếp:</span>
           <select
             value={sortOption}
@@ -530,7 +530,7 @@ export function TripBudgetSection({
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
-              <span className="text-lg font-bold text-[#212529]">Thanh toán</span>
+              <span className="text-[24px] font-bold text-[#212529]">Thanh toán</span>
             </div>
           ) : isHistoryView ? (
             <div className="relative flex items-center justify-center pl-12">
@@ -542,11 +542,11 @@ export function TripBudgetSection({
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
-              <span className="text-lg font-bold text-[#212529]">Số dư đã thanh toán</span>
+              <span className="text-[24px] font-bold text-[#212529]">Số dư đã thanh toán</span>
             </div>
           ) : (
             <div className="pl-12 text-center">
-              <span className="text-lg font-bold text-[#212529]">Số dư nhóm</span>
+              <span className="text-[24px] font-bold text-[#212529]">Số dư nhóm</span>
             </div>
           )
         }
@@ -627,20 +627,20 @@ export function TripBudgetSection({
         title={
           <div className="flex items-center gap-2">
             <PieChart className="h-5 w-5 text-ink-primary" />
-            <span className="text-lg font-bold text-slate-900">Phân Tích Chi Tiêu Nhóm</span>
+            <span className="text-[24px] font-bold text-slate-900">Phân Tích Chi Tiêu Nhóm</span>
           </div>
         }
       >
         <div className="space-y-4 pt-1">
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-600">Tổng đã chi:</span>
+            <span className="text-sm font-bold text-slate-600">Tổng đã chi:</span>
             <span className="text-lg font-black text-slate-900">{formatCurrency(totalSpent)}</span>
           </div>
 
           <div className="space-y-2">
-            <h4 className="text-xs font-bold text-slate-700">Tỷ lệ theo danh mục:</h4>
+            <h4 className="text-sm font-bold text-slate-700">Tỷ lệ theo danh mục:</h4>
             {categoryBreakdown.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-4">Chưa có dữ liệu chi tiêu.</p>
+              <p className="text-base text-slate-400 text-center py-4">Chưa có dữ liệu chi tiêu.</p>
             ) : (
               categoryBreakdown.map((item) => {
                 const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.OTHER;
