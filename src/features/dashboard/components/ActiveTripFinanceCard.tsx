@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { ArrowUpRight } from 'lucide-react';
 import { useTripBalances } from '@/features/finance/hooks/useFinance';
 import { useTripMembers } from '@/features/trip/hooks/useTrips';
 import type { TripResponse } from '@/features/trip/types/trip.types';
@@ -83,10 +82,9 @@ export function ActiveTripFinanceCard({ trip }: ActiveTripFinanceCardProps) {
         <div className="min-w-0">
           <Link
             to={`/trips/${trip.id}`}
-            className="group inline-flex max-w-full items-center gap-1 text-base font-bold text-ink-primary hover:text-primary transition-colors"
+            className="inline-flex max-w-full items-center text-base font-bold text-ink-primary hover:text-primary transition-colors"
           >
             <span className="truncate">{trip.name}</span>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-secondary group-hover:text-primary" aria-hidden="true" />
           </Link>
           <div className="mt-1 flex items-center gap-2">
             {avatarUsers.length > 0 && (

@@ -9,9 +9,7 @@ import {
   Pencil,
   Trash2,
   Plus,
-  Search,
   X,
-  Check,
   Star,
   Clock,
   MapPin,
@@ -63,6 +61,8 @@ interface TimelineDaySectionProps {
   onOpenAddItem: (dayId: string) => void;
   routeLegsByFromItemId?: Record<string, RouteLegResponse>;
   routeVehicle?: 'car' | 'bike';
+  onRouteVehicleChange?: (vehicle: 'car' | 'bike') => void;
+  placesById?: Record<string, ResolvedPlaceResponse>;
   selectedItemId?: string | null;
   onSelectItem?: (itemId: string) => void;
   commentsByItemId?: Record<string, CommentResponse[]>;
@@ -78,6 +78,7 @@ interface TimelineDaySectionProps {
     category?: string
   ) => void;
   onAttachPlaceToItem?: (itemId: string, place: SelectedPlaceData) => void;
+  onInspectSearchPlace?: (item: ItineraryItemResponse, place: SelectedPlaceData) => void;
   onPreviewPlace?: (place: ResolvedPlaceResponse) => void;
   destinationQuery?: string;
   latitude?: number;
@@ -229,6 +230,8 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   onOpenAddItem,
   routeLegsByFromItemId,
   routeVehicle = 'car',
+  onRouteVehicleChange,
+  placesById = {},
   selectedItemId,
   onSelectItem,
   commentsByItemId,
@@ -238,6 +241,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   onMoveItemToDay,
   onAddQuickItem,
   onAttachPlaceToItem,
+  onInspectSearchPlace,
   onPreviewPlace,
   destinationQuery,
   latitude,
@@ -249,6 +253,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
 }) => {
   const [activeItemMenuId, setActiveItemMenuId] = useState<string | null>(null);
   const [isDayMenuOpen, setIsDayMenuOpen] = useState(false);
+  const [openVehicleLegId, setOpenVehicleLegId] = useState<string | null>(null);
 
   // Sort items sequentially by startTime or order
   const sortedItems = [...(day.items || [])].sort((a, b) => {
@@ -287,38 +292,14 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
   const [isTimeModalOpen, setIsTimeModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const [tempSelectedCategoryId, setTempSelectedCategoryId] = useState<string | null>(null);
-  const [categorySearchQuery, setCategorySearchQuery] = useState('');
 
   const selectedCategoryItem = useMemo(
     () => getCategoryById(selectedCategoryId),
     [selectedCategoryId]
   );
 
-  const filteredCategories = useMemo(() => {
-    if (!categorySearchQuery.trim()) return ACTIVITY_CATEGORIES;
-    const q = categorySearchQuery.trim().toLowerCase();
-    return ACTIVITY_CATEGORIES.filter(
-      (it) =>
-        it.name.toLowerCase().includes(q) ||
-        it.id.toLowerCase().includes(q) ||
-        it.description.toLowerCase().includes(q)
-    );
-  }, [categorySearchQuery]);
-
   const handleOpenCategoryModal = () => {
-    setTempSelectedCategoryId(selectedCategoryId);
-    setCategorySearchQuery('');
     setIsCategoryModalOpen(true);
-  };
-
-  const handleSaveCategory = () => {
-    setSelectedCategoryId(tempSelectedCategoryId);
-    setIsCategoryModalOpen(false);
-  };
-
-  const handleClearCategory = () => {
-    setTempSelectedCategoryId(null);
   };
 
   const [tempStart, setTempStart] = useState('08:00');
@@ -522,11 +503,11 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
           </span>
 
           <div className="min-w-0">
-            <h3 className="text-[17px] sm:text-[18px] font-bold text-slate-900 tracking-tight">
+            <h3 className="text-[24px] font-bold text-slate-900 tracking-tight leading-snug">
               {day.label || formatDayDisplay(day.date, day.dayNumber || dayIndex + 1)}
             </h3>
             {isCollapsed && sortedItems.length > 0 && (
-              <p className="mt-0.5 truncate text-xs sm:text-[13px] font-medium text-slate-500">
+              <p className="mt-0.5 truncate text-base font-medium text-slate-500">
                 {sortedItems
                   .map((item) => item.placeName?.trim() || item.title.trim())
                   .filter(Boolean)
@@ -572,9 +553,8 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
       {!isCollapsed && (
         <div
           ref={setDayDropRef}
-          className={`pt-1 rounded-2xl transition-colors ${
-            isDayDropOver ? 'bg-surface/70 ring-2 ring-secondary ring-inset p-2 -mx-2' : ''
-          }`}
+          className={`pt-1 rounded-2xl transition-colors ${isDayDropOver ? 'bg-surface/70 ring-2 ring-secondary ring-inset p-2 -mx-2' : ''
+            }`}
         >
           {/* Continuous Timeline Rail with Teal/Cyan Bullets */}
           <div className={`relative pl-7 ${isCompact ? 'space-y-3' : 'space-y-5'}`}>
@@ -624,9 +604,8 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                       >
                         {/* Teal/Cyan bullet point centered on the line */}
                         <div
-                          className={`absolute -left-[21px] top-1 w-3.5 h-3.5 rounded-full ring-4 ring-white shrink-0 z-10 shadow-sm transition-colors ${
-                            isSelected ? 'bg-primary' : 'bg-secondary'
-                          }`}
+                          className={`absolute -left-[21px] top-1 w-3.5 h-3.5 rounded-full ring-4 ring-white shrink-0 z-10 shadow-sm transition-colors ${isSelected ? 'bg-primary' : 'bg-secondary'
+                            }`}
                           title={item.startTime || 'Mốc giờ'}
                         />
 
@@ -645,397 +624,480 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
                               </button>
                             )}
                             {canWritePlace ? (
-                        <button
-                          type="button"
-                          onClick={() => onEditTime?.(item)}
-                          className="font-bold text-slate-900 hover:text-slate-600 text-sm sm:text-[15px] cursor-pointer transition-colors"
-                          title="Nhấn để chỉnh sửa hoạt động"
-                        >
-                          {item.startTime || '08:00'} – {item.endTime || '09:30'}
-                        </button>
-                      ) : (
-                        <span className="font-bold text-slate-900 text-sm sm:text-[15px]">
-                          {item.startTime || '08:00'} – {item.endTime || '09:30'}
-                        </span>
-                      )}
-                      <span className="text-slate-300">•</span>
-                      <span className="min-w-0 max-w-full break-words text-slate-700 font-medium text-sm">
-                        {item.title}
-                      </span>
-                      {item.flexible && (
-                        <span
-                          className="text-[11px] font-semibold text-secondary-hover bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-full"
-                          title="Hoạt động linh hoạt, cho phép trùng khung giờ"
-                        >
-                          Linh hoạt
-                        </span>
-                      )}
-                      {pendingVote && (
-                        <span className="text-[11px] font-semibold text-secondary-hover bg-secondary-soft border border-secondary px-2 py-0.5 rounded-full">
-                          {hasPlace
-                            ? 'Đang bình chọn đổi địa điểm'
-                            : isPendingClosed
-                              ? `Chờ chốt (${pendingVote.options.length} địa điểm)`
-                              : `Đang bình chọn • ${pendingVote.options.length} địa điểm • ${pendingVote.totalBallots} phiếu`}
-                        </span>
-                      )}
-                      {onOpenItemComments && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenItemComments(item.id)}
-                          className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
-                            (commentsByItemId?.[item.id]?.length || 0) > 0
-                              ? 'text-slate-700 bg-slate-100 hover:bg-secondary-soft hover:text-ink-primary border-slate-200/80'
-                              : 'text-slate-400 bg-white hover:bg-slate-50 hover:text-slate-700 border-slate-200/60'
-                          }`}
-                          title="Xem & gửi bình luận cho hoạt động này"
-                        >
-                          <MessageCircle className="h-3 w-3" />
-                          {(commentsByItemId?.[item.id]?.length || 0) > 0 && (
-                            <span>{commentsByItemId![item.id].length}</span>
-                          )}
-                        </button>
-                      )}
-                      {onOpenPhotos && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenPhotos(item)}
-                          aria-label={`Xem album ảnh của ${item.title}`}
-                          className="inline-flex h-7 items-center gap-1 rounded-full border border-border-default bg-white px-2.5 text-[11px] font-semibold text-ink-primary hover:bg-surface transition-colors cursor-pointer"
-                        >
-                          <Camera size={12} />
-                          Ảnh
-                        </button>
-                      )}
-                    </div>
-
-                    {canWritePlace && (
-                      <div className="relative" data-timeline-menu-container>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveItemMenuId(activeItemMenuId === item.id ? null : item.id)
-                          }
-                          className="p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors cursor-pointer"
-                          title="Tùy chọn hoạt động"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </button>
-
-                        {activeItemMenuId === item.id && (
-                          <div
-                            className="absolute right-0 top-6 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in duration-100"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveItemMenuId(null);
-                                onEditTime?.(item);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                            >
-                              <Pencil className="h-3.5 w-3.5 text-slate-400" />
-                              <span>Chỉnh sửa</span>
-                            </button>
-                            {onMoveItemToDay && otherDays.length > 0 && (
-                              <div className="border-t border-slate-100 my-1 pt-1">
-                                <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                                  <ArrowRightLeft className="h-3 w-3" />
-                                  <span>Chuyển sang ngày</span>
-                                </div>
-                                <div className="max-h-36 overflow-y-auto">
-                                  {otherDays.map((target) => (
-                                    <button
-                                      key={target.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveItemMenuId(null);
-                                        onMoveItemToDay(item, target.id);
-                                      }}
-                                      className="w-full text-left px-3 py-1.5 hover:bg-secondary-soft hover:text-ink-primary truncate cursor-pointer text-[11.5px]"
-                                    >
-                                      {target.label}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveItemMenuId(null);
-                                onDeleteItem(item.id);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer border-t border-slate-100 mt-1 pt-1.5"
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                              <span>Xóa hoạt động</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* If has confirmed place: Render Activity Card */}
-                  {hasPlace ? (
-                    isCompact ? (
-                      <div
-                        role={item.placeId ? 'button' : undefined}
-                        tabIndex={item.placeId ? 0 : undefined}
-                        onClick={() => item.placeId && onSelectItem?.(item.id)}
-                        onKeyDown={(e) => {
-                          if (item.placeId && (e.key === 'Enter' || e.key === ' ')) {
-                            e.preventDefault();
-                            onSelectItem?.(item.id);
-                          }
-                        }}
-                        className={`px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all ${
-                          item.placeId ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary' : ''
-                        } ${
-                          isSelected
-                            ? 'bg-surface/80 ring-2 ring-primary/60'
-                            : 'bg-surface hover:bg-slate-200/70'
-                        }`}
-                      >
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-snug truncate">
-                          {item.placeName || item.title}
-                        </h4>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {item.costVND && item.costVND > 0 ? (
-                            canWritePlace ? (
                               <button
                                 type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onEditCost?.(item);
-                                }}
-                                className="inline-flex items-center text-[11px] font-semibold text-secondary hover:text-blue-700 transition-colors cursor-pointer"
-                                title="Bấm để sửa chi phí"
+                                onClick={() => onEditTime?.(item)}
+                                className="font-bold text-slate-900 hover:text-slate-600 text-base cursor-pointer transition-colors"
+                                title="Nhấn để chỉnh sửa hoạt động"
                               >
-                                {formatCostVND(item.costVND)}
+                                {item.startTime || '08:00'} – {item.endTime || '09:30'}
                               </button>
                             ) : (
-                              <span className="inline-flex items-center text-[11px] font-semibold text-secondary">
-                                {formatCostVND(item.costVND)}
+                              <span className="font-bold text-slate-900 text-base">
+                                {item.startTime || '08:00'} – {item.endTime || '09:30'}
                               </span>
-                            )
-                          ) : canWritePlace ? (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onEditCost?.(item);
-                              }}
-                              className="inline-flex items-center text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-white/80 hover:bg-white border border-slate-200/80 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
-                            >
-                              + Thêm chi phí
-                            </button>
-                          ) : null}
-                          {hasRating && (
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600">
-                              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                              {item.rating!.toFixed(1)}
+                            )}
+                            <span className="text-slate-300">•</span>
+                            <span className="min-w-0 max-w-full break-words text-slate-700 font-medium text-base">
+                              {item.title}
                             </span>
-                          )}
-                          {item.placeId && (
-                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                    <div
-                      className={`rounded-2xl p-4 space-y-3 transition-all ${
-                        isSelected
-                          ? 'bg-surface/70 ring-2 ring-primary/60'
-                          : 'bg-surface'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <h4
-                            onClick={() => item.placeId && onSelectItem?.(item.id)}
-                            className={`text-[15px] font-bold text-slate-900 leading-snug transition-colors ${
-                              item.placeId ? 'hover:text-ink-primary cursor-pointer' : ''
-                            }`}
-                          >
-                            {item.placeName || item.title}
-                          </h4>
+                            {item.flexible && (
+                              <span
+                                className="text-[11px] font-semibold text-secondary-hover bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-full"
+                                title="Hoạt động linh hoạt, cho phép trùng khung giờ"
+                              >
+                                Linh hoạt
+                              </span>
+                            )}
+                            {pendingVote && (
+                              <span className="text-[11px] font-semibold text-secondary-hover bg-secondary-soft border border-secondary px-2 py-0.5 rounded-full">
+                                {hasPlace
+                                  ? 'Đang bình chọn đổi địa điểm'
+                                  : isPendingClosed
+                                    ? `Chờ chốt (${pendingVote.options.length} địa điểm)`
+                                    : `Đang bình chọn • ${pendingVote.options.length} địa điểm • ${pendingVote.totalBallots} phiếu`}
+                              </span>
+                            )}
+                            {onOpenItemComments && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenItemComments(item.id)}
+                                className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${(commentsByItemId?.[item.id]?.length || 0) > 0
+                                  ? 'text-slate-700 bg-slate-100 hover:bg-secondary-soft hover:text-ink-primary border-slate-200/80'
+                                  : 'text-slate-400 bg-white hover:bg-slate-50 hover:text-slate-700 border-slate-200/60'
+                                  }`}
+                                title="Xem & gửi bình luận cho hoạt động này"
+                              >
+                                <MessageCircle className="h-3 w-3" />
+                                {(commentsByItemId?.[item.id]?.length || 0) > 0 && (
+                                  <span>{commentsByItemId![item.id].length}</span>
+                                )}
+                              </button>
+                            )}
+                            {onOpenPhotos && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenPhotos(item)}
+                                aria-label={`Xem album ảnh của ${item.title}`}
+                                className="inline-flex h-7 items-center gap-1 rounded-full border border-border-default bg-white px-2.5 text-[11px] font-semibold text-ink-primary hover:bg-surface transition-colors cursor-pointer"
+                              >
+                                <Camera size={12} />
+                                Ảnh
+                              </button>
+                            )}
+                          </div>
 
-                          {(hasRating || priceText || hoursText) && (
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                              {hasRating && (
-                                <span className="inline-flex items-center gap-0.5 font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-1.5 py-0.5 rounded-md">
-                                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                  {item.rating!.toFixed(1)}
-                                </span>
-                              )}
-                              {priceText && (
-                                <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-md">
-                                  {priceText}
-                                </span>
-                              )}
-                              {hoursText && (
-                                <span className="inline-flex items-center gap-1 font-medium text-slate-600 bg-white/80 border border-slate-200/70 px-1.5 py-0.5 rounded-md truncate max-w-[200px]">
-                                  <Clock className="h-3 w-3 text-slate-400 shrink-0" />
-                                  <span className="truncate">{hoursText}</span>
-                                </span>
+                          {canWritePlace && (
+                            <div className="relative" data-timeline-menu-container>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveItemMenuId(activeItemMenuId === item.id ? null : item.id)
+                                }
+                                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors cursor-pointer"
+                                title="Tùy chọn hoạt động"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </button>
+
+                              {activeItemMenuId === item.id && (
+                                <div
+                                  className="absolute right-0 top-6 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs text-slate-700 animate-in fade-in duration-100"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveItemMenuId(null);
+                                      onEditTime?.(item);
+                                    }}
+                                    className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5 text-slate-400" />
+                                    <span>Chỉnh sửa</span>
+                                  </button>
+                                  {onMoveItemToDay && otherDays.length > 0 && (
+                                    <div className="border-t border-slate-100 my-1 pt-1">
+                                      <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                                        <ArrowRightLeft className="h-3 w-3" />
+                                        <span>Chuyển sang ngày</span>
+                                      </div>
+                                      <div className="max-h-36 overflow-y-auto">
+                                        {otherDays.map((target) => (
+                                          <button
+                                            key={target.id}
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveItemMenuId(null);
+                                              onMoveItemToDay(item, target.id);
+                                            }}
+                                            className="w-full text-left px-3 py-1.5 hover:bg-secondary-soft hover:text-ink-primary truncate cursor-pointer text-sm"
+                                          >
+                                            {target.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveItemMenuId(null);
+                                      onDeleteItem(item.id);
+                                    }}
+                                    className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer border-t border-slate-100 mt-1 pt-1.5"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                                    <span>Xóa hoạt động</span>
+                                  </button>
+                                </div>
                               )}
                             </div>
                           )}
-
-                          {item.placeId && !item.address && !item.imageUrl ? (
-                            <p className="text-xs text-slate-400 italic">
-                              Đang tải thông tin địa điểm...
-                            </p>
-                          ) : (
-                            (item.address || item.note) && (
-                              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                                {item.address && item.note
-                                  ? `${item.address} • ${item.note}`
-                                  : item.address || item.note}
-                              </p>
-                            )
-                          )}
                         </div>
 
-                        {/* Thumbnail preview */}
-                        {item.imageUrl ? (
-                          <div
-                            onClick={() => item.placeId && onSelectItem?.(item.id)}
-                            className={`w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden shrink-0 border border-slate-100 bg-slate-100 shadow-sm ${
-                              item.placeId ? 'cursor-pointer' : ''
-                            }`}
-                          >
-                            <img
-                              src={item.imageUrl}
-                              alt={item.title}
-                              className="w-full h-full object-cover group-hover/timeline-item:scale-105 transition-transform duration-300"
-                              loading="lazy"
-                            />
-                          </div>
-                        ) : null}
-                      </div>
-
-                      {/* Card Footer: Cost & Action */}
-                      <div className="flex items-center justify-between pt-2.5 border-t border-slate-100/90 text-xs">
-                        <div>
-                          {item.costVND && item.costVND > 0 ? (
-                            canWritePlace ? (
-                              <button
-                                type="button"
-                                onClick={() => onEditCost?.(item)}
-                                className="inline-flex items-center text-xs font-semibold text-secondary hover:text-blue-700 transition-colors cursor-pointer"
-                                title="Bấm để sửa chi phí"
-                              >
-                                {formatCostVND(item.costVND)}
-                              </button>
-                            ) : (
-                              <span className="inline-flex items-center text-xs font-semibold text-secondary">
-                                {formatCostVND(item.costVND)}
-                              </span>
-                            )
-                          ) : canWritePlace ? (
-                            <button
-                              type="button"
-                              onClick={() => onEditCost?.(item)}
-                              className="inline-flex items-center text-xs font-medium text-slate-500 hover:text-slate-900 bg-slate-100/80 px-3 py-1 rounded-xl transition-colors cursor-pointer"
-                            >
-                              + Thêm chi phí
-                            </button>
-                          ) : null}
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          {item.placeId && onSelectItem && (
-                            <button
-                              type="button"
-                              onClick={() => onSelectItem(item.id)}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-ink-primary cursor-pointer transition-colors"
-                              title="Xem trên bản đồ"
-                            >
-                              <MapPin className="h-3.5 w-3.5" />
-                              <span>Bản đồ</span>
-                            </button>
-                          )}
-                          {canWritePlace && (!item.placeId || !pendingVote) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (onRemovePlaceFromItem) {
-                                  onRemovePlaceFromItem(item.id);
-                                } else {
-                                  onDeleteItem(item.id);
+                        {/* If has confirmed place: Render Activity Card */}
+                        {hasPlace ? (
+                          isCompact ? (
+                            <div
+                              role={item.placeId ? 'button' : undefined}
+                              tabIndex={item.placeId ? 0 : undefined}
+                              onClick={() => item.placeId && onSelectItem?.(item.id)}
+                              onKeyDown={(e) => {
+                                if (item.placeId && (e.key === 'Enter' || e.key === ' ')) {
+                                  e.preventDefault();
+                                  onSelectItem?.(item.id);
                                 }
                               }}
-                              className="text-xs font-medium text-slate-400 hover:text-red-500 cursor-pointer transition-colors"
-                              title="Xóa địa điểm khỏi hoạt động để bình chọn địa điểm mới"
+                              className={`px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all ${item.placeId ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary' : ''
+                                } ${isSelected
+                                  ? 'bg-surface/80 ring-2 ring-primary/60'
+                                  : 'bg-surface hover:bg-slate-200/70'
+                                }`}
                             >
-                              Xóa
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    )
-                  ) : isPendingClosed ? (
-                    <div className="p-3 rounded-2xl border border-dashed border-amber-200 bg-amber-50/40 flex items-center justify-between gap-2 text-xs text-amber-800">
-                      <span>
-                        Cuộc bình chọn đã đóng nhận địa điểm mới. Vui lòng chốt kết quả ở cột Thảo luận bên phải.
-                      </span>
-                    </div>
-                  ) : canWritePlace ? (
-                    /* If NO place yet: Render Place Search Bar to put into vote or select */
-                    <div className="pt-1 rounded-2xl transition-all">
-                      <PlaceSearchDropdown
-                        itemId={item.id}
-                        dayLabel={day.label}
-                        startTime={item.startTime}
-                        endTime={item.endTime}
-                        slotTitle={item.title}
-                        destinationQuery={destinationQuery}
-                        category={item.category}
-                        latitude={latitude}
-                        longitude={longitude}
-                        onPreviewPlace={onPreviewPlace}
-                        placeholder={`Tìm & đề xuất địa điểm vào bình chọn cho "${item.title}"...`}
-                        onSelectPlace={(place) => {
-                          onAttachPlaceToItem?.(item.id, place);
-                        }}
-                        onDeleteSlot={() => onDeleteItem(item.id)}
-                      />
-                      {tripId && isFoodCategory && onQuickAddFoodSuggestion && (
-                        <FoodSuggestionsStrip
-                          tripId={tripId}
-                          item={item}
-                          anchorSignature={previousPlaceId}
-                          attachingKey={attachingSuggestionKey}
-                          onQuickAdd={onQuickAddFoodSuggestion}
-                          onInspect={onInspectFoodSuggestion}
-                        />
-                      )}
-                    </div>
-                  ) : (
-                    <div className="px-3 py-2.5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-500">
-                      Chưa có địa điểm được chốt cho hoạt động này.
-                    </div>
-                  )}
+                              <h4 className="text-base font-semibold text-slate-900 leading-snug truncate">
+                                {item.placeName || item.title}
+                              </h4>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {item.costVND && item.costVND > 0 ? (
+                                  canWritePlace ? (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onEditCost?.(item);
+                                      }}
+                                      className="inline-flex items-center text-[11px] font-semibold text-secondary hover:text-blue-700 transition-colors cursor-pointer"
+                                      title="Bấm để sửa chi phí"
+                                    >
+                                      {formatCostVND(item.costVND)}
+                                    </button>
+                                  ) : (
+                                    <span className="inline-flex items-center text-[11px] font-semibold text-secondary">
+                                      {formatCostVND(item.costVND)}
+                                    </span>
+                                  )
+                                ) : canWritePlace ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onEditCost?.(item);
+                                    }}
+                                    className="inline-flex items-center text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-white/80 hover:bg-white border border-slate-200/80 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    + Thêm chi phí
+                                  </button>
+                                ) : null}
+                                {hasRating && (
+                                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600">
+                                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                    {item.rating!.toFixed(1)}
+                                  </span>
+                                )}
+                                {item.placeId && (
+                                  <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <div
+                              className={`rounded-2xl p-4 space-y-3 transition-all ${isSelected
+                                ? 'bg-surface/70 ring-2 ring-primary/60'
+                                : 'bg-surface'
+                                }`}
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                  <h4
+                                    onClick={() => item.placeId && onSelectItem?.(item.id)}
+                                    className={`text-base font-bold text-slate-900 leading-snug transition-colors ${item.placeId ? 'hover:text-ink-primary cursor-pointer' : ''
+                                      }`}
+                                  >
+                                    {item.placeName || item.title}
+                                  </h4>
 
-                  {/* Travel leg badge to next stop */}
-                  {leg && (
-                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                      <span className="inline-flex items-center gap-1.5 bg-slate-100/90 border border-slate-200/80 px-2.5 py-1 rounded-full">
-                        {routeVehicle === 'bike' ? (
-                          <Bike className="h-3.5 w-3.5 text-slate-600" />
+                                  {(hasRating || priceText || hoursText) && (
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                      {hasRating && (
+                                        <span className="inline-flex items-center gap-0.5 font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-1.5 py-0.5 rounded-md">
+                                          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                          {item.rating!.toFixed(1)}
+                                        </span>
+                                      )}
+                                      {priceText && (
+                                        <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-md">
+                                          {priceText}
+                                        </span>
+                                      )}
+                                      {hoursText && (
+                                        <span className="inline-flex items-center gap-1 font-medium text-slate-600 bg-white/80 border border-slate-200/70 px-1.5 py-0.5 rounded-md truncate max-w-[200px]">
+                                          <Clock className="h-3 w-3 text-slate-400 shrink-0" />
+                                          <span className="truncate">{hoursText}</span>
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {item.placeId && !item.address && !item.imageUrl ? (
+                                    <p className="text-xs text-slate-400 italic">
+                                      Đang tải thông tin địa điểm...
+                                    </p>
+                                  ) : (
+                                    (item.address || item.note) && (
+                                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                                        {item.address && item.note
+                                          ? `${item.address} • ${item.note}`
+                                          : item.address || item.note}
+                                      </p>
+                                    )
+                                  )}
+                                </div>
+
+                                {/* Thumbnail preview */}
+                                {item.imageUrl ? (
+                                  <div
+                                    onClick={() => item.placeId && onSelectItem?.(item.id)}
+                                    className={`w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden shrink-0 border border-slate-100 bg-slate-100 shadow-sm ${item.placeId ? 'cursor-pointer' : ''
+                                      }`}
+                                  >
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.title}
+                                      className="w-full h-full object-cover group-hover/timeline-item:scale-105 transition-transform duration-300"
+                                      loading="lazy"
+                                    />
+                                  </div>
+                                ) : null}
+                              </div>
+
+                              {/* Card Footer: Cost & Action */}
+                              <div className="flex items-center justify-between pt-2.5 border-t border-slate-100/90 text-xs">
+                                <div>
+                                  {item.costVND && item.costVND > 0 ? (
+                                    canWritePlace ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => onEditCost?.(item)}
+                                        className="inline-flex items-center text-xs font-semibold text-secondary hover:text-blue-700 transition-colors cursor-pointer"
+                                        title="Bấm để sửa chi phí"
+                                      >
+                                        {formatCostVND(item.costVND)}
+                                      </button>
+                                    ) : (
+                                      <span className="inline-flex items-center text-xs font-semibold text-secondary">
+                                        {formatCostVND(item.costVND)}
+                                      </span>
+                                    )
+                                  ) : canWritePlace ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => onEditCost?.(item)}
+                                      className="inline-flex items-center text-xs font-medium text-slate-500 hover:text-slate-900 bg-slate-100/80 px-3 py-1 rounded-xl transition-colors cursor-pointer"
+                                    >
+                                      + Thêm chi phí
+                                    </button>
+                                  ) : null}
+                                </div>
+
+                                <div className="flex items-center gap-3">
+                                  {item.placeId && onSelectItem && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSelectItem(item.id)}
+                                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-ink-primary cursor-pointer transition-colors"
+                                      title="Xem trên bản đồ"
+                                    >
+                                      <MapPin className="h-3.5 w-3.5" />
+                                      <span>Bản đồ</span>
+                                    </button>
+                                  )}
+                                  {canWritePlace && (!item.placeId || !pendingVote) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (onRemovePlaceFromItem) {
+                                          onRemovePlaceFromItem(item.id);
+                                        } else {
+                                          onDeleteItem(item.id);
+                                        }
+                                      }}
+                                      className="text-xs font-medium text-slate-400 hover:text-red-500 cursor-pointer transition-colors"
+                                      title="Xóa địa điểm khỏi hoạt động để bình chọn địa điểm mới"
+                                    >
+                                      Xóa
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        ) : isPendingClosed ? (
+                          <div className="p-3 rounded-2xl border border-dashed border-amber-200 bg-amber-50/40 flex items-center justify-between gap-2 text-xs text-amber-800">
+                            <span>
+                              Cuộc bình chọn đã đóng nhận địa điểm mới. Vui lòng chốt kết quả ở cột Thảo luận bên phải.
+                            </span>
+                          </div>
+                        ) : canWritePlace ? (
+                          /* If NO place yet: Render Place Search Bar to put into vote or select */
+                          <div className="pt-1 rounded-2xl transition-all">
+                            <PlaceSearchDropdown
+                              itemId={item.id}
+                              dayLabel={day.label}
+                              startTime={item.startTime}
+                              endTime={item.endTime}
+                              slotTitle={item.title}
+                              destinationQuery={destinationQuery}
+                              category={item.category}
+                              latitude={latitude}
+                              longitude={longitude}
+                              onPreviewPlace={onPreviewPlace}
+                              placeholder={`Tìm & đề xuất địa điểm vào bình chọn cho "${item.title}"...`}
+                              onSelectPlace={(place) => {
+                                if (onInspectSearchPlace) {
+                                  onInspectSearchPlace(item, place);
+                                } else {
+                                  onAttachPlaceToItem?.(item.id, place);
+                                }
+                              }}
+                              onDeleteSlot={() => onDeleteItem(item.id)}
+                            />
+                            {tripId && isFoodCategory && onQuickAddFoodSuggestion && (
+                              <FoodSuggestionsStrip
+                                tripId={tripId}
+                                item={item}
+                                anchorSignature={previousPlaceId}
+                                attachingKey={attachingSuggestionKey}
+                                onQuickAdd={onQuickAddFoodSuggestion}
+                                onInspect={onInspectFoodSuggestion}
+                              />
+                            )}
+                          </div>
                         ) : (
-                          <Car className="h-3.5 w-3.5 text-slate-600" />
+                          <div className="px-3 py-2.5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-500">
+                            Chưa có địa điểm được chốt cho hoạt động này.
+                          </div>
                         )}
-                        <span>
-                          {formatLegDuration(leg.durationSeconds)} • {formatLegDistance(leg.distanceMeters)}
-                        </span>
-                      </span>
-                    </div>
-                  )}
+
+                        {/* Travel leg row (Wanderlog style with vehicle dropdown & directions link) */}
+                        {leg && (() => {
+                          const fromPlace = item.placeId ? placesById[item.placeId] : undefined;
+                          const toItem = sortedItems.find((candidate) => candidate.id === leg.toItemId);
+                          const toPlace = toItem?.placeId ? placesById[toItem.placeId] : undefined;
+                          const hasLegCoords =
+                            fromPlace?.latitude != null &&
+                            fromPlace?.longitude != null &&
+                            toPlace?.latitude != null &&
+                            toPlace?.longitude != null;
+                          const directionsHref = hasLegCoords
+                            ? `https://www.google.com/maps/dir/?${new URLSearchParams({
+                              api: '1',
+                              origin: `${fromPlace!.latitude},${fromPlace!.longitude}`,
+                              destination: `${toPlace!.latitude},${toPlace!.longitude}`,
+                              travelmode: routeVehicle === 'bike' ? 'two-wheeler' : 'driving',
+                            }).toString()}`
+                            : undefined;
+                          const isVehicleMenuOpen = openVehicleLegId === leg.fromItemId;
+
+                          return (
+                            <div className="relative mt-2.5 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenVehicleLegId((prev) =>
+                                      prev === leg.fromItemId ? null : leg.fromItemId
+                                    )
+                                  }
+                                  aria-haspopup="menu"
+                                  aria-expanded={isVehicleMenuOpen}
+                                  className="inline-flex items-center gap-1.5 rounded-lg py-0.5 pr-1 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                                  title="Chọn phương tiện di chuyển"
+                                >
+                                  {routeVehicle === 'bike' ? (
+                                    <Bike className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                                  ) : (
+                                    <Car className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                                  )}
+                                  <span className="tabular-nums">
+                                    {formatLegDuration(leg.durationSeconds)} · {formatLegDistance(leg.distanceMeters).replace('.', ',')}
+                                  </span>
+                                  <ChevronDown className="h-3.5 w-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                                </button>
+
+                                {isVehicleMenuOpen && (
+                                  <div
+                                    role="menu"
+                                    className="absolute left-0 top-full z-30 mt-1 w-36 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+                                  >
+                                    <button
+                                      type="button"
+                                      role="menuitemradio"
+                                      aria-checked={routeVehicle === 'car'}
+                                      onClick={() => {
+                                        onRouteVehicleChange?.('car');
+                                        setOpenVehicleLegId(null);
+                                      }}
+                                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors cursor-pointer ${routeVehicle === 'car'
+                                        ? 'bg-slate-100 font-semibold text-slate-900'
+                                        : 'text-slate-600 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                      <Car className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                      <span>Ô tô</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="menuitemradio"
+                                      aria-checked={routeVehicle === 'bike'}
+                                      onClick={() => {
+                                        onRouteVehicleChange?.('bike');
+                                        setOpenVehicleLegId(null);
+                                      }}
+                                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors cursor-pointer ${routeVehicle === 'bike'
+                                        ? 'bg-slate-100 font-semibold text-slate-900'
+                                        : 'text-slate-600 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                      <Bike className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                      <span>Xe máy</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+
+                              {directionsHref && (
+                                <a
+                                  href={directionsHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-medium text-slate-600 hover:text-slate-900 hover:underline transition-colors"
+                                >
+                                  Chỉ đường
+                                </a>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </SortableTimelineItem>
@@ -1355,142 +1417,43 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
               </div>
             </Modal>
 
-            {/* 2. Modal Chọn Danh Mục Hoạt Động ViGo */}
+            {/* 2. Modal Chọn Danh Mục Hoạt Động (Wanderlog compact grid) */}
             <Modal
               isOpen={isCategoryModalOpen}
               onClose={() => setIsCategoryModalOpen(false)}
-              maxWidth="lg"
+              maxWidth="md"
+              className="sm:max-w-[540px]"
               title={
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900 leading-snug">
-                    Chọn danh mục hoạt động
-                  </h3>
-                  <p className="text-xs text-slate-500 font-normal mt-0.5">
-                    Phân loại giúp tìm nhanh địa điểm phù hợp và tính toán lộ trình chuẩn xác hơn
-                  </p>
-                </div>
+                <span className="block w-full text-center text-xl font-bold text-slate-900 pl-10">
+                  Chọn danh mục
+                </span>
               }
             >
-              <div className="space-y-3.5 pt-1">
-                {/* Search Input */}
-                <div className="relative flex items-center">
-                  <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={categorySearchQuery}
-                    onChange={(e) => setCategorySearchQuery(e.target.value)}
-                    placeholder="Tìm danh mục (VD: ăn uống, tham quan, lưu trú, mua sắm, di chuyển...)..."
-                    className="w-full text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                  />
-                  {categorySearchQuery && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                {ACTIVITY_CATEGORIES.map((cat) => {
+                  const isSelected = selectedCategoryId === cat.id;
+                  const IconComponent = cat.icon;
+                  return (
                     <button
+                      key={cat.id}
                       type="button"
-                      onClick={() => setCategorySearchQuery('')}
-                      className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors cursor-pointer"
+                      onClick={() => {
+                        setSelectedCategoryId((prev) => (prev === cat.id ? null : cat.id));
+                        setIsCategoryModalOpen(false);
+                      }}
+                      className={`flex flex-col items-center justify-center gap-1.5 rounded-xl px-2.5 py-4 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+                        isSelected
+                          ? 'bg-slate-200 text-slate-900 ring-2 ring-slate-900'
+                          : 'bg-[#F4F5F7] text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
+                      }`}
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <IconComponent className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span className="text-xs font-medium leading-tight">
+                        {cat.name}
+                      </span>
                     </button>
-                  )}
-                </div>
-
-                {/* Scrollable Categories List */}
-                <div className="max-h-[50vh] sm:max-h-[55vh] overflow-y-auto pr-1">
-                  {filteredCategories.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {filteredCategories.map((cat) => {
-                        const isSelected = tempSelectedCategoryId === cat.id;
-                        const IconComponent = cat.icon;
-                        return (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            onClick={() => {
-                              setTempSelectedCategoryId((prev) => (prev === cat.id ? null : cat.id));
-                            }}
-                            className={`group/item text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 relative ${isSelected
-                              ? 'border-primary bg-surface/80 shadow-sm ring-1 ring-primary/30'
-                              : 'border-slate-200/90 bg-white hover:border-secondary hover:bg-slate-50/70'
-                              }`}
-                          >
-                            <div
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isSelected
-                                ? 'bg-primary text-white shadow-sm'
-                                : 'bg-slate-100 text-slate-600 group-hover/item:bg-secondary-soft/60 group-hover/item:text-ink-primary'
-                                }`}
-                            >
-                              <IconComponent className="h-4.5 w-4.5" />
-                            </div>
-
-                            <div className="flex-1 min-w-0 pr-4">
-                              <span
-                                className={`block text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'
-                                  }`}
-                              >
-                                {cat.name}
-                              </span>
-                              <p className="text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5 leading-snug">
-                                {cat.description}
-                              </p>
-                            </div>
-
-                            {isSelected && (
-                              <div className="absolute right-2.5 top-2.5 w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center shadow-sm">
-                                <Check className="h-2.5 w-2.5 stroke-3" />
-                              </div>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="py-12 text-center text-slate-400 space-y-1">
-                      <p className="text-sm font-semibold text-slate-600">Không tìm thấy danh mục phù hợp</p>
-                      <p className="text-xs">Thử tìm kiếm với từ khóa khác (VD: ăn uống, tham quan, di chuyển...)</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Footer actions */}
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                  <div className="flex items-center gap-2">
-                    {tempSelectedCategoryId ? (
-                      <>
-                        <span className="text-xs text-slate-500">
-                          Đang chọn:{' '}
-                          <strong className="text-slate-800 font-semibold">
-                            {getCategoryById(tempSelectedCategoryId)?.name}
-                          </strong>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleClearCategory}
-                          className="text-[11px] font-semibold text-slate-400 hover:text-red-500 underline ml-1 cursor-pointer"
-                        >
-                          Bỏ chọn
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-xs text-slate-400 italic">Chưa chọn danh mục</span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsCategoryModalOpen(false)}
-                      className="text-xs font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                      Hủy
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveCategory}
-                      className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer"
-                    >
-                      Xác nhận
-                    </button>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
             </Modal>
           </div>

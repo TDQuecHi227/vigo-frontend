@@ -37,12 +37,56 @@ export function TemplateCard({
   index = 0,
 }: {
   template: ItineraryTemplate;
-  variant?: 'default' | 'home';
+  variant?: 'default' | 'home' | 'compact';
   index?: number;
 }) {
   const location = useLocation();
   const from = location.pathname === '/templates' ? `${location.pathname}${location.search}` : '/templates';
   const [coverSrc, setCoverSrc] = useState(() => resolveTemplateCover(template.destination, index));
+
+  if (variant === 'compact') {
+    return (
+      <article className="group relative flex w-full flex-col text-left">
+        <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-secondary-soft">
+          <img
+            src={coverSrc}
+            alt=""
+            onError={() => {
+              if (coverSrc !== LOCAL_FALLBACK_COVER) {
+                setCoverSrc(LOCAL_FALLBACK_COVER);
+              }
+            }}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
+
+        <h3 className="mt-2.5 text-[16px] font-semibold leading-snug text-ink-primary line-clamp-2">
+          <Link
+            to={`/templates/${template.id}`}
+            state={{ from }}
+            className="rounded after:absolute after:inset-0 after:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {template.name}
+          </Link>
+        </h3>
+
+        <p className="mt-1 text-[14px] leading-snug text-ink-secondary line-clamp-1">
+          {template.durationDays} ngày · {activityCount(template)} hoạt động
+        </p>
+
+        <div className="mt-1.5 flex items-center gap-1.5 text-[14px] text-ink-secondary min-w-0">
+          <img
+            src="/vigo-icon.png"
+            alt=""
+            aria-hidden="true"
+            className="size-4 shrink-0 rounded-full object-cover"
+          />
+          <span className="truncate">ViGo</span>
+        </div>
+      </article>
+    );
+  }
 
   if (variant === 'home') {
     return (
