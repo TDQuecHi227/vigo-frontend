@@ -41,7 +41,6 @@ import {
   ShoppingBag,
   MoreHorizontal,
   Trash2,
-  DollarSign,
   PieChart,
   Flag,
   type LucideIcon,
@@ -373,7 +372,6 @@ export function TripBudgetSection({
             <ChevronDown className="h-5 w-5 text-slate-600 group-hover:text-slate-900 transition-transform" />
           )}
           <span>Chi phí</span>
-          <span className="text-sm font-normal text-slate-400">({expenses.length})</span>
         </button>
 
         <div className="flex items-center gap-1.5 text-sm text-slate-600">
@@ -397,11 +395,9 @@ export function TripBudgetSection({
           {isExpensesLoading ? (
             <div className="p-8 text-center text-xs text-slate-400">Đang tải khoản chi...</div>
           ) : sortedExpenses.length === 0 ? (
-            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 space-y-1">
-              <DollarSign className="h-6 w-6 text-slate-300 mx-auto" />
-              <p className="font-semibold text-slate-600">Chưa có khoản chi nào.</p>
-              <p>Bấm nút "+ Thêm chi phí" ở trên để ghi nhận khoản chi đầu tiên.</p>
-            </div>
+            <p className="pl-7 text-base text-slate-500">
+              Bạn chưa thêm bất kỳ chi phí nào.
+            </p>
           ) : (
             sortedExpenses.map((exp) => {
               const catInfo = CATEGORY_MAP[exp.category] || CATEGORY_MAP.OTHER;
