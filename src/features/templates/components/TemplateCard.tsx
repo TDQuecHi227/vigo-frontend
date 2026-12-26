@@ -1,15 +1,14 @@
-import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, MapPin, Route } from 'lucide-react';
+import { FallbackImage, LOCAL_FALLBACK_COVER_URL } from '@/components/ui/FallbackImage';
 import type { ItineraryTemplate } from '../types/template.types';
 import { activityCount, templateBudget } from '../utils/templatePresentation';
 
-const LOCAL_FALLBACK_COVER = '/images/dest-sapa-800.jpg';
 const TEMPLATE_COVER_POOL = [
   'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop&q=80',
   'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop&q=80',
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop&q=80',
-  LOCAL_FALLBACK_COVER,
+  LOCAL_FALLBACK_COVER_URL,
 ];
 
 const HOME_TAG_STYLE = 'bg-surface text-ink-secondary border border-border-subtle';
@@ -42,22 +41,17 @@ export function TemplateCard({
 }) {
   const location = useLocation();
   const from = location.pathname === '/templates' ? `${location.pathname}${location.search}` : '/templates';
-  const [coverSrc, setCoverSrc] = useState(() => resolveTemplateCover(template.destination, index));
+  const coverSrc = resolveTemplateCover(template.destination, index);
 
   if (variant === 'compact') {
     return (
       <article className="group relative flex w-full flex-col text-left">
         <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-secondary-soft">
-          <img
+          <FallbackImage
             src={coverSrc}
             alt=""
-            onError={() => {
-              if (coverSrc !== LOCAL_FALLBACK_COVER) {
-                setCoverSrc(LOCAL_FALLBACK_COVER);
-              }
-            }}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </div>
 
@@ -92,16 +86,11 @@ export function TemplateCard({
     return (
       <article className="group relative flex flex-col sm:flex-row gap-4 rounded-2xl border border-border-subtle bg-card p-3.5 shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
         <div className="h-40 sm:h-28 w-full sm:w-36 shrink-0 overflow-hidden rounded-xl bg-secondary-soft">
-          <img
+          <FallbackImage
             src={coverSrc}
             alt=""
-            onError={() => {
-              if (coverSrc !== LOCAL_FALLBACK_COVER) {
-                setCoverSrc(LOCAL_FALLBACK_COVER);
-              }
-            }}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="h-full w-full"
           />
         </div>
 

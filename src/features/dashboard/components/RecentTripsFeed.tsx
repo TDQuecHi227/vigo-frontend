@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { differenceInCalendarDays, format, parseISO } from 'date-fns';
-import { vi } from 'date-fns/locale';
 import { MoreVertical, Plus, Search, Trash2, UserPlus, X } from 'lucide-react';
 import { useTrips, useDeleteTrip, useTripMembers } from '@/features/trip/hooks/useTrips';
 import { useAuthStore } from '@/features/auth/stores/authStore';
@@ -12,29 +10,14 @@ import { TripMembersModal } from '@/features/trip/components/TripMembersModal';
 import type { TripResponse } from '@/features/trip/types/trip.types';
 import { AvatarGroup } from '@/components/ui/AvatarGroup';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
-import { formatVND } from '@/utils/formatters';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { FallbackImage } from '@/components/ui/FallbackImage';
+import { formatVND, getTripDateBadges } from '@/utils/formatters';
 
 export interface RecentTripsFeedProps {
   searchQuery?: string;
   onClearSearch?: () => void;
-}
-
-const DEFAULT_TRIP_COVER =
-  'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop&q=80';
-const LOCAL_FALLBACK_COVER = '/images/dest-sapa-800.jpg';
-
-function getTripDateBadges(startStr: string, endStr: string) {
-  try {
-    const start = parseISO(startStr);
-    const dayNum = format(start, 'dd', { locale: vi });
-    const monthLabel = `Th${format(start, 'M', { locale: vi })}`;
-    const end = endStr ? parseISO(endStr) : start;
-    const totalDays = Math.max(1, differenceInCalendarDays(end, start) + 1);
-    return { dayNum, monthLabel, totalDays };
-  } catch {
-    return { dayNum: '--', monthLabel: 'Ngày', totalDays: 1 };
-  }
 }
 
 function DashboardTripCard({
@@ -51,7 +34,6 @@ function DashboardTripCard({
   onDeleteRequest: (trip: TripResponse) => void;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [coverSrc, setCoverSrc] = useState(trip.coverUrl || DEFAULT_TRIP_COVER);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -109,16 +91,11 @@ function DashboardTripCard({
       {/* Top Row: Thumbnail + Date Pill + 3-Dot Menu */}
       <div className="flex items-start justify-between gap-2">
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-secondary-soft border border-border-subtle">
-          <img
-            src={coverSrc}
+          <FallbackImage
+            src={trip.coverUrl}
             alt=""
-            onError={() => {
-              if (coverSrc !== LOCAL_FALLBACK_COVER) {
-                setCoverSrc(LOCAL_FALLBACK_COVER);
-              }
-            }}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="h-full w-full"
           />
         </div>
 
@@ -355,14 +332,10 @@ export function RecentTripsFeed({
 
       {/* Error State */}
       {isError && (
-        <div className="rounded-2xl border border-error/30 bg-error-bg px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="text-sm font-semibold text-error">
-            Không thể tải danh sách chuyến đi.
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
-            Thử lại
-          </Button>
-        </div>
+        <ErrorAlert
+          message="Không thể tải danh sách chuyến đi."
+          onRetry={() => void refetch()}
+        />
       )}
 
       {/* Compact Empty State */}
@@ -449,43 +422,24 @@ export function RecentTripsFeed({
       )}
 
       {/* In-App Delete Confirmation Modal */}
-      <Modal
+      <ConfirmModal
         isOpen={Boolean(deletingTrip)}
-        onClose={() => {
-          if (!isDeleting) setDeletingTrip(null);
-        }}
+        onClose={() => setDeletingTrip(null)}
+        isLoading={isDeleting}
+        confirmLabel="Xóa chuyến đi"
         title="Xóa chuyến đi?"
         description={
           deletingTrip
             ? `Chuyến đi "${deletingTrip.name}" cùng toàn bộ lịch trình, bình chọn, bình luận, chi phí và album ảnh thuộc chuyến sẽ bị xóa vĩnh viễn và không thể khôi phục.`
             : undefined
         }
-        maxWidth="sm"
-      >
-        <div className="flex items-center justify-end gap-2.5 pt-2">
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() => setDeletingTrip(null)}
-            disabled={isDeleting}
-          >
-            Hủy
-          </Button>
-          <Button
-            variant="danger"
-            size="md"
-            isLoading={isDeleting}
-            onClick={() => {
-              if (!deletingTrip) return;
-              deleteTrip(deletingTrip.id, {
-                onSuccess: () => setDeletingTrip(null),
-              });
-            }}
-          >
-            Xóa chuyến đi
-          </Button>
-        </div>
-      </Modal>
+        onConfirm={() => {
+          if (!deletingTrip) return;
+          deleteTrip(deletingTrip.id, {
+            onSuccess: () => setDeletingTrip(null),
+          });
+        }}
+      />
 
       {/* Share / Invite Members Modal */}
       {sharingTrip && (

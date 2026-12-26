@@ -1,33 +1,16 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { useTripBalances } from '@/features/finance/hooks/useFinance';
 import { useTripMembers } from '@/features/trip/hooks/useTrips';
 import type { TripResponse } from '@/features/trip/types/trip.types';
 import { AvatarGroup } from '@/components/ui/AvatarGroup';
-import { formatVND } from '@/utils/formatters';
-
-const DEFAULT_TRIP_COVER =
-  'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop&q=80';
-const LOCAL_FALLBACK_COVER = '/images/dest-sapa-800.jpg';
-
-function getDurationDays(startStr?: string, endStr?: string): number {
-  if (!startStr) return 1;
-  try {
-    const start = parseISO(startStr);
-    const end = endStr ? parseISO(endStr) : start;
-    return Math.max(1, differenceInCalendarDays(end, start) + 1);
-  } catch {
-    return 1;
-  }
-}
+import { FallbackImage } from '@/components/ui/FallbackImage';
+import { formatVND, getTripDurationDays } from '@/utils/formatters';
 
 export interface ActiveTripFinanceCardProps {
   trip: TripResponse | null;
 }
 
 export function ActiveTripFinanceCard({ trip }: ActiveTripFinanceCardProps) {
-  const [coverSrc, setCoverSrc] = useState(trip?.coverUrl || DEFAULT_TRIP_COVER);
   const tripId = trip?.id ?? '';
 
   const { data: membersData } = useTripMembers(tripId);
@@ -55,7 +38,7 @@ export function ActiveTripFinanceCard({ trip }: ActiveTripFinanceCardProps) {
     name: m.displayName || m.email || 'Thành viên',
     src: m.avatarUrl,
   }));
-  const totalDays = getDurationDays(trip.startDate, trip.endDate);
+  const totalDays = getTripDurationDays(trip.startDate, trip.endDate);
   const totalSpent = balances?.totalSpent ?? 0;
   const myNet = balances?.myNetBalance ?? 0;
 
@@ -98,16 +81,11 @@ export function ActiveTripFinanceCard({ trip }: ActiveTripFinanceCardProps) {
       </div>
 
       <div className="h-32 w-full overflow-hidden rounded-xl border border-border-subtle bg-secondary-soft">
-        <img
-          src={coverSrc}
+        <FallbackImage
+          src={trip.coverUrl}
           alt={trip.destination || trip.name}
-          onError={() => {
-            if (coverSrc !== LOCAL_FALLBACK_COVER) {
-              setCoverSrc(LOCAL_FALLBACK_COVER);
-            }
-          }}
           loading="lazy"
-          className="h-full w-full object-cover"
+          className="h-full w-full"
         />
       </div>
 

@@ -166,14 +166,6 @@ export function useLeaveTrip() {
   });
 }
 
-export function useTripInvitations(tripId: string) {
-  return useQuery({
-    queryKey: TRIP_KEYS.invitations(tripId),
-    queryFn: () => tripApi.getInvitations(tripId),
-    enabled: !!tripId,
-  });
-}
-
 export function useCreateTripInvitation() {
   const queryClient = useQueryClient();
 

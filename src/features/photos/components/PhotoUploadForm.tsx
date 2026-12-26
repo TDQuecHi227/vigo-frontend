@@ -3,9 +3,9 @@ import { isAxiosError } from 'axios';
 import { ImagePlus, Loader2, UploadCloud, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { usePhotoActions } from '../hooks/usePhotos';
-import { MAX_PHOTO_CAPTION, PHOTO_ACCEPT, formatPhotoSize, validatePhotoFile } from '../utils/photoRules';
-import { PhotoError } from './PhotoError';
+import { MAX_PHOTO_CAPTION, PHOTO_ACCEPT, formatPhotoSize, photoErrorMessage, validatePhotoFile } from '../utils/photoRules';
 
 export function PhotoUploadForm({ tripId, itemId, disabled = false, onBusyChange }: { tripId: string; itemId: string; disabled?: boolean; onBusyChange: (busy: boolean) => void }) {
   const id = useId();
@@ -61,7 +61,7 @@ export function PhotoUploadForm({ tripId, itemId, disabled = false, onBusyChange
       <div><label htmlFor={`${id}-caption`} className="text-xs font-semibold text-ink-primary">Chú thích (tùy chọn)</label><textarea id={`${id}-caption`} value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={MAX_PHOTO_CAPTION} rows={2} placeholder="Một kỷ niệm đáng nhớ trong chuyến đi…" className="mt-2 block w-full min-w-0 resize-y rounded-xl border border-border-default bg-white p-3 text-sm text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" /><p className="mt-1 text-right text-[11px] text-ink-secondary">{caption.length}/{MAX_PHOTO_CAPTION}</p></div>
     </fieldset>
     {error && <p role="alert" className="text-xs leading-5 text-error">{error}</p>}
-    {upload.isError && <PhotoError error={upload.error} />}
+    {upload.isError && <ErrorAlert message={photoErrorMessage(upload.error)} />}
     {upload.isError && isAxiosError(upload.error) && !upload.error.response && <p className="text-xs leading-6 text-ink-secondary">Yêu cầu có thể đã tới máy chủ. Dùng “Làm mới album” để kiểm tra ảnh trước khi tải lại, tránh tạo bản trùng.</p>}
     {upload.isPending && <div role="status" aria-live="polite" className="space-y-2"><p className="flex items-center gap-2 text-xs text-ink-primary"><Loader2 size={14} className="animate-spin" />{progress === 100 ? 'Đã gửi dữ liệu, đang lưu ảnh…' : progress == null ? 'Đang gửi ảnh…' : `Đang gửi ảnh ${progress}%`}</p><progress aria-label="Tiến trình gửi ảnh" max={100} value={progress ?? undefined} className="h-2 w-full accent-primary" /></div>}
     <Button type="submit" size="sm" variant="cta" className="min-h-11" disabled={!selection || !decoded || disabled} isLoading={upload.isPending} leftIcon={<ImagePlus size={16} />}>Tải ảnh lên</Button>

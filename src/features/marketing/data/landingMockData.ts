@@ -4,18 +4,6 @@
  * Sản phẩm đang ở giai đoạn đầu: chỉ mô tả giá trị sản phẩm thực tế, không hiển thị số liệu hay đánh giá giả.
  */
 
-export interface WorkflowStep {
-  step: string;
-  title: string;
-  description: string;
-}
-
-export interface BeforeAfterItem {
-  topic: string;
-  before: string;
-  after: string;
-}
-
 export interface SampleActivity {
   time: string;
   title: string;
@@ -115,47 +103,6 @@ export const landingFaqs: FaqItem[] = [
     question: 'ViGo có ứng dụng riêng trên điện thoại không?',
     answer:
       'Hiện tại ViGo hoạt động dưới dạng ứng dụng Web, tối ưu cho cả trình duyệt máy tính lẫn điện thoại nên bạn bè chỉ cần mở đường dẫn là dùng được ngay mà không phải tải app.',
-  },
-];
-
-export const groupWorkflowSteps: WorkflowStep[] = [
-  {
-    step: 'Bước 1',
-    title: 'Mở chuyến mới và gửi link rủ bạn',
-    description: 'Đặt tên chuyến đi, chọn ngày khởi hành rồi gửi link vào nhóm chat để mọi người cùng vào chung một trang.',
-  },
-  {
-    step: 'Bước 2',
-    title: 'Gom chỗ muốn đi và bỏ phiếu chốt lịch',
-    description: 'Ai thấy quán ngon hay góc chụp đẹp cứ thêm vào danh sách, cả nhóm bỏ phiếu trực tiếp để chọn nơi ưng nhất.',
-  },
-  {
-    step: 'Bước 3',
-    title: 'Đi theo lộ trình và ghi sổ chi tiêu chung',
-    description: 'Mở bản đồ xem thứ tự điểm dừng từng ngày, chi tới đâu ghi tới đó để cuối chuyến chia đều nhẹ nhàng.',
-  },
-];
-
-export const beforeAfterComparisons: BeforeAfterItem[] = [
-  {
-    topic: 'Lưu chỗ ăn chơi',
-    before: 'Gửi link quán ngon vào nhóm chat, hôm sau kéo lại tìm mỏi mắt không thấy.',
-    after: 'Lưu thẳng vào danh sách chung theo chuyến đi, ai mở ra cũng thấy ngay.',
-  },
-  {
-    topic: 'Chốt lịch từng ngày',
-    before: 'Mở file Excel rời rạc, người sửa bản này người xem bản kia dễ bị lệch.',
-    after: 'Cả nhóm cùng xếp lịch trên một trang, thay đổi xong là ai cũng thấy.',
-  },
-  {
-    topic: 'Sắp xếp đường đi',
-    before: 'Tự dò từng điểm trên nhiều tab bản đồ nên dễ chạy vòng vèo mất sức.',
-    after: 'Xem thứ tự các điểm theo từng ngày trên bản đồ để đi thuận đường nhất.',
-  },
-  {
-    topic: 'Chia tiền cuối chuyến',
-    before: 'Ghi chú tay lộn xộn, về nhà phải ngồi cộng trừ từng khoản khá ngại.',
-    after: 'Ghi nhanh vào sổ chung, hệ thống tự tính xem ai gửi lại cho ai bao nhiêu.',
   },
 ];
 

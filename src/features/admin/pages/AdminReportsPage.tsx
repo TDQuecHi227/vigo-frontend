@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
   ExternalLink,
   Flag,
   Lock,
-  RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Modal } from '@/components/ui/Modal';
+import { PaginationBar } from '@/components/ui/PaginationBar';
 import { formatDate } from '@/utils/formatters';
 import { getAdminErrorMessage } from '../api/adminApi';
 import { useAdminReports, useUpdateAdminReportStatus } from '../hooks/useAdmin';
@@ -318,27 +316,12 @@ export default function AdminReportsPage() {
           ))}
         </div>
       ) : reportsQuery.isError ? (
-        <div className="rounded-2xl border border-error/30 bg-error-bg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-error shrink-0 mt-0.5" />
-            <div>
-              <h2 className="text-sm font-bold text-ink-primary">
-                Không thể tải danh sách báo cáo
-              </h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                {getAdminErrorMessage(reportsQuery.error)}
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void reportsQuery.refetch()}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-          >
-            Thử lại
-          </Button>
-        </div>
+        <ErrorAlert
+          title="Không thể tải danh sách báo cáo"
+          message={getAdminErrorMessage(reportsQuery.error)}
+          onRetry={() => void reportsQuery.refetch()}
+          retrying={reportsQuery.isFetching}
+        />
       ) : reports.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-card p-10 text-center space-y-2">
           <Flag className="h-8 w-8 text-ink-secondary mx-auto" />
@@ -442,34 +425,19 @@ export default function AdminReportsPage() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-card px-4 py-3 text-xs text-ink-secondary">
-            <span>
-              Tổng cộng <strong className="text-ink-primary">{totalElements}</strong> báo cáo
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page <= 0}
-                onClick={() => goToPage(page - 1)}
-                leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-              >
-                Trang trước
-              </Button>
-              <span className="px-2 font-semibold text-ink-primary tabular-nums">
-                Trang {totalPages > 0 ? page + 1 : 1} / {Math.max(1, totalPages)}
+          <PaginationBar
+            ariaLabel="Phân trang báo cáo"
+            variant="card"
+            page={page}
+            totalPages={totalPages}
+            disabled={reportsQuery.isFetching}
+            onPageChange={goToPage}
+            summary={
+              <span>
+                Tổng cộng <strong className="text-ink-primary">{totalElements}</strong> báo cáo
               </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page + 1 >= totalPages}
-                onClick={() => goToPage(page + 1)}
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-              >
-                Trang sau
-              </Button>
-            </div>
-          </div>
+            }
+          />
         </div>
       )}
 

@@ -1,10 +1,10 @@
-import { AlertCircle, Route } from 'lucide-react';
+import { Route } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/Button';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { templateErrorMessage } from '../utils/templatePresentation';
 
 export function TemplateError({ error, retry }: { error: unknown; retry?: () => void }) {
-  return <div role="alert" className="space-y-3 rounded-2xl border border-error/30 bg-error-bg p-5 text-sm text-ink-primary"><p className="flex items-start gap-2 leading-6"><AlertCircle size={18} className="mt-1 shrink-0 text-error" />{templateErrorMessage(error)}</p>{retry && <Button size="sm" variant="secondary" onClick={retry}>Thử lại</Button>}</div>;
+  return <ErrorAlert message={templateErrorMessage(error)} onRetry={retry} />;
 }
 export function TemplateLoading({ layout = 'grid' }: { layout?: 'grid' | 'list' }) {
   if (layout === 'list') {

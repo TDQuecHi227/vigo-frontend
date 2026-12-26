@@ -60,12 +60,16 @@ export function useRegister() {
   });
 }
 
-export function useLogout() {
+export function useLogoutAction() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const clearAuth = useAuthStore((state) => state.clearAuth);
-  return useMutation({
-    mutationFn: () => authApi.logout(),
-    onSuccess: () => { clearAuth(); queryClient.clear(); navigate('/login', { replace: true }); },
-  });
+  const logout = useAuthStore((state) => state.logout);
+
+  return (redirectTo = '/') => {
+    void authApi.logout().catch(() => undefined);
+    logout();
+    queryClient.clear();
+    toast.success('Đã đăng xuất thành công!');
+    navigate(redirectTo);
+  };
 }

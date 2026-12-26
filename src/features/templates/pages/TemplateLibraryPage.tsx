@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { PaginationBar } from '@/components/ui/PaginationBar';
 import { TemplateFilters } from '../components/TemplateFilters';
 import { TemplateCard } from '../components/TemplateCard';
 import { TemplateEmpty, TemplateError, TemplateLoading } from '../components/TemplateStates';
@@ -29,7 +29,7 @@ export default function TemplateLibraryPage() {
         {error ? <div className="space-y-3"><TemplateError error={new Error(error)} /><Button variant="secondary" onClick={() => setParams({})}>Đặt lại bộ lọc</Button></div>
           : query.isPending ? <TemplateLoading />
             : query.isError ? <TemplateError error={query.error} retry={() => void query.refetch()} />
-              : query.data.content.length ? <><div className="grid gap-4 sm:grid-cols-2">{query.data.content.map((template) => <TemplateCard key={template.id} template={template} />)}</div><nav aria-label="Phân trang lịch trình" className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-5"><Button size="sm" variant="secondary" disabled={request.page === 0} leftIcon={<ArrowLeft size={14} />} onClick={() => page(request.page - 1)}>Trang trước</Button><span className="text-xs text-ink-secondary">Trang {request.page + 1} / {query.data.page.totalPages}</span><Button size="sm" variant="secondary" disabled={request.page + 1 >= query.data.page.totalPages} rightIcon={<ArrowRight size={14} />} onClick={() => page(request.page + 1)}>Trang sau</Button></nav></>
+              : query.data.content.length ? <><div className="grid gap-4 sm:grid-cols-2">{query.data.content.map((template) => <TemplateCard key={template.id} template={template} />)}</div><PaginationBar ariaLabel="Phân trang lịch trình" variant="divider" page={request.page} totalPages={query.data.page.totalPages} disabled={query.isFetching} onPageChange={page} /></>
                 : <TemplateEmpty action={<Button variant="secondary" onClick={() => setParams({})}>Xem tất cả mẫu</Button>}>{request.page > 0 ? 'Trang này không còn kết quả. Quay lại danh sách để xem các lịch trình đang được xuất bản.' : 'Thử đổi điểm đến hoặc nới khoảng số ngày, ngân sách. Các mẫu mới sẽ xuất hiện sau khi được xuất bản.'}</TemplateEmpty>}
       </section>
     </div>

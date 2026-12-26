@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { differenceInCalendarDays, endOfDay, parseISO, startOfDay } from 'date-fns';
+import { Link, NavLink } from 'react-router-dom';
+import { endOfDay, parseISO, startOfDay } from 'date-fns';
 import {
   Bell,
   BookOpen,
@@ -13,28 +13,20 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { Avatar } from '@/components/ui/Avatar';
 import { useAuthStore } from '@/features/auth/stores/authStore';
-import { authApi } from '@/features/auth/api/authApi';
+import { useLogoutAction } from '@/features/auth/hooks/useAuth';
 import { isSystemAdmin } from '@/features/auth/types/auth.types';
 import { useUnreadNotifications } from '@/features/notifications/hooks/useNotifications';
 import { unreadBadge } from '@/features/notifications/utils/notificationPresentation';
 import type { TripResponse } from '@/features/trip/types/trip.types';
-import { formatDate } from '@/utils/formatters';
+import { formatDate, getTripDurationDays } from '@/utils/formatters';
 
 const SIDEBAR_COLLAPSED_KEY = 'vigo_dashboard_sidebar_collapsed';
 
 function formatShortDaysCount(startStr?: string, endStr?: string): string {
   if (!startStr) return 'Chuyến đi';
-  try {
-    const start = parseISO(startStr);
-    const end = endStr ? parseISO(endStr) : start;
-    const days = Math.max(1, differenceInCalendarDays(end, start) + 1);
-    return `${days} ngày`;
-  } catch {
-    return 'Chuyến đi';
-  }
+  return `${getTripDurationDays(startStr, endStr)} ngày`;
 }
 
 export interface DashboardSidebarProps {
@@ -53,8 +45,8 @@ export function DashboardSidebar({
   isMobileOpen,
   onCloseMobile,
 }: DashboardSidebarProps) {
-  const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
+  const performLogout = useLogoutAction();
   const unread = useUnreadNotifications();
 
   const [nowTs] = useState(() => Date.now());
@@ -128,10 +120,7 @@ export function DashboardSidebar({
 
   const handleLogout = () => {
     onCloseMobile();
-    void authApi.logout().catch(() => undefined);
-    logout();
-    toast.success('Đã đăng xuất thành công!');
-    navigate('/');
+    performLogout();
   };
 
   return (
