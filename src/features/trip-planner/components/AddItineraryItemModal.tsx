@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { TimeSelectPopover } from '@/components/ui/TimeSelectPopover';
 import { MapPin } from 'lucide-react';
 import type { CreateItineraryItemRequest } from '../types/planner.types';
 import {
@@ -25,7 +26,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
   onClose,
   onSubmit,
   dayLabel,
-  defaultTime = { start: '09:00', end: '11:00' },
+  defaultTime = { start: '', end: '' },
   initialTitle = '',
   isLoading = false,
 }) => {
@@ -33,20 +34,28 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
   const [category, setCategory] = useState('');
   const [startTime, setStartTime] = useState(defaultTime.start);
   const [endTime, setEndTime] = useState(defaultTime.end);
+  const [triedSaveWithoutStart, setTriedSaveWithoutStart] = useState(false);
   const [note, setNote] = useState('');
   const [flexible, setFlexible] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!startTime) {
+      setTriedSaveWithoutStart(true);
+      return;
+    }
     if (!title.trim()) {
       setError('Vui lòng nhập tên địa điểm hoặc hoạt động');
       return;
     }
-    if (!startTime || !endTime) {
-      setError('Vui lòng chọn khung giờ hợp lệ');
-      return;
-    }
+    const resolvedEndTime = (() => {
+      if (endTime) return endTime;
+      const [hStr, mStr] = startTime.split(':');
+      const total = (Number(hStr) || 9) * 60 + (Number(mStr) || 0) + 90;
+      if (total >= 24 * 60) return '23:30';
+      return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+    })();
     setError('');
 
     const catItem = category ? getCategoryById(category) : undefined;
@@ -63,7 +72,7 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
       {
         title: title.trim(),
         startTime,
-        endTime,
+        endTime: resolvedEndTime,
         note: finalNote,
         flexible,
         category: resolveActivityCategoryId(category),
@@ -118,36 +127,21 @@ export const AddItineraryItemModal: React.FC<AddItineraryItemModalProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Giờ bắt đầu
-            </label>
-            <div className="relative">
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Giờ kết thúc
-            </label>
-            <div className="relative">
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-              />
-            </div>
-          </div>
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-slate-700">
+            Khung giờ hoạt động <span className="text-red-500">*</span>
+          </label>
+          <TimeSelectPopover
+            mode="popover"
+            startTime={startTime}
+            endTime={endTime}
+            onChangeStart={(val) => {
+              setStartTime(val);
+              if (val) setTriedSaveWithoutStart(false);
+            }}
+            onChangeEnd={setEndTime}
+            forceShowStartError={triedSaveWithoutStart}
+          />
         </div>
 
         <div>
