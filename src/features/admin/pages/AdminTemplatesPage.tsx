@@ -1,16 +1,12 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
   ExternalLink,
   EyeOff,
   Globe,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   Trash2,
   X,
@@ -18,7 +14,9 @@ import {
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { PaginationBar } from '@/components/ui/PaginationBar';
 import { formatDate, formatVND } from '@/utils/formatters';
 import { getAdminErrorMessage } from '../api/adminApi';
 import { AdminTemplateFormModal } from '../components/AdminTemplateFormModal';
@@ -231,27 +229,12 @@ export default function AdminTemplatesPage() {
           ))}
         </div>
       ) : templatesQuery.isError ? (
-        <div className="rounded-2xl border border-error/30 bg-error-bg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-error shrink-0 mt-0.5" />
-            <div>
-              <h2 className="text-sm font-bold text-ink-primary">
-                Không thể tải danh sách lịch trình mẫu
-              </h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                {getAdminErrorMessage(templatesQuery.error)}
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void templatesQuery.refetch()}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-          >
-            Thử lại
-          </Button>
-        </div>
+        <ErrorAlert
+          title="Không thể tải danh sách lịch trình mẫu"
+          message={getAdminErrorMessage(templatesQuery.error)}
+          onRetry={() => void templatesQuery.refetch()}
+          retrying={templatesQuery.isFetching}
+        />
       ) : filteredTemplates.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-card p-10 text-center space-y-2">
           <BookOpen className="h-8 w-8 text-ink-secondary mx-auto" />
@@ -376,34 +359,19 @@ export default function AdminTemplatesPage() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-card px-4 py-3 text-xs text-ink-secondary">
-            <span>
-              Tổng cộng <strong className="text-ink-primary">{totalElements}</strong> lịch trình mẫu
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page <= 0}
-                onClick={() => goToPage(page - 1)}
-                leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-              >
-                Trang trước
-              </Button>
-              <span className="px-2 font-semibold text-ink-primary tabular-nums">
-                Trang {totalPages > 0 ? page + 1 : 1} / {Math.max(1, totalPages)}
+          <PaginationBar
+            ariaLabel="Phân trang lịch trình mẫu"
+            variant="card"
+            page={page}
+            totalPages={totalPages}
+            disabled={templatesQuery.isFetching}
+            onPageChange={goToPage}
+            summary={
+              <span>
+                Tổng cộng <strong className="text-ink-primary">{totalElements}</strong> lịch trình mẫu
               </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page + 1 >= totalPages}
-                onClick={() => goToPage(page + 1)}
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-              >
-                Trang sau
-              </Button>
-            </div>
-          </div>
+            }
+          />
         </div>
       )}
 
@@ -413,36 +381,19 @@ export default function AdminTemplatesPage() {
         onClose={() => setFormModalState({ open: false, templateId: null })}
       />
 
-      <Modal
+      <ConfirmModal
         isOpen={Boolean(deletingTemplate)}
-        onClose={() => {
-          if (!deleteMutation.isPending) setDeletingTemplate(null);
-        }}
+        onClose={() => setDeletingTemplate(null)}
+        onConfirm={handleConfirmDelete}
+        isLoading={deleteMutation.isPending}
+        confirmLabel="Xóa mẫu"
         title="Xóa lịch trình mẫu?"
         description={
           deletingTemplate
             ? `Lịch trình mẫu "${deletingTemplate.name}" sẽ bị xóa vĩnh viễn khỏi hệ thống và thư viện công khai (các chuyến đi đã sao chép trước đó không bị ảnh hưởng).`
             : undefined
         }
-        maxWidth="sm"
-      >
-        <div className="flex items-center justify-end gap-2.5 pt-2">
-          <Button
-            variant="secondary"
-            disabled={deleteMutation.isPending}
-            onClick={() => setDeletingTemplate(null)}
-          >
-            Hủy
-          </Button>
-          <Button
-            variant="danger"
-            isLoading={deleteMutation.isPending}
-            onClick={handleConfirmDelete}
-          >
-            Xóa mẫu
-          </Button>
-        </div>
-      </Modal>
+      />
     </section>
   );
 }

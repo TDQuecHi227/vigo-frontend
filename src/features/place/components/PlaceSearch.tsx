@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { Compass, Loader2, MapPin, Search, X } from 'lucide-react';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import type { PlaceCategory, PlaceSearchResult, ResolvedPlaceResponse } from '../types/place.types';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
-import { PlaceRequestError } from './PlaceRequestError';
+import { placeErrorMessage } from '../utils/placePresentation';
 
 const categories: Array<{ id: PlaceCategory; label: string }> = [
   { id: 'FOOD', label: 'Ăn uống' }, { id: 'SIGHTSEEING', label: 'Tham quan' },
@@ -143,7 +144,12 @@ export function PlaceSearch({ destination = '', latitude, longitude, category, f
             </p>
           ) : search.isError && canSearch ? (
             <div className="p-3">
-              <PlaceRequestError error={search.error} retry={() => void search.refetch()} />
+              <ErrorAlert
+                variant="compact"
+                message={placeErrorMessage(search.error)}
+                onRetry={() => void search.refetch()}
+                retrying={search.isFetching}
+              />
             </div>
           ) : !canSearch ? (
             <div className="px-4 py-6 text-center text-xs leading-6 text-slate-500">

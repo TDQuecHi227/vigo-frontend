@@ -1,11 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
   Lock,
-  RefreshCw,
   Search,
   Shield,
   Unlock,
@@ -15,7 +11,9 @@ import {
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { PaginationBar } from '@/components/ui/PaginationBar';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { formatDate } from '@/utils/formatters';
 import { getAdminErrorMessage } from '../api/adminApi';
@@ -196,27 +194,12 @@ export default function AdminUsersPage() {
           ))}
         </div>
       ) : usersQuery.isError ? (
-        <div className="rounded-2xl border border-error/30 bg-error-bg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-error shrink-0 mt-0.5" />
-            <div>
-              <h2 className="text-sm font-bold text-ink-primary">
-                Không thể tải danh sách tài khoản
-              </h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                {getAdminErrorMessage(usersQuery.error)}
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void usersQuery.refetch()}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-          >
-            Thử lại
-          </Button>
-        </div>
+        <ErrorAlert
+          title="Không thể tải danh sách tài khoản"
+          message={getAdminErrorMessage(usersQuery.error)}
+          onRetry={() => void usersQuery.refetch()}
+          retrying={usersQuery.isFetching}
+        />
       ) : filteredUsers.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-card p-10 text-center space-y-2">
           <Users className="h-8 w-8 text-ink-secondary mx-auto" />
@@ -328,42 +311,29 @@ export default function AdminUsersPage() {
             </table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface/40 px-4 py-3 text-xs text-ink-secondary">
-            <span>
-              Tổng cộng <strong className="text-ink-primary">{totalElements}</strong> tài khoản
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page <= 0}
-                onClick={() => goToPage(page - 1)}
-                leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-              >
-                Trang trước
-              </Button>
-              <span className="px-2 font-semibold text-ink-primary tabular-nums">
-                Trang {totalPages > 0 ? page + 1 : 1} / {Math.max(1, totalPages)}
+          <PaginationBar
+            ariaLabel="Phân trang tài khoản"
+            variant="attached"
+            page={page}
+            totalPages={totalPages}
+            disabled={usersQuery.isFetching}
+            onPageChange={goToPage}
+            summary={
+              <span>
+                Tổng cộng <strong className="text-ink-primary">{totalElements}</strong> tài khoản
               </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page + 1 >= totalPages}
-                onClick={() => goToPage(page + 1)}
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-              >
-                Trang sau
-              </Button>
-            </div>
-          </div>
+            }
+          />
         </div>
       )}
 
-      <Modal
+      <ConfirmModal
         isOpen={Boolean(pendingAction)}
-        onClose={() => {
-          if (!updateStatusMutation.isPending) setPendingAction(null);
-        }}
+        onClose={() => setPendingAction(null)}
+        onConfirm={handleConfirmStatusChange}
+        isLoading={updateStatusMutation.isPending}
+        variant={pendingAction?.nextStatus === 'LOCKED' ? 'danger' : 'primary'}
+        confirmLabel={pendingAction?.nextStatus === 'LOCKED' ? 'Khóa tài khoản' : 'Mở khóa'}
         title={
           pendingAction?.nextStatus === 'LOCKED'
             ? 'Xác nhận khóa tài khoản?'
@@ -376,25 +346,7 @@ export default function AdminUsersPage() {
               ? `Tài khoản "${pendingAction.user.displayName}" (${pendingAction.user.email}) sẽ được khôi phục quyền truy cập.`
               : undefined
         }
-        maxWidth="sm"
-      >
-        <div className="flex items-center justify-end gap-2.5 pt-2">
-          <Button
-            variant="secondary"
-            disabled={updateStatusMutation.isPending}
-            onClick={() => setPendingAction(null)}
-          >
-            Hủy
-          </Button>
-          <Button
-            variant={pendingAction?.nextStatus === 'LOCKED' ? 'danger' : 'primary'}
-            isLoading={updateStatusMutation.isPending}
-            onClick={handleConfirmStatusChange}
-          >
-            {pendingAction?.nextStatus === 'LOCKED' ? 'Khóa tài khoản' : 'Mở khóa'}
-          </Button>
-        </div>
-      </Modal>
+      />
     </section>
   );
 }

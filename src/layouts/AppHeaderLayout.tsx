@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, Link, NavLink } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/stores/authStore';
-import { authApi } from '@/features/auth/api/authApi';
+import { useLogoutAction } from '@/features/auth/hooks/useAuth';
 import { Avatar } from '@/components/ui/Avatar';
 import { AquaLogo } from '@/components/ui/AquaLogo';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import { AppFooter } from './AppFooter';
 import {
   BookOpen,
   LogOut,
@@ -15,15 +16,10 @@ import {
   Menu,
   HelpCircle,
 } from 'lucide-react';
-import { toast } from 'sonner';
-
-export interface AppHeaderLayoutProps {
-  onOpenCreateTrip?: () => void;
-}
 
 export function AppHeaderLayout() {
-  const navigate = useNavigate();
-  const { user, isAuthenticated, logout } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
+  const performLogout = useLogoutAction();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
@@ -224,10 +220,7 @@ export function AppHeaderLayout() {
                             type="button"
                             onClick={() => {
                               setIsDropdownOpen(false);
-                              void authApi.logout().catch(() => undefined);
-                              logout();
-                              toast.success('Đã đăng xuất thành công!');
-                              navigate('/');
+                              performLogout();
                             }}
                             className="w-full flex min-h-10 items-center gap-2 px-3 py-2 text-xs font-semibold text-error hover:bg-error-bg rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
@@ -313,40 +306,7 @@ export function AppHeaderLayout() {
           <Outlet />
         </main>
 
-        {/* Footer */}
-        <footer className="border-t border-border-subtle bg-card py-6 text-xs text-ink-secondary">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-ink-primary">ViGo</span>
-              <span>• Nền tảng lập kế hoạch du lịch cộng tác</span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-              <Link
-                to="/support"
-                className="hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-              >
-                Hỗ trợ
-              </Link>
-              <Link
-                to="/terms"
-                className="hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-              >
-                Điều khoản
-              </Link>
-              <Link
-                to="/privacy"
-                className="hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-              >
-                Bảo mật
-              </Link>
-              <span aria-hidden="true" className="hidden sm:inline text-border-default">
-                |
-              </span>
-              <span>© 2026 ViGo. Bảo lưu mọi quyền.</span>
-            </div>
-          </div>
-        </footer>
+        <AppFooter maxWidthClassName="max-w-7xl" className="py-6" />
       </div>
   );
 }

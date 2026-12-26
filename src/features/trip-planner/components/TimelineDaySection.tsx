@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -21,6 +21,7 @@ import {
   Camera,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { TimeSelectPopover } from '@/components/ui/TimeSelectPopover';
 import type { ResolvedPlaceResponse } from '@/features/place/types/place.types';
 import type {
   FoodSuggestionItem,
@@ -91,18 +92,6 @@ interface TimelineDaySectionProps {
   ) => void;
   onInspectFoodSuggestion?: (payload: InspectedFoodSuggestion) => void;
 }
-
-// Hours and Minutes for flexible time selection
-const HOURS = Array.from({ length: 25 }, (_, i) => String(i).padStart(2, '0')); // 00 to 24
-const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')); // 00 to 59
-const QUICK_MINUTES = ['00', '15', '30', '45'];
-
-const parseTimeParts = (timeStr: string) => {
-  const parts = (timeStr || '08:00').split(':');
-  const h = String(Math.min(24, Math.max(0, parseInt(parts[0], 10) || 0))).padStart(2, '0');
-  const m = String(Math.min(59, Math.max(0, parseInt(parts[1] || '0', 10) || 0))).padStart(2, '0');
-  return { hour: h, minute: h === '24' ? '00' : m };
-};
 
 const normalizeTime = (val: string): string => {
   if (!val) return '08:00';
@@ -302,99 +291,50 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
     setIsCategoryModalOpen(true);
   };
 
-  const [tempStart, setTempStart] = useState('08:00');
-  const [tempEnd, setTempEnd] = useState('09:30');
-  const [isStartDropdownOpen, setIsStartDropdownOpen] = useState(false);
-  const [isEndDropdownOpen, setIsEndDropdownOpen] = useState(false);
-  const startDropdownRef = useRef<HTMLDivElement>(null);
-  const endDropdownRef = useRef<HTMLDivElement>(null);
-  const startHourListRef = useRef<HTMLDivElement>(null);
-  const startMinuteListRef = useRef<HTMLDivElement>(null);
-  const endHourListRef = useRef<HTMLDivElement>(null);
-  const endMinuteListRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleDropdownClickOutside = (e: MouseEvent) => {
-      if (startDropdownRef.current && !startDropdownRef.current.contains(e.target as Node)) {
-        setIsStartDropdownOpen(false);
-      }
-      if (endDropdownRef.current && !endDropdownRef.current.contains(e.target as Node)) {
-        setIsEndDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleDropdownClickOutside);
-    return () => document.removeEventListener('mousedown', handleDropdownClickOutside);
-  }, []);
-
-  // Auto-scroll dropdown to selected hour and minute when opened
-  useEffect(() => {
-    if (isStartDropdownOpen) {
-      const timer = setTimeout(() => {
-        if (startHourListRef.current) {
-          const activeH = startHourListRef.current.querySelector<HTMLButtonElement>('[data-selected="true"]');
-          if (activeH) activeH.scrollIntoView({ block: 'nearest' });
-        }
-        if (startMinuteListRef.current) {
-          const activeM = startMinuteListRef.current.querySelector<HTMLButtonElement>('[data-selected="true"]');
-          if (activeM) activeM.scrollIntoView({ block: 'nearest' });
-        }
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [isStartDropdownOpen]);
-
-  useEffect(() => {
-    if (isEndDropdownOpen) {
-      const timer = setTimeout(() => {
-        if (endHourListRef.current) {
-          const activeH = endHourListRef.current.querySelector<HTMLButtonElement>('[data-selected="true"]');
-          if (activeH) activeH.scrollIntoView({ block: 'nearest' });
-        }
-        if (endMinuteListRef.current) {
-          const activeM = endMinuteListRef.current.querySelector<HTMLButtonElement>('[data-selected="true"]');
-          if (activeM) activeM.scrollIntoView({ block: 'nearest' });
-        }
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [isEndDropdownOpen]);
+  const [tempStart, setTempStart] = useState('');
+  const [tempEnd, setTempEnd] = useState('');
+  const [hasCustomQuickTime, setHasCustomQuickTime] = useState(false);
+  const [triedSaveWithoutStart, setTriedSaveWithoutStart] = useState(false);
+  const [timeModalSession, setTimeModalSession] = useState(0);
 
   const handleOpenTimeModal = () => {
-    setTempStart(formatTo24h(quickStart) || '08:00');
-    setTempEnd(formatTo24h(quickEnd) || '09:30');
-    setIsStartDropdownOpen(false);
-    setIsEndDropdownOpen(false);
+    if (hasCustomQuickTime) {
+      setTempStart(formatTo24h(quickStart));
+      setTempEnd(formatTo24h(quickEnd));
+    } else {
+      setTempStart('');
+      setTempEnd('');
+    }
+    setTriedSaveWithoutStart(false);
+    setTimeModalSession((prev) => prev + 1);
     setIsTimeModalOpen(true);
   };
 
   const handleSaveTime = () => {
-    setQuickStart(normalizeTime(tempStart));
-    setQuickEnd(normalizeTime(tempEnd));
+    if (!tempStart) {
+      setTriedSaveWithoutStart(true);
+      return;
+    }
+    const normalizedStart = normalizeTime(tempStart);
+    const normalizedEnd = tempEnd
+      ? normalizeTime(tempEnd)
+      : calculateDefaultEndTime(normalizedStart);
+    setQuickStart(normalizedStart);
+    setQuickEnd(normalizedEnd);
+    setHasCustomQuickTime(true);
+    setTriedSaveWithoutStart(false);
     setIsTimeModalOpen(false);
   };
 
-  const handleSelectStartHour = (hour: string) => {
-    const { minute } = parseTimeParts(tempStart);
-    const newMinute = hour === '24' ? '00' : minute;
-    setTempStart(`${hour}:${newMinute}`);
-  };
-
-  const handleSelectStartMinute = (minute: string) => {
-    let { hour } = parseTimeParts(tempStart);
-    if (hour === '24') hour = '23';
-    setTempStart(`${hour}:${minute}`);
-  };
-
-  const handleSelectEndHour = (hour: string) => {
-    const { minute } = parseTimeParts(tempEnd);
-    const newMinute = hour === '24' ? '00' : minute;
-    setTempEnd(`${hour}:${newMinute}`);
-  };
-
-  const handleSelectEndMinute = (minute: string) => {
-    let { hour } = parseTimeParts(tempEnd);
-    if (hour === '24') hour = '23';
-    setTempEnd(`${hour}:${minute}`);
+  const handleClearModalTime = () => {
+    if (tempStart || tempEnd || triedSaveWithoutStart) {
+      setTempStart('');
+      setTempEnd('');
+      setTriedSaveWithoutStart(false);
+      setTimeModalSession((prev) => prev + 1);
+      return;
+    }
+    setIsTimeModalOpen(false);
   };
 
   // Format 12h or raw string into 24h format HH:mm (e.g. 1PM -> 13:00)
@@ -421,6 +361,7 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
     let active = true;
     void Promise.resolve().then(() => {
       if (!active) return;
+      setHasCustomQuickTime(false);
       if (lastItemEndTime) {
         setQuickStart(lastItemEndTime);
         setQuickEnd(calculateDefaultEndTime(lastItemEndTime));
@@ -1191,227 +1132,44 @@ export const TimelineDaySection: React.FC<TimelineDaySectionProps> = ({
               </div>
             )}
 
-            {/* 1. Modal Chỉnh Sửa Thời Gian (Dropdown chọn giờ 01:00 đến 24:00) */}
+            {/* 1. Modal Chỉnh Sửa Thời Gian (Wanderlog 30-phút) */}
             <Modal
               isOpen={isTimeModalOpen}
               onClose={() => setIsTimeModalOpen(false)}
               maxWidth="sm"
-              className="p-6 !overflow-visible"
+              className="sm:max-w-[310px] p-5"
               showCloseButton={false}
             >
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3.5">
-                  {/* Giờ bắt đầu dropdown */}
-                  <div className="space-y-1 relative" ref={startDropdownRef}>
-                    <label className="text-xs font-bold text-slate-800">
-                      Giờ bắt đầu <span className="text-red-500">*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsStartDropdownOpen((prev) => !prev);
-                        setIsEndDropdownOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between text-sm font-bold text-slate-800 pl-3.5 pr-2.5 py-2.5 rounded-xl border bg-white transition-colors cursor-pointer select-none ${isStartDropdownOpen
-                        ? 'border-slate-500 ring-2 ring-slate-400/20'
-                        : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      title="Chọn giờ & phút"
-                    >
-                      <span>{tempStart || '08:00'}</span>
-                      <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isStartDropdownOpen ? 'rotate-180' : ''}`} />
-                    </button>
+                <TimeSelectPopover
+                  key={timeModalSession}
+                  mode="inline"
+                  startTime={tempStart}
+                  endTime={tempEnd}
+                  onChangeStart={(val) => {
+                    setTempStart(val);
+                    if (val) setTriedSaveWithoutStart(false);
+                  }}
+                  onChangeEnd={setTempEnd}
+                  allow24End
+                  defaultScrollTime={formatTo24h(quickStart) || '12:00'}
+                  forceShowStartError={triedSaveWithoutStart}
+                />
 
-                    {isStartDropdownOpen && (
-                      <div
-                        onMouseDown={(e) => e.preventDefault()}
-                        className="absolute left-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-2.5 w-[220px] animate-in fade-in duration-100"
-                      >
-                        {/* Quick minutes */}
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Chọn nhanh</span>
-                          <div className="flex gap-1">
-                            {QUICK_MINUTES.map((qm) => (
-                              <button
-                                key={qm}
-                                type="button"
-                                onClick={() => handleSelectStartMinute(qm)}
-                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-colors cursor-pointer ${parseTimeParts(tempStart).minute === qm
-                                  ? 'bg-slate-700 text-white'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
-                                  }`}
-                              >
-                                :{qm}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-1 pb-1 mb-1 text-[11px] font-bold text-slate-400 text-center uppercase tracking-wider">
-                          <div>Giờ</div>
-                          <div>Phút</div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-1">
-                          {/* Hours Column */}
-                          <div ref={startHourListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5">
-                            {HOURS.map((h) => {
-                              const isSelected = parseTimeParts(tempStart).hour === h;
-                              return (
-                                <button
-                                  key={h}
-                                  type="button"
-                                  data-selected={isSelected}
-                                  onClick={() => handleSelectStartHour(h)}
-                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                    ? 'bg-slate-700 text-white font-bold'
-                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                    }`}
-                                >
-                                  {h}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {/* Minutes Column */}
-                          <div ref={startMinuteListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5 border-l border-slate-100 pl-1">
-                            {MINUTES.map((m) => {
-                              const isSelected = parseTimeParts(tempStart).minute === m;
-                              return (
-                                <button
-                                  key={m}
-                                  type="button"
-                                  data-selected={isSelected}
-                                  onClick={() => handleSelectStartMinute(m)}
-                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                    ? 'bg-slate-700 text-white font-bold'
-                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                    }`}
-                                >
-                                  {m}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Giờ kết thúc dropdown */}
-                  <div className="space-y-1 relative" ref={endDropdownRef}>
-                    <label className="text-xs font-bold text-slate-800">
-                      Giờ kết thúc <span className="text-red-500">*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsEndDropdownOpen((prev) => !prev);
-                        setIsStartDropdownOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between text-sm font-bold text-slate-800 pl-3.5 pr-2.5 py-2.5 rounded-xl border bg-white transition-colors cursor-pointer select-none ${isEndDropdownOpen
-                        ? 'border-slate-500 ring-2 ring-slate-400/20'
-                        : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      title="Chọn giờ & phút"
-                    >
-                      <span>{tempEnd || '09:30'}</span>
-                      <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isEndDropdownOpen ? 'rotate-180' : ''}`} />
-                    </button>
-
-                    {isEndDropdownOpen && (
-                      <div
-                        onMouseDown={(e) => e.preventDefault()}
-                        className="absolute right-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-2.5 w-[220px] animate-in fade-in duration-100"
-                      >
-                        {/* Quick minutes */}
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Chọn nhanh</span>
-                          <div className="flex gap-1">
-                            {QUICK_MINUTES.map((qm) => (
-                              <button
-                                key={qm}
-                                type="button"
-                                onClick={() => handleSelectEndMinute(qm)}
-                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-colors cursor-pointer ${parseTimeParts(tempEnd).minute === qm
-                                  ? 'bg-slate-700 text-white'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
-                                  }`}
-                              >
-                                :{qm}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-1 pb-1 mb-1 text-[11px] font-bold text-slate-400 text-center uppercase tracking-wider">
-                          <div>Giờ</div>
-                          <div>Phút</div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-1">
-                          {/* Hours Column */}
-                          <div ref={endHourListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5">
-                            {HOURS.map((h) => {
-                              const isSelected = parseTimeParts(tempEnd).hour === h;
-                              return (
-                                <button
-                                  key={h}
-                                  type="button"
-                                  data-selected={isSelected}
-                                  onClick={() => handleSelectEndHour(h)}
-                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                    ? 'bg-slate-700 text-white font-bold'
-                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                    }`}
-                                >
-                                  {h}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {/* Minutes Column */}
-                          <div ref={endMinuteListRef} className="max-h-48 overflow-y-auto no-scrollbar space-y-0.5 pr-0.5 border-l border-slate-100 pl-1">
-                            {MINUTES.map((m) => {
-                              const isSelected = parseTimeParts(tempEnd).minute === m;
-                              return (
-                                <button
-                                  key={m}
-                                  type="button"
-                                  data-selected={isSelected}
-                                  onClick={() => handleSelectEndMinute(m)}
-                                  className={`w-full text-center py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isSelected
-                                    ? 'bg-slate-700 text-white font-bold'
-                                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                                    }`}
-                                >
-                                  {m}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-center gap-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => setIsTimeModalOpen(false)}
-                    className="text-xs font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                    onClick={handleClearModalTime}
+                    className="rounded-full bg-[#ECEEF1] hover:bg-slate-200 text-slate-600 text-xs font-bold px-5 py-2.5 transition-colors cursor-pointer"
                   >
-                    Hủy
+                    Xóa
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveTime}
-                    className="text-xs font-bold bg-[#111827] hover:bg-black text-white px-5 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer"
+                    className="rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold px-5 py-2.5 shadow-xs transition-colors cursor-pointer"
                   >
-                    Lưu thời gian
+                    Lưu
                   </button>
                 </div>
               </div>

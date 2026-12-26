@@ -1,12 +1,13 @@
 import { useRef } from 'react';
-import { Bell, CheckCheck, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { PaginationBar } from '@/components/ui/PaginationBar';
 import { notificationKeys, useNotificationActions, useNotificationList, useUnreadNotifications } from '../hooks/useNotifications';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { notificationErrorMessage } from '../utils/notificationPresentation';
-import { NotificationError } from './NotificationError';
 import { NotificationRow } from './NotificationRow';
 
 export function NotificationInbox({
@@ -76,8 +77,8 @@ export function NotificationInbox({
         </div>
       </div>
 
-      {unread.isError && <NotificationError error={unread.error} onRetry={() => void unread.refetch()} retrying={unread.isFetching} />}
-      {actions.isError && <NotificationError error={actions.error} />}
+      {unread.isError && <ErrorAlert message={notificationErrorMessage(unread.error)} onRetry={() => void unread.refetch()} retrying={unread.isFetching} />}
+      {actions.isError && <ErrorAlert message={notificationErrorMessage(actions.error)} />}
 
       <div className="overflow-hidden rounded-2xl border border-border-default bg-white shadow-sm" aria-busy={inbox.isFetching}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default px-4 py-4 sm:px-6">
@@ -95,7 +96,7 @@ export function NotificationInbox({
             ))}
           </div>
         ) : inbox.isError ? (
-          <div className="p-4 sm:p-6"><NotificationError error={inbox.error} onRetry={() => void inbox.refetch()} retrying={inbox.isFetching} /></div>
+          <div className="p-4 sm:p-6"><ErrorAlert message={notificationErrorMessage(inbox.error)} onRetry={() => void inbox.refetch()} retrying={inbox.isFetching} /></div>
         ) : inbox.data.content.length ? (
           <ul aria-label="Danh sách thông báo">
             {inbox.data.content.map((notification) => (
@@ -118,13 +119,13 @@ export function NotificationInbox({
       </div>
 
       {(page > 0 || (total?.totalPages || 0) > 1) && (
-        <nav aria-label="Phân trang thông báo" className="flex flex-wrap items-center justify-between gap-3">
-          <Button size="sm" variant="secondary" className="min-h-11" disabled={page <= 0 || inbox.isFetching || actions.busy}
-            onClick={() => changePage(page - 1)} leftIcon={<ChevronLeft size={16} />}>Trang trước</Button>
-          <span role="status" className="text-xs text-ink-secondary">Trang {page + 1}{total && total.totalPages >= page + 1 ? ` / ${total.totalPages}` : ''}</span>
-          <Button size="sm" variant="secondary" className="min-h-11" disabled={!total || page + 1 >= total.totalPages || inbox.isFetching || actions.busy}
-            onClick={() => changePage(page + 1)} rightIcon={<ChevronRight size={16} />}>Trang sau</Button>
-        </nav>
+        <PaginationBar
+          ariaLabel="Phân trang thông báo"
+          page={page}
+          totalPages={total?.totalPages}
+          disabled={inbox.isFetching || actions.busy}
+          onPageChange={changePage}
+        />
       )}
     </section>
   );

@@ -1,34 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { differenceInCalendarDays, endOfDay, format, parseISO } from 'date-fns';
-import { vi } from 'date-fns/locale';
+import { endOfDay, parseISO } from 'date-fns';
 import { Calendar, History, MapPin, Search, X } from 'lucide-react';
 import { useTrips, useTripMembers } from '@/features/trip/hooks/useTrips';
 import type { TripResponse } from '@/features/trip/types/trip.types';
 import { AvatarGroup } from '@/components/ui/AvatarGroup';
 import { Button } from '@/components/ui/Button';
-import { formatDate, formatVND } from '@/utils/formatters';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { FallbackImage } from '@/components/ui/FallbackImage';
+import { formatDate, formatVND, getTripDateBadges } from '@/utils/formatters';
 import { useDashboardShell } from '@/layouts/dashboardShellContext';
 
-const DEFAULT_TRIP_COVER =
-  'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop&q=80';
-const LOCAL_FALLBACK_COVER = '/images/dest-sapa-800.jpg';
-
-function getTripDateBadges(startStr: string, endStr: string) {
-  try {
-    const start = parseISO(startStr);
-    const dayNum = format(start, 'dd', { locale: vi });
-    const monthLabel = `Th${format(start, 'M', { locale: vi })}`;
-    const end = endStr ? parseISO(endStr) : start;
-    const totalDays = Math.max(1, differenceInCalendarDays(end, start) + 1);
-    return { dayNum, monthLabel, totalDays };
-  } catch {
-    return { dayNum: '--', monthLabel: 'Ngày', totalDays: 1 };
-  }
-}
-
 function CompletedTripCard({ trip }: { trip: TripResponse }) {
-  const [coverSrc, setCoverSrc] = useState(trip.coverUrl || DEFAULT_TRIP_COVER);
   const { data: membersData } = useTripMembers(trip.id);
 
   const { dayNum, monthLabel, totalDays } = getTripDateBadges(trip.startDate, trip.endDate);
@@ -52,16 +35,11 @@ function CompletedTripCard({ trip }: { trip: TripResponse }) {
     <article className="group relative flex flex-col gap-3.5 rounded-2xl border border-border-subtle bg-card p-4 shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-secondary-soft border border-border-subtle">
-          <img
-            src={coverSrc}
+          <FallbackImage
+            src={trip.coverUrl}
             alt=""
-            onError={() => {
-              if (coverSrc !== LOCAL_FALLBACK_COVER) {
-                setCoverSrc(LOCAL_FALLBACK_COVER);
-              }
-            }}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="h-full w-full"
           />
         </div>
 
@@ -224,14 +202,10 @@ export default function TripHistoryPage() {
           ))}
         </div>
       ) : isError ? (
-        <div className="rounded-2xl border border-error/25 bg-error-bg p-6 text-center space-y-3">
-          <p className="text-sm font-medium text-error">
-            Không thể tải lịch sử chuyến đi. Vui lòng thử lại.
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => refetch()}>
-            Thử lại
-          </Button>
-        </div>
+        <ErrorAlert
+          message="Không thể tải lịch sử chuyến đi. Vui lòng thử lại."
+          onRetry={() => void refetch()}
+        />
       ) : completedTrips.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-card p-10 text-center space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface text-ink-secondary">

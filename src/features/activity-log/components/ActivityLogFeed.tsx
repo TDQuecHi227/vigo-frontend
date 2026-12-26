@@ -1,10 +1,12 @@
 import { useRef } from 'react';
-import { ChevronLeft, ChevronRight, History, RefreshCw } from 'lucide-react';
+import { History, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { PaginationBar } from '@/components/ui/PaginationBar';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import type { TripMemberResponse } from '@/features/trip/types/trip.types';
 import { useActivityLogs } from '../hooks/useActivityLogs';
-import { ActivityLogError } from './ActivityLogError';
+import { activityLogErrorMessage } from '../utils/activityLogPresentation';
 import { ActivityLogTimeline } from './ActivityLogTimeline';
 
 export function ActivityLogFeed({ tripId, page, onPageChange, members }: {
@@ -41,7 +43,11 @@ export function ActivityLogFeed({ tripId, page, onPageChange, members }: {
             ))}
           </div>
         ) : query.isError ? (
-          <ActivityLogError error={query.error} retrying={query.isFetching} onRetry={() => void query.refetch()} />
+          <ErrorAlert
+            message={activityLogErrorMessage(query.error)}
+            retrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
         ) : query.data.content.length ? (
           <ActivityLogTimeline logs={query.data.content} userId={userId} members={members} />
         ) : (
@@ -57,13 +63,14 @@ export function ActivityLogFeed({ tripId, page, onPageChange, members }: {
       </div>
 
       {(page > 0 || (metadata?.totalPages || 0) > 1) && (
-        <nav aria-label="Phân trang nhật ký" className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-4">
-          <Button variant="secondary" size="sm" className="min-h-10" disabled={page <= 0 || query.isFetching}
-            onClick={() => changePage(page - 1)} leftIcon={<ChevronLeft size={15} />}>Trang trước</Button>
-          <span role="status" className="text-xs text-ink-secondary">Trang {page + 1}{metadata && metadata.totalPages >= page + 1 ? ` / ${metadata.totalPages}` : ''}</span>
-          <Button variant="secondary" size="sm" className="min-h-10" disabled={!metadata || page + 1 >= metadata.totalPages || query.isFetching}
-            onClick={() => changePage(page + 1)} rightIcon={<ChevronRight size={15} />}>Trang sau</Button>
-        </nav>
+        <PaginationBar
+          ariaLabel="Phân trang nhật ký"
+          variant="divider"
+          page={page}
+          totalPages={metadata?.totalPages}
+          disabled={query.isFetching}
+          onPageChange={changePage}
+        />
       )}
       <p className="text-[11px] leading-5 text-ink-secondary">Các thay đổi mới nhất hiển thị trước. Nhật ký tự cập nhật khi đang mở; bạn cũng có thể chọn “Làm mới”.</p>
     </div>
