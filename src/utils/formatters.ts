@@ -44,3 +44,34 @@ export function formatDaysCount(startStr: string, endStr: string): string {
   }
 }
 
+export function getTripDurationDays(startStr?: string, endStr?: string): number {
+  if (!startStr) return 1;
+  try {
+    const start = parseISO(startStr);
+    const end = endStr ? parseISO(endStr) : start;
+    return Math.max(1, differenceInCalendarDays(end, start) + 1);
+  } catch {
+    return 1;
+  }
+}
+
+export function getTripDateBadges(startStr?: string, endStr?: string): {
+  dayNum: string;
+  monthLabel: string;
+  totalDays: number;
+} {
+  if (!startStr) return { dayNum: '--', monthLabel: 'Ngày', totalDays: 1 };
+  try {
+    const start = parseISO(startStr);
+    const dayNum = format(start, 'dd', { locale: vi });
+    const monthLabel = `Th${format(start, 'M', { locale: vi })}`;
+    return {
+      dayNum,
+      monthLabel,
+      totalDays: getTripDurationDays(startStr, endStr),
+    };
+  } catch {
+    return { dayNum: '--', monthLabel: 'Ngày', totalDays: 1 };
+  }
+}
+

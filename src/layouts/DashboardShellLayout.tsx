@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
@@ -11,6 +11,7 @@ import {
   sampleDestinations,
   type DestinationSample,
 } from '@/features/marketing/data/landingMockData';
+import { AppFooter } from './AppFooter';
 import { AppHeaderLayout } from './AppHeaderLayout';
 import {
   DashboardShellContext,
@@ -117,39 +118,7 @@ export function DashboardShellLayout() {
             <Outlet />
           </main>
 
-          <footer className="border-t border-border-subtle bg-card py-5 px-4 sm:px-6 lg:px-8 text-xs text-ink-secondary">
-            <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-ink-primary">ViGo</span>
-                <span>• Nền tảng lập kế hoạch du lịch cộng tác</span>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-                <Link
-                  to="/support"
-                  className="hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-                >
-                  Hỗ trợ
-                </Link>
-                <Link
-                  to="/terms"
-                  className="hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-                >
-                  Điều khoản
-                </Link>
-                <Link
-                  to="/privacy"
-                  className="hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-                >
-                  Bảo mật
-                </Link>
-                <span aria-hidden="true" className="hidden sm:inline text-border-default">
-                  |
-                </span>
-                <span>© 2026 ViGo. Bảo lưu mọi quyền.</span>
-              </div>
-            </div>
-          </footer>
+          <AppFooter maxWidthClassName="max-w-[1440px]" />
         </div>
 
         <CreateTripModal

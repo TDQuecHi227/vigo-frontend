@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -10,10 +10,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { Avatar } from '@/components/ui/Avatar';
 import { useAuthStore } from '@/features/auth/stores/authStore';
-import { authApi } from '@/features/auth/api/authApi';
+import { useLogoutAction } from '@/features/auth/hooks/useAuth';
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin/users', label: 'Tài khoản', icon: Users },
@@ -23,15 +22,12 @@ const ADMIN_NAV_ITEMS = [
 
 export function AdminShellLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user, logout } = useAuthStore();
-  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const performLogout = useLogoutAction();
 
   const handleLogout = () => {
     setIsMobileMenuOpen(false);
-    void authApi.logout().catch(() => undefined);
-    logout();
-    toast.success('Đã đăng xuất thành công!');
-    navigate('/');
+    performLogout();
   };
 
   return (
