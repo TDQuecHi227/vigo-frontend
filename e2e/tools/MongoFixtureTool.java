@@ -51,7 +51,10 @@ class MongoFixtureTool {
           for (String collection : List.of("trip_members", "expenses", "settlements", "notifications", "activity_logs", "trip_photos")) counts.put(collection, db.getCollection(collection).countDocuments(new Document("tripId", new Document("$in", ids))));
           counts.put("places", db.getCollection("places").countDocuments(new Document("qaTripId", new Document("$in", ids))));
           counts.put("reports", db.getCollection("reports").countDocuments(new Document("targetType", "TRIP").append("targetId", new Document("$in", ids))));
-          System.out.println(new Document("ok", true).append("ownedReceipts", ids.size()).append("remaining", counts).toJson()); return;
+          var remainingIds = new java.util.HashSet<String>();
+          for (var doc : db.getCollection("trips").find(new Document("_id", new Document("$in", ids))).projection(new Document("_id", 1))) remainingIds.add(doc.getObjectId("_id").toHexString());
+          for (String collection : List.of("trip_members", "expenses", "settlements", "notifications", "activity_logs", "trip_photos")) for (var doc : db.getCollection(collection).find(new Document("tripId", new Document("$in", ids))).projection(new Document("tripId", 1))) remainingIds.add(doc.getObjectId("tripId").toHexString());
+          System.out.println(new Document("ok", true).append("ownedReceipts", ids.size()).append("remaining", counts).append("remainingTripIds", remainingIds.stream().sorted().toList()).toJson()); return;
         }
         if (args[1].equals("create-users") || args[1].equals("cleanup-users")) {
           String run = args[2];

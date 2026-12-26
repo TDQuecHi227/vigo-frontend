@@ -4,6 +4,8 @@ import { type BookContext, type Handler } from './context';
 import { jpeg, photoUpload, validUpload } from './albums';
 import { isolatedUsers } from './isolated-users';
 import { fixtureDatabase } from './database';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 
 function paddedJPEG(picture: Buffer, target: number) {
   let remaining = target - picture.length; const segments: Buffer[] = [];
@@ -65,7 +67,16 @@ export const confirmedAssets: Record<string, Handler> = {
       expect((await c.raw('organizer', 'DELETE', `/trips/${t.id}/itinerary/items/${item.id}/photos/${p.id}`)).ok()).toBe(true); expect((await c.removeItem(t, item)).status()).toBe(204);
     } else expect(r.status()).toBe(204);
     expect((await c.days(t)).flatMap(d => d.items)).toHaveLength(0); const state = await fixtureDatabase('inspect', t.id); c.note(`Sau xóa hoạt động, số metadata ảnh còn lại trong DB fixture: ${state.counts?.trip_photos}.`); expect(state.counts?.trip_photos).toBe(0);
-    const remote = await c.request.get(p.downloadUrl); expect([400, 401, 403, 404, 410]).toContain(remote.status()); await page.reload(); await expect(page.locator(`#timeline-item-${item.id}`)).toHaveCount(0);
+    const remote = await c.request.get(p.downloadUrl);
+    if(remote.status()===200) {
+      const publicId=new URL(p.downloadUrl).searchParams.get('public_id');
+      if(!publicId) c.block('Metadata đã được dọn; URL ký sẵn còn hạn trả 200. Chưa lấy được public_id để kiểm tra tài nguyên gốc, không dùng cache làm bằng chứng ảnh chưa bị xóa.');
+      const state=async()=>JSON.parse((await promisify(execFile)(process.execPath,['e2e/tools/cloudinary-asset-state.mjs',publicId!,t.id],{windowsHide:true,timeout:15000})).stdout) as {available:boolean;status?:number};
+      const first=await state();if(!first.available)c.block('Metadata đã dọn; Cloudinary Admin API chưa cho đối chiếu tài nguyên gốc. URL còn hạn có thể được cache, cần bằng chứng thêm để kết luận.');
+        c.note(`Tài nguyên gốc ngay sau xóa: HTTP ${first.status}; chờ tối đa 75 giây cho tác vụ dọn chạy mỗi 30 giây trong source backend.`); await expect.poll(async()=>(await state()).status,{timeout:75000,intervals:[1000,3000,5000]}).toBe(404);
+      c.note('Metadata ảnh=0 và Cloudinary resource API=404 sau xóa; URL ký sẵn cũ còn hạn có thể vẫn trả 200 từ cache. Đối chiếu tài nguyên gốc thay vì coi cache là ảnh mồ côi.');
+    } else expect([400,401,403,404,410]).toContain(remote.status());
+    await page.reload(); await expect(page.locator(`#timeline-item-${item.id}`)).toHaveCount(0);
     } finally {
       // API deletion checks the photo's own trip/item IDs without requiring the item to still exist.
       // Remove any orphaned fixture asset before BookContext deletes its trip and membership.

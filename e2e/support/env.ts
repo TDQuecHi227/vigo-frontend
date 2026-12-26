@@ -23,7 +23,7 @@ export function credentials(role: TestRole) {
   return { email, password };
 }
 
-export const authDirectory = resolve('e2e/.auth');
+export const authDirectory = resolve(process.env.E2E_AUTH_DIR || 'e2e/.auth');
 export const authStatePath = (role: TestRole) => resolve(authDirectory, `${role}.storage.json`);
 export const sessionPath = (role: TestRole) => resolve(authDirectory, `${role}.session.json`);
 export const manifestPath = resolve(authDirectory, 'reference-trip.json');

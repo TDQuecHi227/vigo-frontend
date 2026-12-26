@@ -23,16 +23,14 @@ export async function loginAPI(c: BookContext) {
   c.sessions.push(session);
   return session;
 }
-async function logoutUI(page: Page, name: string) {
-  if (new URL(page.url()).pathname !== '/home') await page.locator('header a[href="/home"]').first().click();
-  const escape = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  await page.getByRole('banner').getByRole('button', { name: new RegExp(escape) }).click();
+async function logoutUI(page: Page) {
+  if (new URL(page.url()).pathname !== '/home') await page.goto('/home');
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
   await expect(page).toHaveURL(/\/(?:login)?(?:\?.*)?$/);
   expect(await page.evaluate(() => localStorage.getItem('vigo_access_token') === null && localStorage.getItem('vigo_refresh_token') === null)).toBe(true);
 }
 async function aging(c: BookContext) {
-  const file = '.qa.local/workbook-run/aging.json';
+  const file = `${process.env.E2E_WORKBOOK_RUN_DIR || '.qa.local/workbook-run'}/aging.json`;
   mkdirSync('.qa.local/workbook-run', { recursive: true });
   if (!existsSync(file)) {
     const response = await c.request.post(apiURL('/auth/login'), { data: credentials('organizer'), headers: { 'User-Agent': 'ViGo-Workbook-Expiry-Fixture' } });
@@ -49,7 +47,7 @@ async function aging(c: BookContext) {
 export const auth: Record<string, Handler> = {
   'VIGO-AUTH-001': async (c) => {
     const { page, session } = await c.loginUI();
-    await expect(page.getByRole('heading', { name: /Chuyến Đi Của Bạn/i })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Chuyến đi sắp tới', exact: true })).toBeVisible();
     await page.reload(); await expect(page).toHaveURL(/\/home$/);
     expect(await page.evaluate((id) => JSON.parse(localStorage.getItem('vigo_user_info') || 'null')?.id === id, session.user.id)).toBe(true);
     c.note('Đăng nhập qua form thành công; danh sách và tài khoản giữ đúng sau reload.');
@@ -121,7 +119,7 @@ export const auth: Record<string, Handler> = {
     c.note('Hai refresh cùng R1 đồng thời: đúng một 200, một 401; token thắng vẫn hợp lệ.');
   },
   'VIGO-AUTH-022': async (c) => {
-    const { page, session } = await c.loginUI(); await logoutUI(page, session.user.displayName);
+    const { page, session } = await c.loginUI(); await logoutUI(page);
     await page.goto('/home'); await expect(page).toHaveURL(/\/login$/);
     const response = await c.request.post(apiURL('/auth/refresh'), { data: { refreshToken: session.refreshToken } });
     c.note(`Logout bằng nút UI, localStorage đã xóa; dùng refresh token cũ trả HTTP ${response.status()}.`);
