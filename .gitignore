@@ -39,12 +39,14 @@ pnpm-debug.log*
 tests/
 
 # Playwright: reports, private sessions and local test credentials
-# e2e/.auth/
-# playwright-report/
-# test-results/
-# /debug.log
+e2e/.auth/
+.qa.local/
+playwright-report/
+test-results/
+/debug.log
 # !.env.e2e.example
-# e2e/tools/__pycache__/
+__pycache__/
+*.py[cod]
 playwright-report
 .impeccable/
 .taste-skill/
