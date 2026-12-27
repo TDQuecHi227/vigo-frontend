@@ -39,6 +39,7 @@ for (const sheet of readySheets) {
           const context = new BookContext(row.id, request, browser);
           if (['VIGO-ALBUM-005', 'VIGO-E2E-018'].includes(row.id)) test.setTimeout(240_000);
           if (decisions[row.id]) context.note(`Tiêu chí hiệu lực đã chốt 13/12/2026: ${decisions[row.id]}`);
+          let cleanupError: unknown;
           try {
             await handlers[row.id](context);
             test.info().annotations.push({ type: 'observation', description: context.notes.join('\n') || 'Đã thực hiện và đối chiếu các tiêu chí của case.' });
@@ -56,8 +57,12 @@ for (const sheet of readySheets) {
               await pages.at(-1)!.screenshot({ path }).then(() => test.info().attach('case-screenshot', { path, contentType: 'image/png' })).catch(() => undefined);
             }
             try { await context.cleanup(); }
-            catch (error) { test.info().annotations.push({ type: 'cleanup-failed', description: String(error) }); throw error; }
+            catch (error) {
+              cleanupError = error;
+              test.info().annotations.push({ type: 'cleanup-failed', description: String(error) });
+            }
           }
+          if (cleanupError !== undefined) throw cleanupError;
         });
       });
     }
