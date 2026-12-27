@@ -169,7 +169,7 @@ export const confirmed: Record<string, Handler> = {
     expect((await c.raw('viewer', 'POST', `/trips/${f.t.id}/items/${f.item.id}/comments`, { content: 'forbidden' })).status()).toBe(403);
     expect((await c.raw('viewer', 'POST', `/trips/${f.t.id}/items/${f.item.id}/vote-options`, { placeId: f.place.id, expectedVersion: f.vote.version })).status()).toBe(403);
     expect((await ballot(c, f.t, f.vote, 'viewer')).status()).toBe(403); expect(await getPoll(c, f.t, f.vote)).toEqual(before);
-    const page = await c.showTrip(f.t, 'viewer'); await page.getByRole('button', { name: /^Thảo luận/ }).click(); await expect(page.getByPlaceholder('Viết bình luận cho hoạt động này...')).toHaveCount(0);
+    const page = await c.showTrip(f.t, 'viewer'); await page.getByRole('button', { name: /^(?:Mở )?Thảo luận/i }).click(); await expect(page.getByPlaceholder('Viết bình luận cho hoạt động này...')).toHaveCount(0);
   },
   'VIGO-TPL-003': async c => {
     const { call, create } = await setup(c); for (const amount of [0, 1]) expect((await create(templatePayload(c, `ok${amount}`, amount))).estimatedBudget).toBe(amount);

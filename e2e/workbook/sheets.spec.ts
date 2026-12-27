@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test } from '@playwright/test';
 import { roles } from '../support/env';
 import { auth, authBlocks } from './auth';
@@ -38,21 +39,30 @@ for (const sheet of readySheets) {
           const context = new BookContext(row.id, request, browser);
           if (['VIGO-ALBUM-005', 'VIGO-E2E-018'].includes(row.id)) test.setTimeout(240_000);
           if (decisions[row.id]) context.note(`Tiêu chí hiệu lực đã chốt 13/12/2026: ${decisions[row.id]}`);
+          let cleanupError: unknown;
           try {
             await handlers[row.id](context);
             test.info().annotations.push({ type: 'observation', description: context.notes.join('\n') || 'Đã thực hiện và đối chiếu các tiêu chí của case.' });
           } catch (error) {
             test.info().annotations.push({ type: 'observation', description: context.notes.join('\n') });
             if (error instanceof PrerequisiteError) test.skip(true, error.message);
+            test.info().annotations.push({ type: 'handler-failed', description: 'Handler did not meet its assertions.' });
             throw error;
           } finally {
             const pages = context.contexts.flatMap(browserContext => browserContext.pages()).filter(page => !page.isClosed());
             if (pages.length) {
-              mkdirSync('.qa.local/workbook-run/evidence', { recursive: true });
-              await pages.at(-1)!.screenshot({ path: `.qa.local/workbook-run/evidence/${row.id}.png` }).catch(() => undefined);
+              const directory = resolve(process.env.E2E_WORKBOOK_RUN_DIR || '.qa.local/workbook-run', 'evidence');
+              mkdirSync(directory, { recursive: true });
+              const path = resolve(directory, `${row.id}.png`);
+              await pages.at(-1)!.screenshot({ path }).then(() => test.info().attach('case-screenshot', { path, contentType: 'image/png' })).catch(() => undefined);
             }
-            await context.cleanup();
+            try { await context.cleanup(); }
+            catch (error) {
+              cleanupError = error;
+              test.info().annotations.push({ type: 'cleanup-failed', description: String(error) });
+            }
           }
+          if (cleanupError !== undefined) throw cleanupError;
         });
       });
     }

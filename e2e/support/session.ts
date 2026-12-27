@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import type { APIRequestContext, Browser, BrowserContext } from '@playwright/test';
 import { authStatePath, e2eEnv, manifestPath, sessionPath, type TestRole } from './env';
@@ -37,7 +37,14 @@ export async function withRoleContext<T>(browser: Browser, role: TestRole, run: 
 export async function logoutTestSession(request: APIRequestContext, role: TestRole) {
   // Revoke only the session created by setup; never logout-all or revoke a user's other sessions.
   const result = await request.post(apiURL('/auth/logout'), { headers: authHeaders(role) });
-  return result.ok();
+  if (result.ok()) return true;
+  if (result.status() !== 401) return false;
+  const refreshed = await request.post(apiURL('/auth/refresh'), { data: { refreshToken: readSession(role).refreshToken } });
+  if (refreshed.status() === 401) return true;
+  if (!refreshed.ok()) return false;
+  const session = (await refreshed.json()).data as TestSession;
+  writeFileSync(sessionPath(role), JSON.stringify(session), { mode: 0o600 });
+  return (await request.post(apiURL('/auth/logout'), { headers: { Authorization: `Bearer ${session.accessToken}` } })).ok();
 }
 
 export async function referenceFingerprint(request: APIRequestContext) {
